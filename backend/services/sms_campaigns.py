@@ -282,6 +282,7 @@ async def _notify_free_reply(phone: str, message: str, lead: Optional[dict]) -> 
     name = (lead or {}).get("name") or phone
     await notify_new_contact(
         category=(lead or {}).get("category"), roles=CALLBACK_NOTIFY_ROLES,
+        type_email="reponse_sms",
         email_subject=f"💬 Réponse SMS de {name}",
         email_body_html=f"<p><b>{name}</b> ({phone}) a répondu à un SMS :</p><p>« {message[:500]} »</p>",
         push_title=f"💬 Réponse SMS — {name}", push_body=message[:120],

@@ -96,6 +96,7 @@ async def create_callback_request(payload: CallbackRequestIn, request: Request):
         push_body=f"{payload.prenom} {payload.nom} — {CATEGORY_LABELS.get(category, 'formation non précisée')}",
         push_url=f"/admin/rappels?rappel={doc['id']}",
         center=payload.center,
+        type_email="demande_rappel",
         action_label="Traiter la demande",
     )
 

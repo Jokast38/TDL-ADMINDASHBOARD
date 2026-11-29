@@ -11,6 +11,7 @@ from core.notification_rules import (
 from core.placement_rules import formateur_is_permis, planning_deadline, planning_year, reminder_window_open
 from core.utils import now_iso, format_date_long_fr, format_date_fr
 from services.email import send_email
+from core.emails_equipe import email_equipe_actif, emails_coupes
 from services.email_template import render_branded_email, render_staff_notification
 from services.push import send_push_to_users
 from services.whatsapp import send_whatsapp
@@ -46,13 +47,13 @@ async def check_dossier_milestone(user_id: str) -> None:
     if total <= 0 or total % DOSSIER_MILESTONE_STEP != 0:
         return
     if u.get("email"):
-        await send_email(
+        await mail_equipe("objectif_dossiers", 
             u["email"], f"🏆 Félicitations — {total} dossiers traités !",
             f"<p>Bonjour {u.get('name', '')},</p>"
             f"<p>Vous venez de traiter votre <b>{total}ᵉ dossier</b> ! Merci pour votre sérieux et votre engagement, "
             "ça ne passe pas inaperçu.</p><p>L'équipe TDL Formation</p>",
         )
-    await send_email(
+    await mail_equipe("objectif_dossiers", 
         CEO_EMAIL, f"🏆 {u.get('name', '')} a traité {total} dossiers",
         f"<p>Bonjour,</p><p><b>{u.get('name', '')}</b> ({u.get('email', '')}) vient de franchir la barre des "
         f"<b>{total} dossiers traités</b> (inscriptions + demandes de rappel).</p><p>TDL Formation — Suivi d'activité</p>",
@@ -115,12 +116,23 @@ def _staff_email(body_html: str, action_label: Optional[str] = None, action_path
     return render_staff_notification(body_html, action_label, url)
 
 
-async def queue_recap_event(category: Optional[str], label: str, path: str, roles: Optional[Iterable[str]] = None) -> None:
+async def mail_equipe(cle, to, subject, html, **kw):
+    """Email à l'équipe, sauf si ce type est coupé dans Paramètres → Email
+    (core/emails_equipe.py) ; passe par le db/send_email de ce module."""
+    from core.emails_equipe import mail_equipe as _mail
+    return await _mail(cle, to, subject, html, base=db, envoi=send_email, **kw)
+
+
+async def queue_recap_event(category: Optional[str], label: str, path: str, roles: Optional[Iterable[str]] = None,
+                            type_email: Optional[str] = None) -> None:
     """Information sans urgence, reprise dans le prochain récap du matin
-    (voir send_daily_pending_dossiers_digest) au lieu d'un email immédiat."""
+    (voir send_daily_pending_dossiers_digest) au lieu d'un email immédiat.
+    `type_email` : type désactivable dans Paramètres (core/emails_equipe.py)."""
+    if type_email and not await email_equipe_actif(type_email, db):
+        return
     await db.staff_recap_events.insert_one({
         "id": str(uuid.uuid4()), "category": category, "label": label, "path": path,
-        "roles": list(roles) if roles else None, "created_at": now_iso(), "sent_at": None,
+        "roles": list(roles) if roles else None, "created_at": now_iso(), "sent_at": None, "type_email": type_email,
     })
 
 
@@ -130,7 +142,7 @@ async def notify_new_contact(
     push_title: str, push_body: str, push_url: str = "/admin/leads",
     center: Optional[str] = None,
     action_label: Optional[str] = None, action_path: Optional[str] = None,
-    email_now: bool = True,
+    email_now: bool = True, type_email: Optional[str] = None,
 ) -> None:
     """Route un évènement vers le personnel assigné à cette catégorie de
     formation : push dans tous les cas, email immédiat avec bouton seulement
@@ -139,8 +151,13 @@ async def notify_new_contact(
     inconnue), on retombe sur l'email de contact générique — comportement
     historique conservé, aucun lead perdu."""
     staff = await _assigned_staff(category, center, roles)
+    # Type d'email coupé dans Paramètres (2026-11-30) : push seulement.
+    if type_email and not await email_equipe_actif(type_email, db):
+        if staff:
+            await send_push_to_users([m["id"] for m in staff], push_title, push_body, push_url)
+        return
     if not email_now:
-        await queue_recap_event(category, email_subject, push_url, roles)
+        await queue_recap_event(category, email_subject, push_url, roles, type_email=type_email)
         if staff:
             await send_push_to_users([m["id"] for m in staff], push_title, push_body, push_url)
         return
@@ -182,6 +199,7 @@ async def notify_public_inscription(inscription: dict) -> None:
         push_url="/admin/inscriptions",
         center=inscription.get("center") or None,
         action_label="Traiter l'inscription", action_path=_inscription_path(inscription),
+        type_email="inscription_site",
     )
 
 
@@ -211,6 +229,7 @@ async def notify_inscription_paid(inscription: dict) -> None:
         push_url="/admin/inscriptions",
         center=inscription.get("center") or None,
         action_label="Traiter l'inscription", action_path=_inscription_path(inscription),
+        type_email="paiement_recu",
     )
 
 
@@ -236,6 +255,7 @@ async def notify_new_lead(lead: dict) -> None:
         push_body=f"{name}{' — ' + interest if interest else ''}",
         push_url="/admin/leads",
         action_label="Traiter le lead", action_path=f"/admin/leads?q={quote(email or phone or name)}",
+        type_email="nouveau_lead",
     )
 
 
@@ -289,7 +309,7 @@ async def send_pending_inscription_reminders(now: Optional[datetime] = None) -> 
         if not mine or not member.get("email"):
             continue
         subject, html = _email(mine)
-        await send_email(member["email"], subject, html)
+        await mail_equipe("inscriptions_a_traiter", member["email"], subject, html)
         await send_push_to_users([member["id"]], "Inscriptions à traiter", f"{len(mine)} inscription(s) du site en attente", "/admin/inscriptions")
         covered.update(d["id"] for d in mine)
         notified += 1
@@ -297,7 +317,7 @@ async def send_pending_inscription_reminders(now: Optional[datetime] = None) -> 
     orphans = [d for d in pending if d["id"] not in covered]
     if orphans:
         subject, html = _email(orphans)
-        await send_email(CONTACT_EMAIL, subject, html)
+        await mail_equipe("inscriptions_a_traiter", CONTACT_EMAIL, subject, html)
     for d in pending:
         await db.dossiers.update_one({"id": d["id"]}, {"$set": {"public_reminder_sent_at": now_iso()}})
     return notified
@@ -372,7 +392,7 @@ async def send_pending_callback_reminders() -> int:
             f"<tr><th style='text-align:left;padding:6px 10px;'>Nom</th><th style='text-align:left;padding:6px 10px;'>Téléphone</th><th style='text-align:left;padding:6px 10px;'>Intérêt</th><th style='text-align:left;padding:6px 10px;'>Centre</th></tr>"
             f"{rows}</table>"
         )
-        await send_email(member["email"], subject, _staff_email(body, "Traiter les demandes", "/admin/rappels"))
+        await mail_equipe("rappels_en_attente", member["email"], subject, _staff_email(body, "Traiter les demandes", "/admin/rappels"))
         await send_push_to_users(
             [member["id"]], "Demandes de rappel en attente",
             f"{len(mine)} demande(s) non traitée(s)", "/admin/rappels",
@@ -419,6 +439,17 @@ async def send_daily_pending_dossiers_digest(min_gap: Optional[timedelta] = None
     pending_callbacks = await db.callback_requests.find({"handled": {"$ne": True}}, {"_id": 0}).to_list(2000)
     # Tout ce qui ne justifie pas un email immédiat (voir queue_recap_event).
     recap_events = await db.staff_recap_events.find({"sent_at": None}, {"_id": 0}).to_list(2000)
+    # Parties coupées dans Paramètres → Email (2026-11-30).
+    coupes = await emails_coupes(db)
+    if "recap_dossiers" in coupes:
+        pending = []
+    if "recap_rappels" in coupes:
+        pending_callbacks = []
+    events_coupes = [e for e in recap_events if "recap_evenements" in coupes or (e.get("type_email") in coupes)]
+    if events_coupes:
+        await db.staff_recap_events.update_many(
+            {"id": {"$in": [e["id"] for e in events_coupes]}}, {"$set": {"sent_at": now_iso(), "non_envoye": True}})
+        recap_events = [e for e in recap_events if e not in events_coupes]
     if not pending and not pending_callbacks and not recap_events:
         await db.settings.update_one({"id": "global"}, {"$set": {"dossiers_digest_last_sent_at": now_iso()}}, upsert=True)
         return 0
@@ -554,7 +585,7 @@ async def notify_staff_exam_theorique_result(dossier: dict, result: str) -> None
     await queue_recap_event(
         dossier.get("category"),
         f"📝 Résultat examen théorique — {dossier.get('student_name', '')} : {decision_label}",
-        "/admin/dossiers", ROLES_DOSSIERS_MGMT,
+        "/admin/dossiers", ROLES_DOSSIERS_MGMT, type_email="dossier_examen",
     )
     recipients = []
     if dossier.get("assigned_to"):
@@ -714,7 +745,7 @@ async def send_weekly_admin_report() -> int:
     for admin in admins:
         if not admin.get("email"):
             continue
-        await send_email(admin["email"], subject, body)
+        await mail_equipe("rapport_hebdo", admin["email"], subject, body)
         notified += 1
     if admins:
         await send_push_to_users(
@@ -824,7 +855,7 @@ async def send_daily_leads_digest() -> int:
     for admin in admins:
         if not admin.get("email"):
             continue
-        await send_email(admin["email"], subject, body)
+        await mail_equipe("recap_prospects", admin["email"], subject, body)
         notified += 1
     return notified
 
@@ -961,7 +992,7 @@ async def send_understaffed_session_alerts() -> int:
         )
         for s in staff:
             if s.get("email"):
-                await send_email(s["email"], subject, body)
+                await mail_equipe("sous_effectif", s["email"], subject, body)
         await send_push_to_users(
             [s["id"] for s in staff], "⚠️ Sous-effectif de session",
             f"{stage.get('formation_titre', '')} le {stage['date_debut']} — {nb_inscrits}/{UNDERSTAFFED_ALERT_MIN_INSCRITS} inscrit(s)",
@@ -1085,7 +1116,7 @@ async def send_formateur_dossier_reminders() -> int:
             ).to_list(100)
             for agent in agents:
                 if agent.get("email"):
-                    await send_email(
+                    await mail_equipe("dossier_formateur_retard", 
                         agent["email"], f"🔴 Dossier formateur en retard — {a.get('name', '')}",
                         _staff_email(
                             f"<p>Le dossier de <b>{a.get('name', '')}</b> (créé le {format_date_long_fr(a.get('created_at'))}) "
@@ -1204,7 +1235,7 @@ async def send_formateur_planning_reminders(force: bool = False, skip_ids: Optio
     ).to_list(100)
     for agent in agents:
         if agent.get("email"):
-            await send_email(
+            await mail_equipe("planning_formateurs", 
                 agent["email"], f"📅 Planning {year} — {len(relances)} formateur(s) sans date",
                 _staff_email(
                     f"<p>Ces formateurs n'ont encore choisi aucune date pour {year} (date limite : {deadline_fr}) :</p><ul>{noms}</ul>",
@@ -1276,8 +1307,8 @@ async def send_call_appointment_reminders() -> int:
             f"{'<p>Intérêt : ' + appt['lead_interest'] + '</p>' if appt.get('lead_interest') else ''}"
             f"{'<p>Notes : ' + appt['notes'] + '</p>' if appt.get('notes') else ''}"
         )
-        log = await send_email(commercial["email"], "📞 Rappel — appel programmé bientôt", _staff_email(body, "Voir mes appels", "/admin/marketing"))
-        if log["status"] in ("sent", "mocked"):
+        log = await mail_equipe("appel_programme", commercial["email"], "📞 Rappel — appel programmé bientôt", _staff_email(body, "Voir mes appels", "/admin/marketing"))
+        if log["status"] in ("sent", "mocked", "desactive"):
             await send_push_to_users([commercial["id"]], "Appel programmé", f"Avec {appt.get('lead_name', '')} — {format_rdv(appt.get('scheduled_at'))}", "/admin/marketing")
             await db.call_appointments.update_one({"id": appt["id"]}, {"$set": {"reminder_sent": True}})
             notified += 1
@@ -1309,7 +1340,7 @@ async def send_rdv_sans_retour_notifications(now: Optional[datetime] = None) -> 
         path = f"/admin/rendez-vous?rdv={a['id']}"
         assignee = await db.users.find_one({"id": a.get("commercial_id")}, {"_id": 0, "id": 1, "email": 1, "name": 1}) or {}
         if assignee.get("email"):
-            await send_email(assignee["email"], f"Rendez-vous sans retour — {a.get('lead_name', '')}", _staff_email(
+            await mail_equipe("rdv_sans_retour", assignee["email"], f"Rendez-vous sans retour — {a.get('lead_name', '')}", _staff_email(
                 f"<p>Bonjour {assignee.get('name', '')},</p>"
                 f"<p>Le rendez-vous avec <b>{a.get('lead_name', '')}</b> du <b>{quand}</b> n'a pas de retour : "
                 "merci d'indiquer s'il a eu lieu ou si le lead était absent.</p>",
@@ -1326,7 +1357,7 @@ async def send_rdv_sans_retour_notifications(now: Optional[datetime] = None) -> 
     n = len(a_notifier)
     for r in responsables:
         if r.get("email"):
-            await send_email(r["email"], f"Rendez-vous sans retour — {n} rendez-vous", _staff_email(
+            await mail_equipe("rdv_sans_retour", r["email"], f"Rendez-vous sans retour — {n} rendez-vous", _staff_email(
                 f"<p>{n} rendez-vous n'ont pas de retour (ni « effectué », ni « lead absent ») :</p><ul>{''.join(lignes)}</ul>",
                 "Voir les rendez-vous", "/admin/rendez-vous?vue=equipe",
             ))

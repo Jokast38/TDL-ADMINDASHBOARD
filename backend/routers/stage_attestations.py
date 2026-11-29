@@ -290,6 +290,7 @@ async def sign_attestation(dossier_id: str, payload: AttestationSignIn, user: di
     await notify_new_contact(
         category=dossier.get("category"),
         roles=ROLES_DOSSIERS_MGMT,
+        type_email="dossier_attestation",
         email_subject=f"✍️ Attestation de stage signée — {dossier.get('student_name', '')}",
         email_body_html="",
         push_title="Attestation signée",

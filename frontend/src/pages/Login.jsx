@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { roleHome } from "@/lib/roleHome";
 
 export default function Login() {
-  const { login, register, sessionExpired } = useAuth();
+  const { login, verifyTwoFaLogin, register, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [tab, setTab] = useState("login");
@@ -23,15 +23,39 @@ export default function Login() {
   const [regPhone, setRegPhone] = useState("");
   const [regPwd, setRegPwd] = useState("");
 
+  // Double authentification (27/11/2026) - étape 2 du login quand le compte l'a activée
+  // (voir /auth/login côté backend). pendingToken valide 5 min.
+  const [twoFaPendingToken, setTwoFaPendingToken] = useState(null);
+  const [twoFaCode, setTwoFaCode] = useState("");
+
   const onLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const u = await login(loginEmail, loginPwd);
+      const result = await login(loginEmail, loginPwd);
+      if (result?.needs2fa) {
+        setTwoFaPendingToken(result.pendingToken);
+        return;
+      }
+      toast.success(`Bienvenue ${result.name}`);
+      navigate(location.state?.from || roleHome(result.role));
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onVerifyTwoFa = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const u = await verifyTwoFaLogin(twoFaPendingToken, twoFaCode.trim());
       toast.success(`Bienvenue ${u.name}`);
       navigate(location.state?.from || roleHome(u.role));
     } catch (e) {
       toast.error(e.message);
+      setTwoFaCode("");
     } finally {
       setLoading(false);
     }
@@ -93,6 +117,40 @@ export default function Login() {
             </p>
           )}
 
+          {twoFaPendingToken ? (
+            <form onSubmit={onVerifyTwoFa} className="space-y-4" data-testid="twofa-login-form">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">Code de l'application d'authentification</label>
+                <div className="relative">
+                  <Lock size={16} className="absolute left-3 top-3 text-gray-400" />
+                  <Input
+                    value={twoFaCode}
+                    onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    inputMode="numeric"
+                    autoFocus
+                    placeholder="123456"
+                    className="pl-9 tracking-widest"
+                    data-testid="twofa-code-input"
+                  />
+                </div>
+              </div>
+              <Button
+                type="submit"
+                disabled={loading || twoFaCode.length !== 6}
+                className="w-full bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white"
+                data-testid="twofa-submit"
+              >
+                {loading ? "Vérification..." : "Valider"}
+              </Button>
+              <button
+                type="button"
+                onClick={() => { setTwoFaPendingToken(null); setTwoFaCode(""); }}
+                className="w-full text-center text-xs text-gray-500 hover:text-[#0a0a0a]"
+              >
+                ← Revenir à la connexion
+              </button>
+            </form>
+          ) : (
           <Tabs value={tab} onValueChange={setTab}>
             <TabsList className="mb-6" data-testid="login-tabs">
               <TabsTrigger value="login" data-testid="tab-login">Se connecter</TabsTrigger>
@@ -185,6 +243,7 @@ export default function Login() {
               </form>
             </TabsContent>
           </Tabs>
+          )}
 
           <p className="mt-8 text-center text-xs text-gray-500">
             <Link to="/" className="hover:text-[#0a0a0a]" data-testid="back-home">← Retour au site public</Link>

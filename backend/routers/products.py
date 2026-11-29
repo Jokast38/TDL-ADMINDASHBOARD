@@ -11,6 +11,13 @@ from services.n8n import trigger_n8n
 from services.email import send_email
 from services.push import send_push_to_users
 
+async def mail_equipe(cle, to, subject, html, **kw):
+    """Email à l'équipe, sauf si ce type est coupé dans Paramètres → Email
+    (core/emails_equipe.py) ; passe par le db/send_email de ce module."""
+    from core.emails_equipe import mail_equipe as _mail
+    return await _mail(cle, to, subject, html, base=db, envoi=send_email, **kw)
+
+
 router = APIRouter(tags=["products"])
 
 
@@ -71,7 +78,7 @@ async def create_order(payload: OrderIn):
     ).to_list(50)
     for s in staff:
         if s.get("email"):
-            await send_email(
+            await mail_equipe("commande_kami", 
                 s["email"], f"🛒 Nouvelle commande KAMI STREET — {product['name']}",
                 f"<p><b>{payload.customer_name}</b> ({payload.customer_email}) a commandé "
                 f"<b>{product['name']}</b> (x{payload.quantity}) pour {order['total']}€.</p>",

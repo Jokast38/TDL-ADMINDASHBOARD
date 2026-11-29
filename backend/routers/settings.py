@@ -17,6 +17,13 @@ async def get_settings(user: dict = Depends(require_role("admin"))):
     return await db.settings.find_one({"id": "global"}, {"_id": 0}) or {"id": "global"}
 
 
+@router.get("/settings/emails-equipe")
+async def emails_equipe_catalogue(user: dict = Depends(require_role("admin"))):
+    """Types d'emails envoyés à l'équipe, désactivables un par un."""
+    from core.emails_equipe import catalogue
+    return catalogue()
+
+
 @router.put("/settings")
 async def update_settings(payload: SettingsIn, user: dict = Depends(require_role("admin"))):
     # Ne met à jour que les champs explicitement envoyés (voir SettingsIn) —

@@ -28,6 +28,13 @@ from services.convention import regenerate_convention_pdf
 # 2026-11-16).
 from services.staff_notify import ROLES_SESSION_FILL_NOTIF as ROLES_SESSION_COMPLETE_NOTIF  # noqa: E402
 
+async def mail_equipe(cle, to, subject, html, **kw):
+    """Email à l'équipe, sauf si ce type est coupé dans Paramètres → Email
+    (core/emails_equipe.py) ; passe par le db/send_email de ce module."""
+    from core.emails_equipe import mail_equipe as _mail
+    return await _mail(cle, to, subject, html, base=db, envoi=send_email, **kw)
+
+
 router = APIRouter(prefix="/stages", tags=["stages"])
 
 _SAFE_NAME_RE = re.compile(r'[\\/:*?"<>|]')
@@ -450,10 +457,10 @@ async def update_stage(sid: str, payload: StageUpdate, user: dict = Depends(requ
     if update.get("statut") == "complet" and existing.get("statut") != "complet":
         lieu = ", ".join(filter(None, [existing.get("lieu_adresse"), existing.get("lieu_ville")])) or "lieu non précisé"
         staff = await db.users.find(
-            {"role": {"$in": ROLES_SESSION_COMPLETE_NOTIF}, "email": {"$exists": True, "$ne": ""}}, {"_id": 0, "id": 1, "email": 1, "name": 1},
+            {"active": True, "role": {"$in": ROLES_SESSION_COMPLETE_NOTIF}, "email": {"$exists": True, "$ne": ""}}, {"_id": 0, "id": 1, "email": 1, "name": 1},
         ).to_list(500)
         for member in staff:
-            await send_email(
+            await mail_equipe("session_complete", 
                 member["email"], f"🔒 Session complète — {existing.get('formation_titre', '')}",
                 render_staff_notification(
                     f"<p>Bonjour {member.get('name', '')},</p>"

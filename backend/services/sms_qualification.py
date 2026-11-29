@@ -257,6 +257,7 @@ async def _hand_to_team(conv: dict, scenario: dict, lead: Optional[dict], answer
             + (f"<p>Son message : « {free_text[:300]} »</p>" if free_text else ""))
     await notify_new_contact(
         category=scenario.get("category"), roles=CALLBACK_NOTIFY_ROLES,
+        type_email="reponse_sms",
         email_subject=f"📞 À rappeler — {name} (qualifié par SMS)", email_body_html=body,
         push_title="📞 Lead qualifié par SMS — à rappeler",
         push_body=f"{name} — {detail or free_text[:80]}",

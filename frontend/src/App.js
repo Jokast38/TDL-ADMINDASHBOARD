@@ -115,6 +115,10 @@ function ProtectedRoute({ children, roles }) {
   if (user.must_change_password && location.pathname !== "/change-password") {
     return <Navigate to="/change-password" replace />;
   }
+  // Double authentification : NON obligatoire pour le moment (décision du 27/11/2026),
+  // volontaire via la section "Sécurité" de /change-password. La vérification du code
+  // à la connexion (voir AuthContext login()/verifyTwoFaLogin) reste active pour qui
+  // l'a déjà activée, indépendamment de ce choix.
   if (roles && !roles.includes(user.role)) {
     return <Navigate to={roleHome(user.role)} replace />;
   }

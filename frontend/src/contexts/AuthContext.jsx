@@ -34,12 +34,31 @@ export const AuthProvider = ({ children }) => {
     setError("");
     try {
       const { data } = await api.post("/auth/login", { email, password });
+      // Double authentification (27/11/2026) - le mot de passe est bon mais le compte a
+      // la 2FA activée : pas de session encore, Login.jsx doit demander le code TOTP et
+      // appeler verifyTwoFaLogin ci-dessous avec ce jeton temporaire (5 min).
+      if (data.needs_2fa) return { needs2fa: true, pendingToken: data.pending_token };
       if (data.token) localStorage.setItem("tdl_token", data.token);
       setSessionExpired(false);
       setUser(data.user);
       return data.user;
     } catch (e) {
       const msg = formatApiError(e.response?.data?.detail) || "Erreur de connexion";
+      setError(msg);
+      throw new Error(msg);
+    }
+  };
+
+  const verifyTwoFaLogin = async (pendingToken, code) => {
+    setError("");
+    try {
+      const { data } = await api.post("/auth/2fa/verify-login", { pending_token: pendingToken, code });
+      if (data.token) localStorage.setItem("tdl_token", data.token);
+      setSessionExpired(false);
+      setUser(data.user);
+      return data.user;
+    } catch (e) {
+      const msg = formatApiError(e.response?.data?.detail) || "Code incorrect";
       setError(msg);
       throw new Error(msg);
     }
@@ -69,7 +88,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, error, sessionExpired, login, register, logout, refresh: fetchMe }}>
+    <AuthContext.Provider value={{ user, error, sessionExpired, login, verifyTwoFaLogin, register, logout, refresh: fetchMe }}>
       {children}
     </AuthContext.Provider>
   );

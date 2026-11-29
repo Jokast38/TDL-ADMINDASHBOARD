@@ -59,7 +59,7 @@ async def _attente_placement(insc: dict, motif: str, stage: Optional[dict]) -> N
     quand = format_date_long_fr((stage or {}).get("date_debut", "")) if stage else "?"
     await queue_recap_event(
         "PERMIS", f"🪑 À placer — {insc.get('student_name', '')} : {motif} (session choisie du {quand})",
-        f"/admin/inscriptions?q={quote(insc.get('student_email') or '')}",
+        f"/admin/inscriptions?q={quote(insc.get('student_email') or '')}", type_email="placement_attente",
     )
 
 

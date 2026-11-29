@@ -140,6 +140,7 @@ async def _upsert_lead_from_chat(session_id: str, lead_data: dict):
 
     await notify_new_contact(
         category=category, roles=CALLBACK_NOTIFY_ROLES,
+        type_email="lead_chatbot",
         email_subject=f"Nouveau lead chatbot — {name}",
         email_body_html="".join(lines),
         push_title="Nouveau lead — Chatbot",

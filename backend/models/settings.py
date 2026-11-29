@@ -59,6 +59,8 @@ class SettingsIn(BaseModel):
     # Relances aux formateurs : pièces de leur dossier et convention à signer
     # (absent ou False = pas de relance, demande du 2026-11-10).
     formateur_doc_reminders_enabled: Optional[bool] = None
+    # Emails automatiques à l'équipe coupés (core/emails_equipe.py, 2026-11-30).
+    emails_equipe_off: Optional[list] = None
     n8n_webhook_inscription: Optional[str] = None
     n8n_webhook_dossier: Optional[str] = None
     n8n_webhook_payment: Optional[str] = None

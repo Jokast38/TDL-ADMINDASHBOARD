@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { CreditCard, EnvelopeSimple, Kanban, Plugs, ChartBar, MagnifyingGlass, Robot, Signature, UploadSimple, CheckCircle, ChatText } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import EmailDebitCard from "@/components/EmailDebitCard";
+import EmailsEquipeCard from "@/components/EmailsEquipeCard";
 import SmsScenariosCard from "@/components/SmsScenariosCard";
 
 // Types de SMS activables un par un — mêmes clés et mêmes valeurs par défaut
@@ -193,6 +194,7 @@ export default function Settings() {
             <p className="text-xs text-gray-500 mt-1">À laisser désactivé tant que les pièces des formateurs sont gérées sur papier.</p>
             <p className="text-xs text-gray-400 mt-2">Pensez à cliquer sur « Enregistrer » en bas de page.</p>
           </Card>
+          <EmailsEquipeCard settings={s} update={update} />
         </TabsContent>
 
         <TabsContent value="sms">

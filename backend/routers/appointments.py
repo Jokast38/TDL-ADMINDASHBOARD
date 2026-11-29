@@ -141,6 +141,7 @@ async def book_slot(slot_id: str, payload: SlotBookIn, user: dict = Depends(get_
     await notify_new_contact(
         category=dossier.get("category"),
         roles=ROLES_DOSSIERS_MGMT,
+        type_email="dossier_rdv",
         email_subject=f"📅 Rendez-vous réservé — {dossier.get('student_name', '')} : {slot_date_fr} à {slot['heure_debut']}",
         email_body_html="",
         push_title="Nouveau rendez-vous",

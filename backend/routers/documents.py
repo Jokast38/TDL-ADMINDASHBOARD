@@ -97,6 +97,7 @@ async def upload_document(
         await notify_new_contact(
             category=d.get("category"),
             roles=ROLES_DOSSIERS_MGMT,
+            type_email="dossier_document",
             email_subject=f"📎 Nouveau document déposé — {d.get('student_name', '')} : {doc_label}",
             email_body_html="",
             push_title="Nouveau document déposé",
