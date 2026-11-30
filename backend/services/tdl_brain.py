@@ -91,6 +91,7 @@ async def create_or_match_apprenant(
 async def update_apprenant(
     apprenant_id: str,
     elearning_tier: Optional[str] = None,
+    only_if_pending: Optional[bool] = None,
     active: Optional[bool] = None,
     reason: Optional[str] = None,
     uber_ineligible_resolution: Optional[str] = None,
@@ -99,6 +100,8 @@ async def update_apprenant(
     payload: Dict[str, Any] = {}
     if elearning_tier:
         payload["elearningTier"] = elearning_tier
+    if only_if_pending is not None:
+        payload["onlyIfPending"] = only_if_pending
     if active is not None:
         payload["active"] = active
     if reason:

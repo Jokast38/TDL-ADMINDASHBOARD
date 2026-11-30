@@ -117,6 +117,16 @@ async def _mark_paid_and_notify(inscription_id: str, amount_paid: float, payment
     except Exception as e:
         log.warning(f"_mark_paid_and_notify : placement/convocation non faits pour {inscription_id} — {e}")
 
+    # Accès Brain (TDL Brain) niveau standard pour les élèves VTC/Taxi
+    # présentiel dès que le paiement Stripe est confirmé (30/11/2026, voir
+    # services/elearning_access.py) - best-effort, ne doit jamais faire
+    # échouer le webhook.
+    try:
+        from services.elearning_access import grant_standard_brain_access
+        await grant_standard_brain_access(inscription)
+    except Exception as e:
+        log.warning(f"_mark_paid_and_notify : activation accès Brain non faite pour {inscription_id} — {e}")
+
     # Unification des prospects (Phase 1) : le prospect d'origine (retrouvé
     # par email/téléphone) passe en statut "payé" avec le montant réellement
     # encaissé — best-effort, ne doit jamais faire échouer le webhook.

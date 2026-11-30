@@ -637,6 +637,12 @@ async def update_inscription(iid: str, payload: InscriptionUpdate, user: dict = 
         # Déjà dans une session : la convocation retenue part maintenant.
         if not await placer_apres_paiement(iid):
             await convoquer_apres_paiement(iid)
+        # Accès Brain (TDL Brain) niveau standard pour les élèves VTC/Taxi
+        # présentiel dès que le paiement est reçu ou le CPF validé (30/11/2026,
+        # voir services/elearning_access.py) - best-effort, ne bloque jamais la
+        # mise à jour du statut de paiement.
+        from services.elearning_access import grant_standard_brain_access
+        await grant_standard_brain_access({**existing, **update})
     if "contact_status" in update:
         try:
             await check_dossier_milestone(user["id"])

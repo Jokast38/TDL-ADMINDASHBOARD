@@ -1,3 +1,4 @@
+import logging
 import re
 import secrets
 import uuid
@@ -10,6 +11,7 @@ from core.security import hash_password, require_role
 from core.utils import now_iso
 
 router = APIRouter(prefix="/vtc-import", tags=["vtc-import"])
+log = logging.getLogger(__name__)
 
 # Import du fichier "VTC_TAXI 2026.xlsx" fourni par l'utilisateur (un onglet
 # par mois, une ligne par candidat : responsable, nom, email, centre, métier,
@@ -280,6 +282,15 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
                 inscription["paid_at"] = now_iso()
                 inscription["amount_paid"] = formation.get("price", 0)
             await db.inscriptions.insert_one(inscription)
+            if cpf_ok:
+                # Accès Brain standard dès l'import si le CPF est déjà validé
+                # (30/11/2026, voir services/elearning_access.py) - même règle
+                # que pour un paiement/CPF validé en cours d'exploitation.
+                try:
+                    from services.elearning_access import grant_standard_brain_access
+                    await grant_standard_brain_access(inscription)
+                except Exception as e:
+                    log.warning(f"Import VTC_TAXI : activation accès Brain non faite pour {email} — {e}")
 
             dossier_id = str(uuid.uuid4())
             await db.dossiers.insert_one({
