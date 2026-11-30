@@ -18,7 +18,7 @@ from services.pdf import generate_attestation_pdf
 from services.whatsapp import send_whatsapp, send_whatsapp_or_sms
 from core import whatsapp_templates as wa
 from core.stage_hours import RECUP_ACCUEIL, is_recup, stage_hours
-from services.reservations_non_payees import reservation_non_payee
+from services.reservations_non_payees import paiement_recu
 
 CONTACT_EMAIL = "contact@tdl-formation.fr"
 CONTACT_PHONE = "01 XX XX XX XX"  # à ajuster depuis Paramètres si besoin
@@ -162,7 +162,8 @@ async def convoquer_apres_paiement(inscription_id: str) -> bool:
     retenue tant que la personne n'avait pas réglé, part dès le paiement si
     la session n'a pas encore commencé."""
     insc = await db.inscriptions.find_one({"id": inscription_id}, {"_id": 0})
-    if not insc or not insc.get("stage_id") or insc.get("convocation_sent_at") or not insc.get("student_email"):
+    if not insc or not insc.get("stage_id") or insc.get("convocation_sent_at") or not insc.get("student_email") \
+            or not paiement_recu(insc):
         return False
     stage = await db.stages.find_one({"id": insc["stage_id"]}, {"_id": 0})
     if not stage or stage.get("statut") == "annule" or (stage.get("date_debut") or "") < _today().isoformat():
@@ -188,7 +189,8 @@ async def send_convocations() -> int:
             {"stage_id": stage["id"], "status": "active", "convocation_sent_at": {"$exists": False}}, {"_id": 0}
         ).to_list(300)
         for insc in inscriptions:
-            if not insc.get("student_email") or reservation_non_payee(insc):
+            # Pas payé : pas de convocation (elle partira au paiement).
+            if not insc.get("student_email") or not paiement_recu(insc):
                 continue
             message = convocation_message(stage, insc)
             await send_email(insc["student_email"], f"📋 Convocation — {stage.get('formation_titre', '')}", render_branded_email(message))
@@ -224,7 +226,7 @@ async def send_session_eve_reminders() -> int:
             {"stage_id": stage["id"], "status": "active", "eve_reminder_sent_at": {"$exists": False}}, {"_id": 0}
         ).to_list(300)
         for insc in inscriptions:
-            if (not insc.get("student_email") and not insc.get("student_phone")) or reservation_non_payee(insc):
+            if (not insc.get("student_email") and not insc.get("student_phone")) or not paiement_recu(insc):
                 continue
             if insc.get("student_email"):
                 message = (

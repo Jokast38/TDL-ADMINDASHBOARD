@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Plus, PencilSimple, Trash, GraduationCap } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { prixFormation } from "@/components/FormulePicker";
 
 const categories = ["CACES", "PERMIS", "AUTO_ECOLE", "SSIAP", "VTC_TAXI", "ECSR", "VENTE"];
 
@@ -29,7 +30,13 @@ export default function Formations() {
 
   const save = async () => {
     try {
-      const payload = { ...form, duration_hours: +form.duration_hours, price: +form.price, sessions_per_month: +form.sessions_per_month };
+      const payload = {
+        ...form, duration_hours: +form.duration_hours, price: +form.price, sessions_per_month: +form.sessions_per_month,
+        // Formules (2026-11-30) : liste vide = un seul prix.
+        formules: (form.formules || []).filter((f) => f.libelle?.trim()).map((f) => ({
+          ...f, prix: +f.prix, cle: (f.cle || f.libelle).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""),
+        })),
+      };
       if (editId) {
         await api.put(`/formations/${editId}`, payload);
         toast.success("Formation mise à jour");
@@ -95,6 +102,39 @@ export default function Formations() {
                 <label className="text-sm font-medium">Prix (€)</label>
                 <Input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} data-testid="form-price" />
               </div>
+              <div className="sm:col-span-2 border border-gray-200 rounded-md p-3" data-testid="form-formules">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-sm font-medium">Formules (plusieurs prix au choix)</label>
+                  <Button type="button" size="sm" variant="outline" className="h-7 text-xs"
+                    onClick={() => setForm({ ...form, formules: [...(form.formules || []), { cle: "", libelle: "", prix: "", description: "", elearning_tier: "" }] })}>
+                    + Ajouter une formule
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  Sans formule, la formation a un seul prix (champ « Prix »). Avec des formules, la personne choisit la sienne à
+                  l'inscription, le prix et le paiement suivent ; la première formule est celle par défaut.
+                </p>
+                {(form.formules || []).map((f, idx) => {
+                  const maj = (patchF) => setForm({ ...form, formules: form.formules.map((x, j) => (j === idx ? { ...x, ...patchF } : x)) });
+                  return (
+                    <div key={idx} className="grid grid-cols-12 gap-2 mt-2 items-center">
+                      <Input className="col-span-4 h-8" placeholder="Nom (ex : Standard)" value={f.libelle} onChange={(e) => maj({ libelle: e.target.value })} />
+                      <Input className="col-span-2 h-8" type="number" placeholder="Prix €" value={f.prix} onChange={(e) => maj({ prix: e.target.value })} />
+                      <Select value={f.elearning_tier || "aucun"} onValueChange={(v) => maj({ elearning_tier: v === "aucun" ? "" : v })}>
+                        <SelectTrigger className="col-span-3 h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="aucun">Pas d'e-learning</SelectItem>
+                          <SelectItem value="standard">E-learning Standard</SelectItem>
+                          <SelectItem value="premium">E-learning Premium</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button type="button" size="sm" variant="ghost" className="col-span-1 h-8 text-red-600"
+                        onClick={() => setForm({ ...form, formules: form.formules.filter((_, j) => j !== idx) })}>✕</Button>
+                      <Input className="col-span-12 h-8 text-xs" placeholder="Description courte (affichée au choix)" value={f.description || ""} onChange={(e) => maj({ description: e.target.value })} />
+                    </div>
+                  );
+                })}
+              </div>
               <div>
                 <label className="text-sm font-medium">Durée (heures)</label>
                 <Input type="number" value={form.duration_hours} onChange={(e) => setForm({ ...form, duration_hours: e.target.value })} data-testid="form-duration" />
@@ -152,7 +192,8 @@ export default function Formations() {
             <div className="flex items-end justify-between border-t border-gray-100 pt-4">
               <div>
                 <p className="overline text-[10px]">Prix</p>
-                <p className="font-display font-bold text-2xl">{f.price}€</p>
+                <p className="font-display font-bold text-2xl">{prixFormation(f)}</p>
+                {f.formules?.length > 0 && <p className="text-[11px] text-gray-500">{f.formules.map((x) => x.libelle).join(" · ")}</p>}
               </div>
               <div className="text-right">
                 <p className="text-xs text-gray-500">{f.duration_hours}h</p>

@@ -62,10 +62,14 @@ class InscriptionIn(BaseModel):
     # Catégories CACES R.489 choisies à l'inscription (1B, 3, 5 —
     # models/caces.py:CACES_CATEGORIES_PROPOSEES), demande du 2026-11-26.
     caces_categories: Optional[List[str]] = None
+    # Formule choisie pour une formation à plusieurs prix (models/formation.py
+    # FormuleIn, 2026-11-30) ; absente = première formule.
+    formule: Optional[str] = None
 
 
 class InscriptionUpdate(BaseModel):
     caces_categories: Optional[List[str]] = None
+    formule: Optional[str] = None
     student_name: Optional[str] = None
     student_phone: Optional[str] = None
     payment_status: Optional[str] = None

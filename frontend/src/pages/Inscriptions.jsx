@@ -13,6 +13,7 @@ import { formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
 import { PAYMENT_LABEL, PAYMENT_PAID_LIKE, stripeStatusLabel } from "@/lib/paymentStatus";
 import InscriptionNotesDialog from "@/components/InscriptionNotesDialog";
 import CacesCategoriesPicker, { isCacesR489, categoriesDepuisTitre } from "@/components/caces/CacesCategoriesPicker";
+import FormulePicker, { formulesDe, formuleChoisie } from "@/components/FormulePicker";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger
@@ -287,6 +288,7 @@ export default function Inscriptions() {
         notes: walkinForm.notes,
         source: "admin_walkin",
         caces_categories: walkinCaces ? walkinForm.caces_categories : undefined,
+        formule: walkinForm.formule || undefined,
       });
       // CMA/CPF ne font pas partie du formulaire de création (InscriptionIn)
       // — saisis uniquement pour les formations VTC/Taxi (voir VTC_TAXI_CATEGORY
@@ -405,6 +407,7 @@ export default function Inscriptions() {
         student_phone: enrollForm.phone || null,
         notes: enrollForm.notes,
         caces_categories: enrollCaces ? enrollForm.caces_categories : undefined,
+        formule: enrollForm.formule || undefined,
       });
       toast.success("Inscription créée");
       if (enrollCallback) await markCallbackHandled(enrollCallback.id, true);
@@ -548,6 +551,7 @@ export default function Inscriptions() {
     setEditForm({
       student_name: i.student_name || "", student_phone: i.student_phone || "", price: i.price ?? "",
       caces_categories: i.caces_categories?.length ? i.caces_categories : categoriesDepuisTitre(i.formation_title),
+      formule: i.formule || "",
     });
     setEditOpen(true);
   };
@@ -559,6 +563,7 @@ export default function Inscriptions() {
       const payload = {
         ...editForm, price: editForm.price === "" ? undefined : +editForm.price,
         caces_categories: isCacesR489({ category: editItem.category, title: editItem.formation_title }) ? editForm.caces_categories : undefined,
+        formule: editForm.formule && editForm.formule !== editItem.formule ? editForm.formule : undefined,
       };
       await api.put(`/inscriptions/${editItem.id}`, payload);
       toast.success("Inscription mise à jour");
@@ -775,6 +780,7 @@ export default function Inscriptions() {
                     </td>
                     <td className="py-3 px-4">
                       {i.formation_title}
+                      {i.formule_libelle && <Badge variant="outline" className="ml-1 text-[10px] px-1.5 py-0">{i.formule_libelle}</Badge>}
                       {isCacesR489({ category: i.category, title: i.formation_title }) && (() => {
                         const cats = i.caces_categories?.length ? i.caces_categories : categoriesDepuisTitre(i.formation_title);
                         return (
@@ -1082,6 +1088,20 @@ export default function Inscriptions() {
               <label className="text-sm font-medium">Téléphone</label>
               <Input value={editForm.student_phone} onChange={(e) => setEditForm({ ...editForm, student_phone: e.target.value })} />
             </div>
+            {formulesDe(formations.find((f) => f.id === editItem?.formation_id)).length > 0 && (
+              <div>
+                <label className="text-sm font-medium">Formule</label>
+                <div className="mt-1">
+                  <FormulePicker formation={formations.find((f) => f.id === editItem?.formation_id)} value={editForm.formule}
+                    testId="edit-formule"
+                    onChange={(v) => {
+                      const f = formuleChoisie(formations.find((x) => x.id === editItem?.formation_id), v);
+                      const paye = ["paid", "cpf_valide"].includes(editItem?.payment_status);
+                      setEditForm({ ...editForm, formule: v, price: paye ? editForm.price : f?.prix ?? editForm.price });
+                    }} />
+                </div>
+              </div>
+            )}
             {isCacesR489({ category: editItem?.category, title: editItem?.formation_title }) && (
               <div>
                 <label className="text-sm font-medium">Catégories CACES passées</label>
@@ -1131,6 +1151,13 @@ export default function Inscriptions() {
                 </SelectContent>
               </Select>
             </div>
+            {formulesDe(formations.find((f) => f.id === enrollForm.formation_id)).length > 0 && (
+              <div>
+                <label className="text-sm font-medium">Formule</label>
+                <div className="mt-1"><FormulePicker formation={formations.find((f) => f.id === enrollForm.formation_id)} value={enrollForm.formule}
+                  onChange={(v) => setEnrollForm({ ...enrollForm, formule: v })} testId="enroll-formule" /></div>
+              </div>
+            )}
             {isCacesR489(formations.find((f) => f.id === enrollForm.formation_id)) && (
               <div>
                 <label className="text-sm font-medium">Catégories CACES passées <span className="text-red-500">*</span></label>
@@ -1229,6 +1256,13 @@ export default function Inscriptions() {
               <label className="text-sm font-medium">Notes</label>
               <Textarea rows={2} value={walkinForm.notes} onChange={(e) => setWalkinForm({ ...walkinForm, notes: e.target.value })} data-testid="walkin-notes" />
             </div>
+            {formulesDe(formations.find((f) => f.id === walkinForm.formation_id)).length > 0 && (
+              <div>
+                <label className="text-sm font-medium">Formule</label>
+                <div className="mt-1"><FormulePicker formation={formations.find((f) => f.id === walkinForm.formation_id)} value={walkinForm.formule}
+                  onChange={(v) => setWalkinForm({ ...walkinForm, formule: v })} testId="walkin-formule" /></div>
+              </div>
+            )}
             {isCacesR489(formations.find((f) => f.id === walkinForm.formation_id)) && (
               <div>
                 <label className="text-sm font-medium">Catégories CACES passées <span className="text-red-500">*</span></label>

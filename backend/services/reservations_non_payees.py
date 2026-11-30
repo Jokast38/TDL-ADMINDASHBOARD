@@ -29,6 +29,13 @@ PARIS = ZoneInfo("Europe/Paris")
 PAYE = ("paid", "cpf_valide")
 
 
+def paiement_recu(insc: dict) -> bool:
+    """Règle du 2026-11-30, pour TOUTES les inscriptions (site ou équipe) :
+    pas de convocation ni de rappel de session sans paiement « Payé »
+    (ou financement CPF validé). La convocation part au passage à « Payé »."""
+    return insc.get("payment_status") in PAYE
+
+
 def reservation_non_payee(insc: dict) -> bool:
     """Stage de récupération de points réservé sur le site, pas encore payé."""
     return (insc.get("category") == "PERMIS" and insc.get("status", "active") == "active"

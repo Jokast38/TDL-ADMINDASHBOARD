@@ -176,7 +176,9 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         # StageRecuperationPointsLanding.jsx annonçaient/trackaient 179€ côté
         # Meta Pixel tout en facturant réellement 200€, un vrai écart de prix
         # affiché vs facturé.
-        "price": payload.price if payload.price is not None else formation.get("price", 0),
+        # Formule choisie (formation à plusieurs prix) : son prix l'emporte.
+        "price": (_formule(formation, payload.formule) or {}).get("prix")
+                 or (payload.price if payload.price is not None else formation.get("price", 0)),
         "payment_status": "pending",
         "status": "active", "contact_status": "en_cours", "notes": payload.notes or "", "created_at": now_iso(),
         # Première note datée et signée (historique, voir add_inscription_note).
@@ -193,6 +195,7 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         "stage_id": payload.stage_id, "stage_titre": stage_titre,
         "cas_stage": payload.cas_stage,
         "caces_categories": _caces_categories(payload.caces_categories, formation),
+        **_champs_formule(formation, payload.formule),
         "financing_mode": payload.financing_mode or "",
         "utm_source": payload.utm_source or "", "utm_medium": payload.utm_medium or "",
         "utm_campaign": payload.utm_campaign or "", "utm_content": payload.utm_content or "",
@@ -512,6 +515,23 @@ async def bulk_download_attestations(dossier_ids: str, user: dict = Depends(requ
     )
 
 
+def _formule(formation: dict, cle: Optional[str], strict: bool = False) -> Optional[dict]:
+    """Formule choisie ; sans choix (ou choix inconnu), la première formule
+    — sauf `strict`. None si la formation n'a qu'un prix."""
+    formules = formation.get("formules") or []
+    if not formules:
+        return None
+    trouvee = next((f for f in formules if f.get("cle") == cle), None)
+    return trouvee if (trouvee or strict) else formules[0]
+
+
+def _champs_formule(formation: dict, cle: Optional[str]) -> dict:
+    f = _formule(formation, cle)
+    if not f:
+        return {}
+    return {"formule": f["cle"], "formule_libelle": f.get("libelle"), "elearning_tier": f.get("elearning_tier")}
+
+
 @router.get("/inscriptions")
 async def list_inscriptions(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
     from services.reservations_non_payees import reservation_non_payee
@@ -578,6 +598,15 @@ async def update_inscription(iid: str, payload: InscriptionUpdate, user: dict = 
     update = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not update:
         raise HTTPException(status_code=400, detail="Aucune modification fournie")
+    if "formule" in update:
+        # Changement de formule (2026-11-30) : le prix suit tant que
+        # l'inscription n'est pas payée.
+        formation = await db.formations.find_one({"id": existing.get("formation_id")}, {"_id": 0, "formules": 1}) or {}
+        if not _formule(formation, update["formule"], strict=True):
+            raise HTTPException(status_code=400, detail="Formule inconnue pour cette formation")
+        update.update(_champs_formule(formation, update["formule"]))
+        if existing.get("payment_status") not in ("paid", "cpf_valide") and "price" not in update:
+            update["price"] = _formule(formation, update["formule"])["prix"]
     if "caces_categories" in update:
         update["caces_categories"] = _caces_categories(update["caces_categories"], {"category": "CACES"}) or []
         if update["caces_categories"] != (existing.get("caces_categories") or []):
@@ -604,7 +633,10 @@ async def update_inscription(iid: str, payload: InscriptionUpdate, user: dict = 
     await db.inscriptions.update_one({"id": iid}, {"$set": update})
     if update.get("payment_status") in ("paid", "cpf_valide") and existing.get("payment_status") not in ("paid", "cpf_valide"):
         from services.reservations_non_payees import placer_apres_paiement
-        await placer_apres_paiement(iid)
+        from services.candidate_automation import convoquer_apres_paiement
+        # Déjà dans une session : la convocation retenue part maintenant.
+        if not await placer_apres_paiement(iid):
+            await convoquer_apres_paiement(iid)
     if "contact_status" in update:
         try:
             await check_dossier_milestone(user["id"])
@@ -753,8 +785,11 @@ async def assign_inscription_stage(iid: str, payload: StageAssignIn, user: dict 
     # 7 jours avant le stage, ce qui n'a pas de sens quand l'affectation a
     # lieu bien avant. On ne marque `convocation_sent_at` que dans ce cas
     # pour éviter un double envoi par la relance automatique.
+    # Pas de convocation sans paiement « Payé » (règle du 2026-11-30) : elle
+    # partira automatiquement au passage à « Payé ».
+    from services.reservations_non_payees import paiement_recu
     if payload.stage_id and inscription.get("student_email") and not inscription.get("convocation_sent_at") \
-            and not reservation_non_payee(inscription):
+            and paiement_recu(inscription):
         try:
             formation = await db.formations.find_one({"id": stage.get("formation_id")}, {"_id": 0, "category": 1}) or {}
             stage["formation_category"] = formation.get("category")

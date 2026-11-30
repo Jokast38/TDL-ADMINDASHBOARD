@@ -106,3 +106,27 @@ def test_relances_5_min_puis_24_h(db, monkeypatch):
     assert run(rnp.relancer_paiements_abandonnes(debut + timedelta(hours=24, minutes=1))) == 1
     assert run(rnp.relancer_paiements_abandonnes(debut + timedelta(hours=30))) == 0  # puis plus rien
     assert len(db.mails) == 2
+
+
+def test_pas_de_convocation_sans_paiement(db, monkeypatch):
+    """Règle du 2026-11-30 : site OU équipe, pas de convocation J-7 sans « Payé »."""
+    from datetime import date
+    envoyes = []
+
+    async def mail(to, subject, body, **_k):
+        envoyes.append(to)
+
+    async def wa(*_a, **_k):
+        return {"status": "sent"}
+    monkeypatch.setattr(candidate_automation, "send_email", mail)
+    monkeypatch.setattr(candidate_automation, "send_convocation_whatsapp", wa)
+    monkeypatch.setattr(candidate_automation, "_today", lambda: date(2026, 11, 27))
+    db.inscriptions.docs.extend([
+        {"id": "equipe", "stage_id": "s1", "status": "active", "payment_status": "pending", "student_email": "e@x.fr",
+         "category": "PERMIS", "created_by": "u1", "source": "admin_walkin"},
+        {"id": "paye", "stage_id": "s1", "status": "active", "payment_status": "paid", "student_email": "p@x.fr", "category": "PERMIS"},
+        {"id": "cpf", "stage_id": "s1", "status": "active", "payment_status": "cpf_valide", "student_email": "c@x.fr", "category": "VTC_TAXI"},
+    ])
+    assert run(candidate_automation.send_convocations()) == 2
+    assert sorted(envoyes) == ["c@x.fr", "p@x.fr"]
+    assert "convocation_sent_at" not in db.inscriptions.docs[0]

@@ -15,6 +15,7 @@ import PrivacyConsentCheckbox from "@/components/PrivacyConsentCheckbox";
 import ChatWidget from "@/components/ChatWidget";
 import ContactBubble from "@/components/ContactBubble";
 import { SESSIONS_PAR_PAGE } from "@/components/UpcomingSessions";
+import FormulePicker, { formulesDe, formuleChoisie, prixFormation } from "@/components/FormulePicker";
 import CacesCategoriesPicker, { CACES_CATEGORIES_PROPOSEES, isCacesR489, categoriesDepuisTitre } from "@/components/caces/CacesCategoriesPicker";
 
 // Validation basique : téléphone français (avec ou sans +33, espaces/points/
@@ -136,6 +137,7 @@ export default function PublicInscription() {
         event_id: leadEventId, ...getFbCookies(),
         financing_mode: selected?.cpf_eligible ? financingMode : undefined,
         caces_categories: isCacesR489(selected) ? cacesCategories : undefined,
+        formule: formuleSel?.cle,
       });
       setSuccess(data);
       setStep(3);
@@ -153,6 +155,10 @@ export default function PublicInscription() {
   };
 
   const selected = formations.find((f) => f.id === formationId);
+  // Formule (formation à plusieurs prix, 2026-11-30) : prix affiché et payé.
+  const [formule, setFormule] = useState("");
+  const formuleSel = formuleChoisie(selected, formule);
+  const prixChoisi = formuleSel ? formuleSel.prix : selected?.price;
   // Catégorie déjà écrite dans l'intitulé de la formation (« Cat. 3 ») : pré-cochée.
   useEffect(() => {
     setCacesCategories(categoriesDepuisTitre(selected?.title).filter((c) => CACES_CATEGORIES_PROPOSEES.includes(c)));
@@ -259,7 +265,7 @@ export default function PublicInscription() {
                   <Badge variant="outline" className="text-xs mb-2">{f.category}</Badge>
                   <h3 className="font-display font-bold leading-tight">{f.title}</h3>
                   <p className="text-xs text-gray-500 mt-1 line-clamp-2">{f.description}</p>
-                  <p className="font-display font-bold text-2xl mt-3">{f.price}€</p>
+                  <p className="font-display font-bold text-2xl mt-3">{prixFormation(f)}</p>
                 </Card>
               ))}
             </div>
@@ -327,7 +333,7 @@ export default function PublicInscription() {
           <div data-testid="step-2">
             <p className="overline">Étape {needsSessionStep ? "3 / 4" : "2 / 3"}</p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-1 mb-2">Vos informations</h1>
-            <p className="text-gray-500 mb-6">Formation choisie : <strong>{selected.title}</strong> — {selected.price}€</p>
+            <p className="text-gray-500 mb-6">Formation choisie : <strong>{selected.title}</strong>{formuleSel ? ` — ${formuleSel.libelle}` : ""} — {prixChoisi}€</p>
             <Card className="p-6 border border-gray-200 rounded-md shadow-none">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -351,6 +357,13 @@ export default function PublicInscription() {
                   <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} data-testid="inscr-notes" />
                 </div>
               </div>
+
+              {formulesDe(selected).length > 0 && (
+                <div className="mt-4" data-testid="formule-section">
+                  <label className="text-sm font-medium block mb-2">Formule *</label>
+                  <FormulePicker formation={selected} value={formuleSel?.cle} onChange={setFormule} testId="inscr-formule" />
+                </div>
+              )}
 
               {isCacesR489(selected) && (
                 <div className="mt-4" data-testid="caces-categories-section">
@@ -435,14 +448,14 @@ export default function PublicInscription() {
               </Card>
             )}
 
-            {paymentsEnabled && (!selected?.cpf_eligible || financingMode === "auto") && selected?.price > 0 && (
+            {paymentsEnabled && (!selected?.cpf_eligible || financingMode === "auto") && prixChoisi > 0 && (
               <Card className="max-w-md mx-auto mt-8 p-6 border border-gray-200 rounded-md shadow-none text-left" data-testid="payment-section">
                 <div className="flex items-center gap-2 mb-3">
                   <CreditCard size={20} className="text-[#d4af37]" weight="duotone" />
                   <h2 className="font-display text-lg font-bold">Payer maintenant (optionnel)</h2>
                 </div>
                 <p className="text-sm text-gray-500 mb-4">
-                  Vous pouvez régler votre formation ({selected.price} €) dès maintenant par carte bancaire.
+                  Vous pouvez régler votre formation ({prixChoisi} €) dès maintenant par carte bancaire.
                 </p>
                 <label className="flex items-start gap-2 text-sm mb-4 cursor-pointer">
                   <input
@@ -458,12 +471,12 @@ export default function PublicInscription() {
                   </span>
                 </label>
                 <Button
-                  onClick={() => payNow(success.inscription.id, selected?.price)}
+                  onClick={() => payNow(success.inscription.id, prixChoisi)}
                   disabled={payLoading}
                   className="w-full bg-[#d4af37] text-black hover:bg-[#b8941f]"
                   data-testid="pay-now-btn"
                 >
-                  {payLoading ? "Redirection..." : `Payer ${selected.price} €`}
+                  {payLoading ? "Redirection..." : `Payer ${prixChoisi} €`}
                 </Button>
               </Card>
             )}

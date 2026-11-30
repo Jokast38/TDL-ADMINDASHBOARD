@@ -51,9 +51,31 @@ async def create_formation(payload: FormationIn, user: dict = Depends(require_ro
     return doc
 
 
+def _formules_valides(formules: list) -> list:
+    """Formules d'une formation : clé unique, libellé et prix > 0."""
+    out, vues = [], set()
+    for f in formules or []:
+        cle = (f.get("cle") or "").strip().lower().replace(" ", "_")
+        if not cle or cle in vues or not (f.get("libelle") or "").strip():
+            raise HTTPException(status_code=400, detail="Chaque formule doit avoir un nom et une clé unique")
+        if (f.get("prix") or 0) <= 0:
+            raise HTTPException(status_code=400, detail=f"Prix invalide pour la formule « {f.get('libelle')} »")
+        if f.get("elearning_tier") not in (None, "", "standard", "premium"):
+            raise HTTPException(status_code=400, detail="Niveau e-learning : standard ou premium")
+        vues.add(cle)
+        out.append({**f, "cle": cle, "libelle": f["libelle"].strip(), "elearning_tier": f.get("elearning_tier") or None})
+    return out
+
+
 @router.put("/{fid}")
 async def update_formation(fid: str, payload: FormationIn, user: dict = Depends(require_role("admin", "employe"))):
     update = payload.model_dump()
+    if update.get("formules") is None:
+        update.pop("formules", None)  # non envoyées : on garde celles en base
+    else:
+        update["formules"] = _formules_valides(update["formules"])
+        if update["formules"]:
+            update["price"] = update["formules"][0]["prix"]  # prix affiché = première formule
     existing = await db.formations.find_one({"id": fid}, {"_id": 0, "slug": 1})
     # Ne jamais régénérer un slug déjà attribué (casserait l'URL déjà
     # indexée/partagée) — seulement combler celles créées avant l'ajout de
