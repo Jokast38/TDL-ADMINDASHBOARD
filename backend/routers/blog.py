@@ -1,3 +1,4 @@
+import re
 import uuid
 import json as _json
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
@@ -61,6 +62,23 @@ SEED_ARTICLES_TOPICS = [
 ]
 
 
+def _nettoyer_donnees_structurees(doc: dict) -> None:
+    """FAQ sans lignes vides ; JSON-LD libre : balise <script> retirée si
+    collée avec, et JSON valide obligatoire (sinon Google l'ignore)."""
+    if doc.get("faq") is not None:
+        doc["faq"] = [{"question": f["question"].strip(), "reponse": f["reponse"].strip()}
+                      for f in doc["faq"] if f.get("question", "").strip() and f.get("reponse", "").strip()]
+    if "json_ld" in doc:
+        brut = (doc.get("json_ld") or "").strip()
+        brut = re.sub(r"^<script[^>]*>|</script>$", "", brut, flags=re.I).strip()
+        if brut:
+            try:
+                _json.loads(brut)
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=f"JSON-LD invalide : {e}")
+        doc["json_ld"] = brut or None
+
+
 @router.post("/posts")
 async def blog_create(payload: BlogPostIn, user: dict = Depends(require_role(*ROLES_MAILBOX))):
     base_slug = payload.slug or slugify(payload.title)
@@ -69,6 +87,7 @@ async def blog_create(payload: BlogPostIn, user: dict = Depends(require_role(*RO
     while await db.blog_posts.find_one({"slug": slug}):
         slug = f"{base_slug}-{i}"; i += 1
     doc = payload.model_dump()
+    _nettoyer_donnees_structurees(doc)
     doc["id"] = str(uuid.uuid4())
     doc["slug"] = slug
     doc["author_id"] = user["id"]
@@ -119,6 +138,7 @@ async def blog_update(post_id: str, payload: BlogPostUpdate, user: dict = Depend
     if not existing:
         raise HTTPException(status_code=404, detail="Article introuvable")
     update = payload.model_dump(exclude_unset=True)
+    _nettoyer_donnees_structurees(update)
     if "slug" in update and update["slug"] and update["slug"] != existing.get("slug"):
         if await db.blog_posts.find_one({"slug": update["slug"], "id": {"$ne": post_id}}):
             raise HTTPException(status_code=400, detail="Slug déjà utilisé")

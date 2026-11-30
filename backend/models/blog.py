@@ -2,6 +2,11 @@ from typing import List, Optional
 from pydantic import BaseModel
 
 
+class BlogFaqItem(BaseModel):
+    question: str = ""
+    reponse: str = ""
+
+
 class BlogPostIn(BaseModel):
     title: str
     slug: Optional[str] = None
@@ -13,6 +18,11 @@ class BlogPostIn(BaseModel):
     tags: List[str] = []
     seo_title: Optional[str] = None
     seo_description: Optional[str] = None
+    # Données structurées (2026-11-30) : FAQ de l'article (bloc FAQPage
+    # généré) et JSON-LD libre pour les cas particuliers (remplace le bloc
+    # généré quand il est rempli).
+    faq: List[BlogFaqItem] = []
+    json_ld: Optional[str] = None
     status: str = "draft"
 
 
@@ -27,6 +37,8 @@ class BlogPostUpdate(BaseModel):
     tags: Optional[List[str]] = None
     seo_title: Optional[str] = None
     seo_description: Optional[str] = None
+    faq: Optional[List[BlogFaqItem]] = None
+    json_ld: Optional[str] = None
     status: Optional[str] = None
 
 

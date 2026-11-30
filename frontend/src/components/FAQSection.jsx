@@ -1,7 +1,8 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 // Bloc FAQ réutilisable + JSON-LD FAQPage pour le référencement (retargeting SEO / rich snippets Google).
-export default function FAQSection({ faqs, title = "Questions fréquentes" }) {
+// jsonLd={false} : la page publie déjà son propre bloc FAQPage (un seul par page).
+export default function FAQSection({ faqs, title = "Questions fréquentes", jsonLd: avecJsonLd = true }) {
   if (!faqs?.length) return null;
 
   const jsonLd = {
@@ -16,7 +17,7 @@ export default function FAQSection({ faqs, title = "Questions fréquentes" }) {
 
   return (
     <section className="mt-10 pt-8 border-t border-gray-200" data-reveal data-testid="faq-section">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      {avecJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
       <h2 className="font-display text-xl font-bold mb-4">{title}</h2>
       <Accordion type="single" collapsible className="w-full">
         {faqs.map((f, i) => (

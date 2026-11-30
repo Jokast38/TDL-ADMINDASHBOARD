@@ -15,6 +15,26 @@ function upsertMeta(attr, key, content) {
   el.setAttribute("content", content);
 }
 
+// Bloc <script type="application/ld+json"> dans le <head> (identifié par
+// `id`, remplacé à chaque appel). Les robots reçoivent la page rendue par
+// api/render.js, donc ce bloc figure dans le HTML qui leur est servi.
+// `data` = objet ou null (retire le bloc). « < » échappé : un texte
+// contenant « </script> » ne peut pas fermer la balise.
+export function setJsonLd(id, data) {
+  let el = document.getElementById(id);
+  if (!data) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("script");
+    el.type = "application/ld+json";
+    el.id = id;
+    document.head.appendChild(el);
+  }
+  el.textContent = JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
 // Définit titre, description et lien canonique de la page courante — même
 // esprit que les `document.title = ...` déjà utilisés dans ce codebase,
 // étendu pour couvrir ce que l'audit SEO signalait manquant (canonique

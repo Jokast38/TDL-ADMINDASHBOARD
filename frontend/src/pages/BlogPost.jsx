@@ -16,7 +16,8 @@ import FAQSection from "@/components/FAQSection";
 import { faqsForCategory } from "@/constants/formationFaqs";
 import { heroForCategory } from "@/constants/formationAssets";
 import { useReveal } from "@/hooks/useReveal";
-import { setPageMeta } from "@/lib/seo";
+import { setPageMeta, setJsonLd } from "@/lib/seo";
+import { jsonLdArticle, jsonLdLibre, faqArticle, faqDepuisJsonLd } from "@/lib/blogJsonLd";
 import ChatWidget from "@/components/ChatWidget";
 import ContactBubble from "@/components/ContactBubble";
 import CoverImage from "@/components/CoverImage";
@@ -47,6 +48,15 @@ export default function BlogPost() {
     window.scrollTo(0, 0);
   }, [slug, navigate]);
 
+  // Données structurées dans le <head> (Article + FAQPage, ou JSON-LD libre).
+  useEffect(() => {
+    if (!post) return undefined;
+    setJsonLd("article-jsonld", jsonLdArticle(post, {
+      imageParDefaut: heroForCategory(CATEGORY_TO_FORMATION[post.category] || "VTC_TAXI"),
+    }));
+    return () => setJsonLd("article-jsonld", null);
+  }, [post]);
+
   const share = () => {
     if (navigator.share) {
       navigator.share({ title: post.title, url: window.location.href });
@@ -58,21 +68,16 @@ export default function BlogPost() {
 
   if (!post) return <div className="min-h-screen flex items-center justify-center text-gray-400">Chargement…</div>;
 
-  const articleJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: post.title,
-    description: post.seo_description || post.excerpt || "",
-    image: post.cover_image || heroForCategory(CATEGORY_TO_FORMATION[post.category] || "VTC_TAXI"),
-    datePublished: post.published_at || post.created_at,
-    author: { "@type": "Organization", name: "TDL Formation" },
-    publisher: { "@type": "Organization", name: "TDL Formation" },
-  };
   const faqCategory = CATEGORY_TO_FORMATION[post.category];
+  // FAQ propre à l'article (champs FAQ, sinon celle du JSON-LD libre) :
+  // affichée sur la page, comme Google l'exige pour un bloc FAQPage. Sinon
+  // la FAQ générale de la catégorie, sans bloc FAQPage (souvent hors sujet).
+  const faqPropre = faqArticle(post).length
+    ? faqArticle(post).map((f) => ({ q: f.question, a: f.reponse }))
+    : faqDepuisJsonLd(jsonLdLibre(post));
 
   return (
     <div className="min-h-screen bg-white" data-testid="blog-post-page" ref={revealRef}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }} />
       <TopBar />
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
@@ -154,7 +159,9 @@ export default function BlogPost() {
           </div>
         )}
 
-        {faqCategory && <FAQSection faqs={faqsForCategory(faqCategory)} />}
+        {faqPropre.length > 0
+          ? <FAQSection faqs={faqPropre} jsonLd={false} />
+          : faqCategory && <FAQSection faqs={faqsForCategory(faqCategory)} jsonLd={false} />}
 
         <div className="mt-16 p-8 bg-black text-white rounded-md" data-testid="cta-block">
           <p className="overline mb-2" style={{ color: "#d4af37" }}>Passer à l'action</p>

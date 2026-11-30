@@ -17,6 +17,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { blogSanitizeSchema } from "@/lib/blogMarkdown";
+import { jsonLdArticle } from "@/lib/blogJsonLd";
 
 // Même pipeline de rendu que la page publique (BlogPost.jsx) — l'aperçu
 // doit montrer fidèlement ce que verra le lecteur, pas une approximation.
@@ -64,8 +65,16 @@ function extractContentImages(markdown) {
 
 const empty = {
   title: "", slug: "", excerpt: "", content: "", category: "actualites",
-  cover_image: "", images: [], tags: [], seo_title: "", seo_description: "", status: "draft"
+  cover_image: "", images: [], tags: [], seo_title: "", seo_description: "", status: "draft",
+  faq: [], json_ld: ""
 };
+
+// JSON-LD libre : null si vide, sinon le message d'erreur (ou "" si valide).
+function erreurJsonLd(texte) {
+  const brut = (texte || "").trim().replace(/^<script[^>]*>|<\/script>$/gi, "").trim();
+  if (!brut) return null;
+  try { JSON.parse(brut); return ""; } catch (e) { return e.message; }
+}
 
 export default function AdminBlog() {
   const [items, setItems] = useState([]);
@@ -122,7 +131,7 @@ export default function AdminBlog() {
     const existingImages = data.images || [];
     const contentImages = extractContentImages(data.content || "");
     const mergedImages = [...existingImages, ...contentImages.filter((u) => !existingImages.includes(u))];
-    setForm({ ...empty, ...data, images: mergedImages });
+    setForm({ ...empty, ...data, faq: data.faq || [], json_ld: data.json_ld || "", images: mergedImages });
     setTagsInput((data.tags || []).join(", "));
     setEditId(id);
     setOpen(true);
@@ -130,7 +139,15 @@ export default function AdminBlog() {
 
   const save = async () => {
     try {
-      const payload = { ...form, tags: tagsInput.split(",").map((t) => t.trim()).filter(Boolean) };
+      if (erreurJsonLd(form.json_ld)) {
+        toast.error("Le JSON-LD n'est pas un JSON valide : corrigez-le ou videz le champ.");
+        return;
+      }
+      const payload = {
+        ...form,
+        tags: tagsInput.split(",").map((t) => t.trim()).filter(Boolean),
+        faq: (form.faq || []).filter((f) => f.question?.trim() && f.reponse?.trim()),
+      };
       if (editId) {
         await api.put(`/blog/posts/${editId}`, payload);
         toast.success("Article enregistré");
@@ -596,6 +613,59 @@ export default function AdminBlog() {
                 <div>
                   <label className="text-sm font-medium">SEO description (max 160)</label>
                   <Input value={form.seo_description || ""} onChange={(e) => setForm({ ...form, seo_description: e.target.value })} maxLength={160} />
+                </div>
+                <div className="sm:col-span-2 border rounded-md p-3 bg-gray-50" data-testid="post-faq">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium">FAQ de l'article (bloc FAQPage pour Google et les IA)</label>
+                    <Button type="button" size="sm" variant="outline"
+                      onClick={() => setForm({ ...form, faq: [...(form.faq || []), { question: "", reponse: "" }] })}>
+                      <Plus size={14} className="mr-1" /> Ajouter une question
+                    </Button>
+                  </div>
+                  {(form.faq || []).length === 0 && (
+                    <p className="text-xs text-gray-500">Aucune question : seul le bloc « Article » est généré.</p>
+                  )}
+                  {(form.faq || []).map((f, i) => (
+                    <div key={i} className="flex gap-2 items-start mb-2">
+                      <div className="flex-1 space-y-1">
+                        <Input placeholder="Question" value={f.question}
+                          onChange={(e) => setForm({ ...form, faq: form.faq.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)) })} />
+                        <Textarea rows={2} placeholder="Réponse" value={f.reponse}
+                          onChange={(e) => setForm({ ...form, faq: form.faq.map((x, j) => (j === i ? { ...x, reponse: e.target.value } : x)) })} />
+                      </div>
+                      <Button type="button" size="icon" variant="ghost" title="Retirer"
+                        onClick={() => setForm({ ...form, faq: form.faq.filter((_, j) => j !== i) })}>
+                        <Trash size={16} />
+                      </Button>
+                    </div>
+                  ))}
+                  <p className="text-xs text-gray-500">Les questions sont aussi affichées en bas de l'article (Google exige qu'elles soient visibles).</p>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-sm font-medium">Données structurées (JSON-LD) — cas particuliers</label>
+                  <Textarea rows={6} className="font-mono text-xs" value={form.json_ld || ""}
+                    onChange={(e) => setForm({ ...form, json_ld: e.target.value })}
+                    placeholder='{"@context": "https://schema.org", "@graph": [ ... ]}' data-testid="post-jsonld" />
+                  {erreurJsonLd(form.json_ld) === null && (
+                    <p className="text-xs text-gray-500 mt-1">Vide : le bloc « Article » (+ « FAQPage ») est généré automatiquement à partir des champs.</p>
+                  )}
+                  {erreurJsonLd(form.json_ld) === "" && (
+                    <p className="text-xs text-amber-700 mt-1">
+                      JSON valide — il REMPLACE le bloc généré.
+                      {/\[À VÉRIFIER/i.test(form.json_ld) && " Attention : il reste des « [À VÉRIFIER …] » à compléter."}
+                    </p>
+                  )}
+                  {erreurJsonLd(form.json_ld) && (
+                    <p className="text-xs text-red-600 mt-1">JSON invalide : {erreurJsonLd(form.json_ld)}</p>
+                  )}
+                  <details className="mt-2">
+                    <summary className="text-xs text-gray-600 cursor-pointer">Voir le JSON-LD qui sera publié</summary>
+                    <pre className="text-[11px] bg-gray-900 text-gray-100 p-2 rounded mt-1 max-h-64 overflow-auto whitespace-pre-wrap">
+                      {erreurJsonLd(form.json_ld)
+                        ? "JSON invalide"
+                        : JSON.stringify(jsonLdArticle({ ...form, slug: form.slug || "(slug)", json_ld: (form.json_ld || "").trim().replace(/^<script[^>]*>|<\/script>$/gi, "") }), null, 2)}
+                    </pre>
+                  </details>
                 </div>
                 <div>
                   <label className="text-sm font-medium">Statut</label>
