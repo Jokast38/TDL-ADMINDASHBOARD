@@ -109,7 +109,7 @@ def test_parcours_testeur_jusqu_a_la_carte(env):
     cert = db.caces_certificates.docs[0]
     assert len(db.caces_certificates.docs) == 1 and cert["student_id"] == "u1"
     assert cert["categories"][0]["category"] == "3" and cert["categories"][0]["date_obtention"] == EXAM
-    assert cert["categories"][0]["testeur_name"] == "Anas" and cert["expiration_date"] == "2031-11-25"
+    assert cert["categories"][0]["testeur_name"] == "Anas" and cert["expiration_date"] == "2031-11-24"
     c1 = next(c for c in etat["candidats"] if c["inscription_id"] == "i1")
     assert set(c1["manque"]) == {"date de naissance", "signataire", "photo"}
     att2 = next(a for a in db.caces_exam_attempts.docs if a["student_id"] == "u2")
@@ -156,7 +156,14 @@ def test_modification_des_categories_par_l_equipe(env):
     # Carte créée à la main pour le 2e candidat (examen fait sur papier).
     c2 = run(caces_router.create_certificate(caces_router.CacesCertificateCreateIn(
         dossier_id="d2", categories=[CacesCategoryEntryIn(category="5", numero_caces="C5.000000000777", date_obtention="2026-11-25")]), ADMIN))
-    assert c2["categories"][0]["numero_caces"] == "C5.000000000777" and c2["expiration_date"] == "2031-11-25"
+    assert c2["categories"][0]["numero_caces"] == "C5.000000000777" and c2["expiration_date"] == "2031-11-24"
     with pytest.raises(HTTPException):
         run(caces_router.create_certificate(caces_router.CacesCertificateCreateIn(
             dossier_id="d2", categories=[CacesCategoryEntryIn(category="3")]), ADMIN))
+
+
+def test_echeance_cinq_ans_moins_un_jour():
+    from services.caces import echeance_carte
+    assert echeance_carte("2026-11-25") == "2031-11-24"
+    assert echeance_carte("2026-01-01") == "2030-12-31"
+    assert echeance_carte("2028-03-01") == "2033-02-28"

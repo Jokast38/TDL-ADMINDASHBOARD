@@ -55,6 +55,13 @@ def add_years(date_iso: str, years: int) -> str:
         return (d.replace(month=2, day=28, year=d.year + years)).date().isoformat()
 
 
+def echeance_carte(date_obtention: str) -> str:
+    """Fin de validité du CACES : 5 ans MOINS UN JOUR après l'obtention
+    (ex. obtenu le 25/11/2026 → valable jusqu'au 24/11/2031)."""
+    veille = (_parse_date(date_obtention) - timedelta(days=1)).date().isoformat()
+    return add_years(veille, CARTE_VALIDITE_ANS)  # 29/02/2028 → 28/02/2033
+
+
 def compute_attempt_status(attempt: dict) -> str:
     """Statut dérivé de l'état théorie/pratique d'une tentative — jamais
     stocké tel quel comme source de vérité durable, recalculé à la lecture
@@ -168,7 +175,7 @@ async def finalize_category(attempt: dict, testeur_name: Optional[str] = None, d
         "signataire_qualite": None,
         # Échéance fixée UNE SEULE FOIS, à la première catégorie — ne change
         # plus jamais, quelles que soient les catégories ajoutées ensuite.
-        "expiration_date": add_years(date_obtention, CARTE_VALIDITE_ANS),
+        "expiration_date": echeance_carte(date_obtention),
         "categories": [category_entry],
         "created_at": now_iso(),
         "updated_at": now_iso(),

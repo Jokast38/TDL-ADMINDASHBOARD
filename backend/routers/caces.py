@@ -29,7 +29,7 @@ from models.caces import (
 )
 from pydantic import BaseModel
 from services.caces import (
-    CARTE_VALIDITE_ANS, add_external_category, add_years, categories_inscription, compute_attempt_status,
+    add_external_category, categories_inscription, compute_attempt_status, echeance_carte,
     finalize_category, new_numero, today_iso,
 )
 from services.pdf import generate_caces_card_pdf
@@ -355,12 +355,12 @@ async def _entrees_categories(entries: List[CacesCategoryEntryIn], anciennes: Li
 
 
 def _echeance(cert: dict, categories: List[dict]) -> Optional[str]:
-    """Échéance = 5 ans après la première catégorie obtenue chez nous ; celle
+    """Échéance = 5 ans moins un jour après la première catégorie obtenue chez nous ; celle
     du centre d'origine pour une carte ouverte par un CACES externe."""
     internes = sorted(c["date_obtention"] for c in categories if not c.get("external") and c.get("date_obtention"))
     if any(c.get("external") for c in categories) or not internes:
         return cert.get("expiration_date")
-    return add_years(internes[0], CARTE_VALIDITE_ANS)
+    return echeance_carte(internes[0])
 
 
 @router.put("/certificates/{certificate_id}/categories")
