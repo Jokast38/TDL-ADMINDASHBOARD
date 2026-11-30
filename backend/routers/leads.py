@@ -393,10 +393,24 @@ def _normalize_lead_from_colmap(row: tuple, col_map: dict, source: str) -> Optio
     }
 
 
+# Demandes de rappel qui ne viennent pas du site (créées par l'équipe ou par
+# les réponses SMS) : pas comptées dans l'onglet « Site web » des Leads.
+_RAPPELS_HORS_SITE = ("crm_rappel", "sms_qualification")
+
+
+async def leads_avec_demande_site() -> List[str]:
+    """Leads qui ont fait une demande de rappel/contact sur le site, même
+    si le lead existait déjà avant (import, Meta…) : la demande est alors
+    rattachée au lead existant, qui garde sa source d'origine."""
+    demandes = await db.callback_requests.find(
+        {}, {"_id": 0, "lead_id": 1, "source": 1}).to_list(20000)
+    return list({d["lead_id"] for d in demandes if d.get("lead_id") and d.get("source") not in _RAPPELS_HORS_SITE})
+
+
 async def create_lead_from_contact(
     name: str, email: Optional[str], phone: Optional[str],
     interest: str = "", notes: str = "", source: str = "contact",
-    from_meta_ads: bool = False,
+    from_meta_ads: bool = False, demande_site: bool = False,
 ) -> Optional[dict]:
     """Crée (ou retrouve, dédoublonné par email/téléphone) un lead à partir
     d'un formulaire de contact public — appelé par tous les points d'entrée
@@ -411,6 +425,16 @@ async def create_lead_from_contact(
     if not existing and phone:
         existing = await db.leads.find_one({"phone": phone}, {"_id": 0})
     if existing:
+        if demande_site:
+            # Lead déjà connu qui refait une demande sur le site : on le
+            # signale sur sa fiche (date + message) au lieu de ne rien faire.
+            maj = {"updated_at": now_iso(), "derniere_demande_site_at": now_iso()}
+            message = (notes or "").strip()
+            if message and message not in (existing.get("notes") or ""):
+                maj["notes"] = ((existing.get("notes") or "").rstrip() +
+                                f"\n[Demande du site {now_iso()[:10]}] {message}").strip()
+            await db.leads.update_one({"id": existing["id"]}, {"$set": maj})
+            _leads_cache_clear()
         return existing
     lead = {
         "id": str(uuid.uuid4()), "name": name or email or phone or "Lead sans nom",
@@ -536,7 +560,12 @@ async def list_leads(
         # import (chaque onglet Excel crée une nouvelle valeur de source).
         all_sources = await db.leads.distinct("source")
         matching = [s for s in all_sources if canonicalize_lead_origin(s) == origin]
-        query["source"] = {"$in": matching}
+        if origin == "site_web":
+            # + les leads déjà connus qui ont fait une demande sur le site.
+            query["$and"] = query.get("$and", []) + [{"$or": [
+                {"source": {"$in": matching}}, {"id": {"$in": await leads_avec_demande_site()}}]}]
+        else:
+            query["source"] = {"$in": matching}
     if contacted is not None: query["contacted"] = contacted
     if has_email is not None:
         query["email"] = {"$ne": None} if has_email else None
@@ -710,11 +739,14 @@ async def list_lead_origins(user: dict = Depends(require_role(*ROLES_LEADS))):
     query: Dict[str, Any] = {}
     if scoped:
         query["$or"] = [{"category": {"$in": assigned}}, {"category": None}, {"category": {"$exists": False}}]
-    sources = await db.leads.find(query, {"_id": 0, "source": 1}).to_list(100000)
+    sources = await db.leads.find(query, {"_id": 0, "source": 1, "id": 1}).to_list(100000)
     counts: Dict[str, int] = {}
+    demandes_site = set(await leads_avec_demande_site())
     for s in sources:
         origin = canonicalize_lead_origin(s.get("source"))
         counts[origin] = counts.get(origin, 0) + 1
+        if origin != "site_web" and s.get("id") in demandes_site:
+            counts["site_web"] = counts.get("site_web", 0) + 1  # aussi dans l'onglet Site web
     return [{"key": k, "label": ORIGIN_LABELS.get(k, k), "count": v} for k, v in sorted(counts.items(), key=lambda x: -x[1])]
 
 

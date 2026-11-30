@@ -63,6 +63,7 @@ async def create_callback_request(payload: CallbackRequestIn, request: Request):
         email=payload.email or None, phone=payload.telephone or None,
         interest=payload.session or CATEGORY_LABELS.get(category, "") or "",
         notes=payload.message or "", source=doc["source"], from_meta_ads=doc["from_meta_ads"],
+        demande_site=True,
     )
     if lead:
         await db.callback_requests.update_one({"id": doc["id"]}, {"$set": {"lead_id": lead["id"]}})

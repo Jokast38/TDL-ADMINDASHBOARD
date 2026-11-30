@@ -100,6 +100,7 @@ async def _upsert_lead_from_chat(session_id: str, lead_data: dict):
         "category": category,
         "notes": lead_data.get("commentaire") or "",
         "tags": ["chatbot"],
+        "source": "chatbot",
         "status": "nouveau",
         "contacted": False,
         "chat_session_id": session_id,

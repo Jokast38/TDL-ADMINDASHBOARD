@@ -211,7 +211,10 @@ def canonicalize_lead_origin(source: str) -> str:
         return "meta"
     if s == "cosmosia":
         return "cosmosia"
-    if s in ("contact_page", "contact_bubble"):
+    # Formulaires du site (contact, bulle, chatbot, offre fidélité) — avant le
+    # 2026-11-30 seuls contact_page / contact_bubble étaient rangés ici, les
+    # autres tombaient dans « Autre ».
+    if s in ("contact_page", "contact_bubble", "contact_form", "chatbot") or s.startswith("offre_fidelite"):
         return "site_web"
     if s == "manuel":
         return "manuel"
