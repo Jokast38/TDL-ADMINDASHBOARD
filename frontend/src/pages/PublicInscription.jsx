@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, ArrowRight, ArrowLeft, CreditCard, XCircle, CalendarCheck, MapPin, Users } from "@phosphor-icons/react";
+import { CheckCircle, ArrowRight, ArrowLeft, CreditCard, XCircle, CalendarCheck, MapPin, Users, Hourglass } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { formatDateFR } from "@/lib/dateFormat";
 import { trackCompleteRegistration, trackInitiateCheckout, trackPurchase, trackLead, newEventId, getFbCookies } from "@/lib/metaPixel";
@@ -59,6 +59,37 @@ export default function PublicInscription() {
   // d'URL plutôt que d'essayer de restaurer le wizard.
   const paiementResult = params.get("paiement");
   const returnedInscriptionId = params.get("inscription");
+  // ?paiement=succes seul n'est qu'une indication côté navigateur (fabricable à la main,
+  // ou affiché malgré un paiement différé type Klarna finalement refusé) - on revérifie
+  // le vrai statut côté serveur avant d'afficher la confirmation (30/11/2026, voir
+  // GET /inscriptions/{id}/public-status). "checking" = en cours de vérification,
+  // "confirmed" = paiement réellement reçu, "pending" = pas encore confirmé côté serveur.
+  const [paymentVerification, setPaymentVerification] = useState(
+    paiementResult === "succes" && returnedInscriptionId ? "checking" : null
+  );
+  useEffect(() => {
+    if (paiementResult !== "succes" || !returnedInscriptionId) return;
+    let cancelled = false;
+    let attempts = 0;
+    const check = () => {
+      api.get(`/inscriptions/${returnedInscriptionId}/public-status`)
+        .then(({ data }) => {
+          if (cancelled) return;
+          if (data.payment_status === "paid") {
+            setPaymentVerification("confirmed");
+          } else if (attempts < 8) {
+            // Le webhook Stripe peut arriver quelques secondes après la redirection.
+            attempts += 1;
+            setTimeout(check, 1500);
+          } else {
+            setPaymentVerification("pending");
+          }
+        })
+        .catch(() => !cancelled && setPaymentVerification("pending"));
+    };
+    check();
+    return () => { cancelled = true; };
+  }, [paiementResult, returnedInscriptionId]);
 
   useEffect(() => {
     api.get("/formations", { params: { active_only: true } }).then((r) => {
@@ -89,8 +120,11 @@ export default function PublicInscription() {
   // Retour de paiement Stripe réussi : on ne peut le déclencher qu'une fois
   // (sinon un refresh de la page renverrait l'événement Purchase à l'infini).
   useEffect(() => {
-    if (paiementResult === "succes") trackPurchase({ content_name: "inscription_formation" });
-  }, [paiementResult]);
+    // Déclenché seulement une fois le paiement réellement confirmé côté serveur
+    // (30/11/2026) - avant, ?paiement=succes seul suffisait, ce qui pouvait envoyer un
+    // évènement Purchase à Meta pour un paiement en réalité jamais abouti.
+    if (paymentVerification === "confirmed") trackPurchase({ content_name: "inscription_formation" });
+  }, [paymentVerification]);
 
   const payNow = async (inscriptionId, priceForTracking) => {
     setPayLoading(true);
@@ -200,7 +234,14 @@ export default function PublicInscription() {
       </header>
 
       <main className="max-w-4xl mx-auto px-6 py-10">
-        {paiementResult === "succes" && (
+        {paymentVerification === "checking" && (
+          <div className="text-center py-12" data-testid="payment-checking">
+            <h1 className="font-display text-2xl font-bold tracking-tight">Vérification du paiement...</h1>
+            <p className="text-gray-500 mt-3 max-w-md mx-auto">Merci de patienter quelques secondes.</p>
+          </div>
+        )}
+
+        {paymentVerification === "confirmed" && (
           <div className="text-center py-12" data-testid="payment-success">
             <CheckCircle size={64} className="mx-auto text-[#0B7238] mb-4" weight="fill" />
             <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">Paiement confirmé !</h1>
@@ -211,6 +252,20 @@ export default function PublicInscription() {
             <div className="flex flex-col sm:flex-row justify-center gap-3 mt-8 px-4">
               <Link to="/" className="w-full sm:w-auto"><Button variant="outline" className="w-full">Retour à l'accueil</Button></Link>
               <Link to="/login" className="w-full sm:w-auto"><Button className="w-full bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white">Accéder à mon espace</Button></Link>
+            </div>
+          </div>
+        )}
+
+        {paymentVerification === "pending" && (
+          <div className="text-center py-12" data-testid="payment-pending">
+            <Hourglass size={64} className="mx-auto text-amber-500 mb-4" weight="fill" />
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">Paiement en cours de vérification</h1>
+            <p className="text-gray-500 mt-3 max-w-md mx-auto">
+              Stripe confirme parfois le paiement avec un léger différé. Si le statut ne change pas sous peu, contactez-nous
+              directement - votre inscription reste bien enregistrée.
+            </p>
+            <div className="flex flex-col sm:flex-row justify-center gap-3 mt-8 px-4">
+              <Link to="/" className="w-full sm:w-auto"><Button variant="outline" className="w-full">Retour à l'accueil</Button></Link>
             </div>
           </div>
         )}

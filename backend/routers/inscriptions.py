@@ -590,6 +590,22 @@ async def get_inscription(iid: str, user: dict = Depends(require_role(*ROLES_DOS
     return inscription
 
 
+@router.get("/inscriptions/{iid}/public-status")
+async def get_inscription_public_status(iid: str):
+    """Équivalent public (sans authentification) de GET /inscriptions/{iid}, réduit au
+    strict statut de paiement - utilisé par le tunnel public (PublicInscription.jsx,
+    StripeCheckout.jsx) au retour de Stripe pour confirmer le paiement côté serveur
+    plutôt que de faire confiance à ?paiement=succes dans l'URL (30/11/2026 - un
+    paramètre d'URL seul peut être fabriqué à la main ou rester affiché malgré un
+    paiement différé finalement refusé). L'id d'inscription (UUID) n'est connu que du
+    candidat qui vient de payer - comme pour success_url, aucune autre donnée que le
+    statut n'est exposée ici."""
+    inscription = await db.inscriptions.find_one({"id": iid}, {"_id": 0, "payment_status": 1})
+    if not inscription:
+        raise HTTPException(status_code=404, detail="Inscription introuvable")
+    return {"payment_status": inscription.get("payment_status")}
+
+
 @router.put("/inscriptions/{iid}")
 async def update_inscription(iid: str, payload: InscriptionUpdate, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
     existing = await db.inscriptions.find_one({"id": iid}, {"_id": 0})

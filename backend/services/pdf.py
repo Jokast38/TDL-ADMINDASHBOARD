@@ -908,6 +908,25 @@ def _qr_image_reader(data: str):
     return ImageReader(buf)
 
 
+def nom_prenom(nom_complet: Optional[str]) -> str:
+    """« Anas CUCHE » → « CUCHE Anas » (colonne « NOM – Prénom du testeur »
+    de la carte CACES, demande du 2026-11-30). Le nom est repéré par ses
+    majuscules ; sans majuscules, le dernier mot est pris comme nom. Déjà
+    dans l'ordre (« CUCHE Anas ») : inchangé."""
+    mots = (nom_complet or "").split()
+    if len(mots) < 2:
+        return " ".join(mots)
+    est_nom = [len(m.strip("-'")) > 1 and m.isupper() for m in mots]
+    if est_nom[0]:
+        return " ".join(mots)
+    if any(est_nom):
+        noms = [m for m, n in zip(mots, est_nom) if n]
+        prenoms = [m for m, n in zip(mots, est_nom) if not n]
+    else:
+        noms, prenoms = [mots[-1].upper()], mots[:-1]
+    return " ".join(noms + prenoms)
+
+
 def generate_caces_card_pdf(
     certificate: dict, public_verif_url_base: str, photo_bytes: Optional[bytes] = None,
     cachet_bytes: Optional[bytes] = None, otc_numero_inrs: Optional[str] = None,
@@ -1199,7 +1218,7 @@ def generate_caces_card_pdf(
             rows.append([
                 Paragraph(cat_code, catp), Paragraph(_type_label(label), cell),
                 Paragraph(_numero_affiche(entry), val),
-                Paragraph(_xml_escape(entry.get("testeur_name") or "—") + origine, val),
+                Paragraph(_xml_escape(nom_prenom(entry.get("testeur_name")) or "—") + origine, val),
                 Paragraph(f"{_date_courte(entry.get('date_obtention'))} /<br/>{_date_courte(certificate.get('expiration_date'))}", val),
             ])
         else:

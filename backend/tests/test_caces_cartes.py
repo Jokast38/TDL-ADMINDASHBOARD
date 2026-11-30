@@ -167,3 +167,12 @@ def test_echeance_cinq_ans_moins_un_jour():
     assert echeance_carte("2026-11-25") == "2031-11-24"
     assert echeance_carte("2026-01-01") == "2030-12-31"
     assert echeance_carte("2028-03-01") == "2033-02-28"
+
+
+def test_nom_du_testeur_nom_prenom():
+    from services.pdf import nom_prenom
+    assert nom_prenom("Anas CUCHE") == "CUCHE Anas"
+    assert nom_prenom("CUCHE Anas") == "CUCHE Anas"
+    assert nom_prenom("Marc Leroy") == "LEROY Marc"
+    assert nom_prenom("Jean-Marc DE LA TOUR") == "DE LA TOUR Jean-Marc"
+    assert nom_prenom("Anas") == "Anas" and nom_prenom(None) == ""
