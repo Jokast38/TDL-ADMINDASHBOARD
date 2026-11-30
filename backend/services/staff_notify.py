@@ -921,8 +921,8 @@ async def send_session_reminders() -> int:
         for a in animateurs:
             if not a.get("email"):
                 continue
-            await send_email(
-                a["email"],
+            await mail_equipe(
+                "rappel_session_formateur", a["email"],
                 f"📅 Rappel — session à animer le {date_debut_fr}",
                 (
                     f"<p>Bonjour {a.get('name', '')},</p>"
@@ -1038,6 +1038,11 @@ async def send_emargement_reminders() -> int:
         if stage.get("animateur_id") and stage["animateur_id"] not in animateur_ids:
             animateur_ids.append(stage["animateur_id"])
         if not animateur_ids:
+            continue
+        if not await email_equipe_actif("emargement_attente", db):
+            # Coupé dans Paramètres → Email (2026-11-30) : on note le jour
+            # comme traité pour ne pas relancer en rafale à la réactivation.
+            await db.stages.update_one({"id": stage["id"]}, {"$addToSet": {"emargement_reminder_sent_dates": yesterday}})
             continue
         formateurs = await db.users.find({"id": {"$in": animateur_ids}}, {"_id": 0, "id": 1, "email": 1, "name": 1}).to_list(20)
         message = (
@@ -1222,7 +1227,7 @@ async def send_formateur_planning_reminders(force: bool = False, skip_ids: Optio
         relances.append(a)
         if a.get("email"):
             message = planning_reminder_message(a.get("name", ""), year, deadline_fr)
-            await send_email(a["email"], f"📅 Choisissez vos dates {year}", render_branded_email(
+            await mail_equipe("planning_formateur", a["email"], f"📅 Choisissez vos dates {year}", render_branded_email(
                 message, "Choisir mes dates", f"{PUBLIC_FRONTEND_URL}{PLANNING_PATH}",
             ))
         await send_push_to_users([a["id"]], f"Choisissez vos dates {year}", f"Avant le {deadline_fr}", PLANNING_PATH)

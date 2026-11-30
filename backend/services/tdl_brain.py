@@ -44,6 +44,7 @@ async def _call(method: str, path: str, **kwargs) -> Any:
 async def list_apprenants(
     email: Optional[str] = None,
     pending: Optional[bool] = None,
+    uber_ineligible: Optional[bool] = None,
     tier: Optional[str] = None,
     limit: int = 50,
     offset: int = 0,
@@ -53,6 +54,8 @@ async def list_apprenants(
         params["email"] = email
     if pending is not None:
         params["pending"] = "true" if pending else "false"
+    if uber_ineligible is not None:
+        params["uberIneligible"] = "true" if uber_ineligible else "false"
     if tier:
         params["tier"] = tier
     return await _call("GET", "/api/v1/apprenants", params=params)
@@ -90,6 +93,8 @@ async def update_apprenant(
     elearning_tier: Optional[str] = None,
     active: Optional[bool] = None,
     reason: Optional[str] = None,
+    uber_ineligible_resolution: Optional[str] = None,
+    uber_ineligible_note: Optional[str] = None,
 ) -> Dict[str, Any]:
     payload: Dict[str, Any] = {}
     if elearning_tier:
@@ -98,6 +103,10 @@ async def update_apprenant(
         payload["active"] = active
     if reason:
         payload["reason"] = reason
+    if uber_ineligible_resolution:
+        payload["uberIneligibleResolution"] = uber_ineligible_resolution
+    if uber_ineligible_note:
+        payload["uberIneligibleNote"] = uber_ineligible_note
     data = await _call("PATCH", f"/api/v1/apprenants/{apprenant_id}", json=payload)
     return data["apprenant"]
 

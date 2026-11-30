@@ -17,3 +17,7 @@ class ElearningUpdateIn(BaseModel):
     elearning_tier: Optional[str] = None  # "premium" | "standard" | "uber"
     active: Optional[bool] = None
     reason: Optional[str] = None
+    # Décision prise après avoir appelé un candidat signalé non éligible par Uber
+    # (30/11/2026) - jamais automatisée, juste tracée côté TDL Brain.
+    uber_ineligible_resolution: Optional[str] = None  # "tarif_non_partenaire" | "offre_presentiel" | "perdu" | "autre"
+    uber_ineligible_note: Optional[str] = None

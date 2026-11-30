@@ -38,6 +38,16 @@ EMAILS_EQUIPE = [
         ("dossier_formateur_retard", "Dossier formateur en retard", ""),
         ("planning_formateurs", "Formateurs sans dates choisies", "Récap envoyé avec la relance hebdomadaire."),
     ]),
+    # Emails reçus par les formateurs (2026-11-30 : l'émargement n'est pas
+    # encore utilisé, les relances d'émargement arrivaient quand même).
+    ("Emails aux formateurs", [
+        ("emargement_attente", "Émargements en attente", "Le lendemain d'un jour de session sans signature. Coupe aussi la notification du formateur."),
+        ("emargement_complet", "Émargements complets", "Quand tous les apprenants ont signé. Coupe aussi la notification du formateur."),
+        ("rappel_session_formateur", "Rappel de session à animer", "3 jours avant le début de la session."),
+        ("session_assignee_formateur", "Nouvelle session assignée", "À la création d'une session avec ce formateur."),
+        ("session_annulee_formateur", "Session annulée", ""),
+        ("planning_formateur", "« Choisissez vos dates »", "Relance hebdomadaire du 1er août au 30 novembre aux formateurs sans date."),
+    ]),
     ("Récaps et autres", [
         ("recap_evenements", "Récap du matin — évènements récents", "Paiements, documents, rendez-vous… repris le matin."),
         ("rapport_hebdo", "Compte-rendu hebdomadaire", "Envoyé aux admins le samedi et le lundi."),

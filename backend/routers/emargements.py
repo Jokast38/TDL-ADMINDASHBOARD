@@ -149,6 +149,10 @@ async def _notify_if_all_signed(stage: dict, session_date: str, periode: str):
         return
     formateurs = await db.users.find({"id": {"$in": animateur_ids}}, {"_id": 0, "id": 1, "email": 1, "name": 1}).to_list(20)
     periode_label = _PERIODE_LABELS.get(periode, periode).lower()
+    # Coupé dans Paramètres → Email (2026-11-30) : ni email ni notification.
+    from core.emails_equipe import email_equipe_actif
+    if not await email_equipe_actif("emargement_complet", db):
+        return
     message = (
         f"Bonjour,\n\n"
         f"Tous les apprenants ({len(inscrits)}) de la session du {format_date_long_fr(session_date)} ({periode_label}) — "

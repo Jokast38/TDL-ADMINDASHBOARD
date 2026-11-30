@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateTimeFR } from "@/lib/dateFormat";
-import { GraduationCap, MagnifyingGlass, CheckCircle, Lock, LockOpen } from "@phosphor-icons/react";
+import { GraduationCap, MagnifyingGlass, CheckCircle, Lock, LockOpen, Phone, EnvelopeSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 // Page E-learning (26/11/2026) : gère les comptes e-learning VTC via l'API publique TDL
@@ -43,6 +43,7 @@ export default function Elearning() {
     try {
       const params = { limit: 100 };
       if (tab === "pending") params.pending = true;
+      if (tab === "uber_ineligible") params.uber_ineligible = true;
       if (search.trim()) params.email = search.trim();
       const { data } = await api.get("/elearning/apprenants", { params });
       setItems(data.apprenants || []);
@@ -88,6 +89,17 @@ export default function Elearning() {
     try {
       await api.patch(`/elearning/apprenants/${apprenant.id}`, { elearning_tier: tier });
       toast.success(`Niveau changé en ${TIER_LABEL[tier]}`);
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur");
+    }
+  };
+
+  const resolveUberIneligible = async (apprenant, resolution) => {
+    const labels = { tarif_non_partenaire: "tarif non-partenaire proposé", offre_presentiel: "offre en présentiel proposée", perdu: "candidat perdu", autre: "autre" };
+    try {
+      await api.patch(`/elearning/apprenants/${apprenant.id}`, { uber_ineligible_resolution: resolution });
+      toast.success(`${apprenant.email} : ${labels[resolution]}`);
       load();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
@@ -144,6 +156,7 @@ export default function Elearning() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="pending">En attente d'activation</TabsTrigger>
+          <TabsTrigger value="uber_ineligible">Non éligibles Uber - à appeler</TabsTrigger>
           <TabsTrigger value="all">Tous les comptes</TabsTrigger>
         </TabsList>
       </Tabs>
@@ -182,7 +195,16 @@ export default function Elearning() {
               <tr key={a.id} className="border-t">
                 <td className="p-3">
                   <div className="font-medium">{[a.firstName, a.lastName].filter(Boolean).join(" ") || "—"}</div>
-                  <div className="text-zinc-500 text-xs">{a.email}</div>
+                  <div className="flex items-center gap-3 mt-1">
+                    <a href={`mailto:${a.email}`} className="flex items-center gap-1 text-zinc-500 text-xs hover:text-amber-600" title="Envoyer un email">
+                      <EnvelopeSimple size={13} /> {a.email}
+                    </a>
+                  </div>
+                  {a.phone && (
+                    <a href={`tel:${a.phone}`} className="flex items-center gap-1 text-zinc-500 text-xs hover:text-amber-600 mt-0.5" title="Appeler">
+                      <Phone size={13} /> {a.phone}
+                    </a>
+                  )}
                 </td>
                 <td className="p-3 text-zinc-500">{a.partnerCode || a.entrySource}</td>
                 <td className="p-3 text-zinc-500">{a.createdAt ? formatDateTimeFR(a.createdAt) : "—"}</td>
@@ -194,14 +216,22 @@ export default function Elearning() {
                   )}
                 </td>
                 <td className="p-3">
-                  {a.suivi?.accessClosedAt ? (
+                  {a.uberIneligible?.awaitingCall ? (
+                    <span className="flex items-center gap-1 text-orange-600 text-xs font-medium"><Lock size={14} /> Non éligible Uber</span>
+                  ) : a.suivi?.accessClosedAt ? (
                     <span className="flex items-center gap-1 text-red-600 text-xs"><Lock size={14} /> Fermé</span>
                   ) : (
                     <span className="flex items-center gap-1 text-green-600 text-xs"><LockOpen size={14} /> Ouvert</span>
                   )}
                 </td>
                 <td className="p-3 space-x-2 whitespace-nowrap">
-                  {a.pendingActivation ? (
+                  {a.uberIneligible?.awaitingCall ? (
+                    <>
+                      <Button size="sm" onClick={() => resolveUberIneligible(a, "tarif_non_partenaire")}>Tarif non-partenaire</Button>
+                      <Button size="sm" variant="outline" onClick={() => resolveUberIneligible(a, "offre_presentiel")}>Offre présentiel</Button>
+                      <Button size="sm" variant="outline" onClick={() => resolveUberIneligible(a, "perdu")}>Candidat perdu</Button>
+                    </>
+                  ) : a.pendingActivation ? (
                     <>
                       <Button size="sm" onClick={() => activate(a, "standard")}>
                         <CheckCircle size={14} className="mr-1" /> Activer Standard

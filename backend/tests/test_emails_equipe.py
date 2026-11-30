@@ -58,3 +58,18 @@ def test_type_coupe_push_seulement(db):
     assert len(db.envoyes) == 1  # inscription_site reste actif
     assert run(ee.mail_equipe("recap_dossiers", "x@x.fr", "s", "b")) == {"status": "desactive"}
     assert run(ee.mail_equipe("rapport_hebdo", "x@x.fr", "s", "b"))["status"] == "sent"
+
+
+def test_emargement_en_attente_coupe(db, monkeypatch):
+    """Relance d'émargement coupée : ni email ni notification au formateur,
+    le jour est noté comme traité (pas de rafale à la réactivation)."""
+    from datetime import datetime, timedelta, timezone
+    hier = (datetime.now(timezone.utc) - timedelta(days=1)).date().isoformat()
+    db.settings.docs[0]["emails_equipe_off"] = ["emargement_attente"]
+    db.stages.docs.append({"id": "s1", "statut": "planifie", "date_debut": hier, "date_fin": hier,
+                           "animateur_ids": ["f1"], "formation_titre": "Stage"})
+    db.inscriptions.docs.append({"id": "i1", "stage_id": "s1", "status": "active"})
+    db.users.docs.append({"id": "f1", "email": "formateur@x.fr", "name": "F"})
+    assert run(sn.send_emargement_reminders()) == 0
+    assert db.envoyes == [] and db.pushs == []
+    assert hier in db.stages.docs[0]["emargement_reminder_sent_dates"]

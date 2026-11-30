@@ -27,10 +27,10 @@ export default function EmailsEquipeCard({ settings, update }) {
 
   return (
     <Card className="p-6 border border-gray-200 rounded-md shadow-none mt-4" data-testid="emails-equipe-card">
-      <h3 className="font-display text-xl font-bold mb-1">Emails envoyés à l'équipe</h3>
+      <h3 className="font-display text-xl font-bold mb-1">Emails automatiques de l'équipe et des formateurs</h3>
       <p className="text-sm text-gray-500 mb-4">
-        Désactivez les emails automatiques dont l'équipe n'a pas besoin pour le moment. La notification dans le
-        dashboard (cloche, notification sur le téléphone) reste active.
+        Désactivez les emails automatiques dont vous n'avez pas besoin pour le moment. Sauf mention contraire, la
+        notification dans le dashboard (cloche, notification sur le téléphone) reste active.
         {coupes.size > 0 && <span className="text-amber-700"> {coupes.size} type(s) d'email désactivé(s).</span>}
       </p>
       <div className="space-y-5">

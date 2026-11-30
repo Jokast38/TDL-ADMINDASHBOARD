@@ -84,6 +84,9 @@ class _Coll:
                 d.update(update.get("$set", {}))
                 for k in update.get("$unset", {}):
                     d.pop(k, None)
+                for k, v in update.get("$addToSet", {}).items():
+                    if v not in d.setdefault(k, []):
+                        d[k].append(v)
                 for k, v in update.get("$push", {}).items():
                     d.setdefault(k, []).append(v)
                 return

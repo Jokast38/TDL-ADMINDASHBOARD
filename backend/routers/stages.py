@@ -355,8 +355,8 @@ async def create_stage(payload: StageIn, user: dict = Depends(require_role("admi
         formateurs = await db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "email": 1, "name": 1}).to_list(20)
         for f in formateurs:
             if f.get("email"):
-                await send_email(
-                    f["email"], f"📅 Nouvelle session qui vous est assignée — {formation.get('title', '')}",
+                await mail_equipe(
+                    "session_assignee_formateur", f["email"], f"📅 Nouvelle session qui vous est assignée — {formation.get('title', '')}",
                     (
                         f"<p>Bonjour {f.get('name', '')},</p>"
                         f"<p>Une nouvelle session vous a été assignée : <b>{formation.get('title', '')}</b>, "
@@ -443,8 +443,8 @@ async def update_stage(sid: str, payload: StageUpdate, user: dict = Depends(requ
             formateurs = await db.users.find({"id": {"$in": animateur_ids}}, {"_id": 0, "id": 1, "email": 1, "name": 1}).to_list(20)
             for f in formateurs:
                 if f.get("email"):
-                    await send_email(
-                        f["email"], f"❌ Session annulée — {existing.get('formation_titre', '')}",
+                    await mail_equipe(
+                        "session_annulee_formateur", f["email"], f"❌ Session annulée — {existing.get('formation_titre', '')}",
                         f"<p>Bonjour {f.get('name', '')},</p><p>La session <b>{existing.get('formation_titre', '')}</b> "
                         f"du <b>{format_date_long_fr(existing.get('date_debut', ''))}</b> que vous deviez animer a été annulée.</p><p>TDL Formation</p>",
                     )
