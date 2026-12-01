@@ -26,8 +26,27 @@ const TIER_BADGE = {
 
 const emptyForm = { email: "", first_name: "", last_name: "", elearning_tier: "standard" };
 
+// Alerte inactivité Uber (01/12/2026) : seuil déjà appliqué côté API TDL Brain
+// (app/api/v1/apprenants/route.ts, champ uberInactive), ré-affiché ici tel quel.
+const UBER_INACTIVITY_DAYS = 14;
+
+function formatTimeSpent(seconds) {
+  if (!seconds) return "—";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.round((seconds % 3600) / 60);
+  if (h === 0) return `${m} min`;
+  return `${h} h ${m.toString().padStart(2, "0")}`;
+}
+
+const SORT_ACCESSORS = {
+  createdAt: (a) => new Date(a.createdAt || 0).getTime(),
+  lastSeenAt: (a) => new Date(a.suivi?.lastSeenAt || 0).getTime(),
+  timeSpentS: (a) => a.suivi?.timeSpentS || 0,
+  elearningTier: (a) => a.elearningTier || "",
+};
+
 export default function Elearning() {
-  const [tab, setTab] = useState("pending"); // pending | all
+  const [tab, setTab] = useState("pending"); // pending | uber | all
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -36,14 +55,19 @@ export default function Elearning() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [configError, setConfigError] = useState(null);
+  const [sort, setSort] = useState({ key: "createdAt", dir: "desc" });
 
   const load = useCallback(async () => {
     setLoading(true);
     setConfigError(null);
     try {
-      const params = { limit: 100 };
+      // Onglet Uber (01/12/2026, demandé pour le suivi des agents d'appel) : limite
+      // relevée côté API (jusqu'à 1000) pour voir tous les comptes Uber d'un coup -
+      // lecture seule, aucune écriture sur ces comptes ni sur le Google Sheet Uber.
+      const params = { limit: tab === "uber" ? 1000 : 100 };
       if (tab === "pending") params.pending = true;
       if (tab === "uber_ineligible") params.uber_ineligible = true;
+      if (tab === "uber") params.tier = "uber";
       if (search.trim()) params.email = search.trim();
       const { data } = await api.get("/elearning/apprenants", { params });
       setItems(data.apprenants || []);
@@ -58,6 +82,19 @@ export default function Elearning() {
   }, [tab, search]);
 
   useEffect(() => { load(); }, [load]);
+
+  const toggleSort = (key) => {
+    setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
+  };
+
+  const sortedItems = [...items].sort((a, b) => {
+    const accessor = SORT_ACCESSORS[sort.key];
+    if (!accessor) return 0;
+    const av = accessor(a);
+    const bv = accessor(b);
+    const cmp = av > bv ? 1 : av < bv ? -1 : 0;
+    return sort.dir === "asc" ? cmp : -cmp;
+  });
 
   const register = async () => {
     if (!form.email.trim()) return toast.error("Email requis");
@@ -157,6 +194,7 @@ export default function Elearning() {
         <TabsList>
           <TabsTrigger value="pending">En attente d'activation</TabsTrigger>
           <TabsTrigger value="uber_ineligible">Non éligibles Uber - à appeler</TabsTrigger>
+          <TabsTrigger value="uber">Comptes Uber</TabsTrigger>
           <TabsTrigger value="all">Tous les comptes</TabsTrigger>
         </TabsList>
       </Tabs>
@@ -178,20 +216,30 @@ export default function Elearning() {
             <tr>
               <th className="text-left p-3">Apprenant</th>
               <th className="text-left p-3">Origine</th>
-              <th className="text-left p-3">Inscrit le</th>
-              <th className="text-left p-3">Niveau</th>
+              <th className="text-left p-3 cursor-pointer select-none" onClick={() => toggleSort("createdAt")}>
+                Inscrit le {sort.key === "createdAt" && (sort.dir === "asc" ? "↑" : "↓")}
+              </th>
+              <th className="text-left p-3 cursor-pointer select-none" onClick={() => toggleSort("lastSeenAt")}>
+                Dernière activité {sort.key === "lastSeenAt" && (sort.dir === "asc" ? "↑" : "↓")}
+              </th>
+              <th className="text-left p-3 cursor-pointer select-none" onClick={() => toggleSort("timeSpentS")}>
+                Temps passé {sort.key === "timeSpentS" && (sort.dir === "asc" ? "↑" : "↓")}
+              </th>
+              <th className="text-left p-3 cursor-pointer select-none" onClick={() => toggleSort("elearningTier")}>
+                Niveau {sort.key === "elearningTier" && (sort.dir === "asc" ? "↑" : "↓")}
+              </th>
               <th className="text-left p-3">Accès</th>
               <th className="text-left p-3">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={6} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
+              <tr><td colSpan={8} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
             )}
             {!loading && items.length === 0 && (
-              <tr><td colSpan={6} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
+              <tr><td colSpan={8} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
             )}
-            {items.map((a) => (
+            {sortedItems.map((a) => (
               <tr key={a.id} className="border-t">
                 <td className="p-3">
                   <div className="font-medium">{[a.firstName, a.lastName].filter(Boolean).join(" ") || "—"}</div>
@@ -208,6 +256,15 @@ export default function Elearning() {
                 </td>
                 <td className="p-3 text-zinc-500">{a.partnerCode || a.entrySource}</td>
                 <td className="p-3 text-zinc-500">{a.createdAt ? formatDateTimeFR(a.createdAt) : "—"}</td>
+                <td className="p-3 text-zinc-500">
+                  {a.suivi?.lastSeenAt ? formatDateTimeFR(a.suivi.lastSeenAt) : "Jamais connecté"}
+                  {a.uberInactive && (
+                    <div className="text-orange-600 text-xs font-medium mt-0.5">
+                      Inactif ≥ {UBER_INACTIVITY_DAYS} j
+                    </div>
+                  )}
+                </td>
+                <td className="p-3 text-zinc-500">{formatTimeSpent(a.suivi?.timeSpentS)}</td>
                 <td className="p-3">
                   {a.elearningTier ? (
                     <Badge className={TIER_BADGE[a.elearningTier]}>{TIER_LABEL[a.elearningTier]}</Badge>
