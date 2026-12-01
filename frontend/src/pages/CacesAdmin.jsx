@@ -87,8 +87,11 @@ export default function CacesAdmin() {
     setBusy(attempt.id);
     try {
       const { data } = await api.post(`/caces/exam-attempts/${attempt.id}/send-results`);
-      setAttempts((list) => list.map((a) => (a.id === data.id ? { ...a, ...data } : a)));
-      toast.success(data.status === "valide" ? "Résultats et carte CACES envoyés au candidat" : "Résultats envoyés au candidat");
+      const envoyes = new Set(data.envoyes_ids || [data.id]);
+      setAttempts((list) => list.map((a) => (a.id === data.id ? { ...a, ...data }
+        : envoyes.has(a.id) ? { ...a, results_sent_at: data.results_sent_at, results_sent_by: data.results_sent_by } : a)));
+      const cats = (data.categories_envoyees || [attempt.category]).join(", ");
+      toast.success(`${data.carte_jointe ? "Résultats et carte CACES envoyés" : "Résultats envoyés"} au candidat — un seul email (cat. ${cats})`);
     } catch (e) {
       toast.error(errorDetail(e, "Échec de l'envoi des résultats"));
     } finally {

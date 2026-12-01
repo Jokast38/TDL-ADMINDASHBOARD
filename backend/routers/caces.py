@@ -197,65 +197,103 @@ def _resultat(part: Optional[dict]) -> str:
     return f"{verdict} le {format_date_long_fr(part.get('date', ''))}"
 
 
+def _date_examen(attempt: dict) -> str:
+    return max(((attempt.get("pratique") or {}).get("date") or ""), ((attempt.get("theorie") or {}).get("date") or ""))
+
+
+async def _examens_du_candidat(attempt: dict) -> List[dict]:
+    """Examens envoyés ensemble (2026-12-01) : toutes les catégories du
+    candidat pas encore envoyées, plus celles passées le même jour que
+    l'examen cliqué (renvoi). Une seule fiche « Examens » par catégorie,
+    mais un seul email au candidat."""
+    jour = _date_examen(attempt)
+    autres = await db.caces_exam_attempts.find({"student_id": attempt.get("student_id")}, {"_id": 0}).to_list(100)
+    groupe = [a for a in autres if a["id"] != attempt["id"] and (a.get("theorie") or a.get("pratique"))
+              and (not a.get("results_sent_at") or (jour and _date_examen(a) == jour))]
+    return sorted([attempt] + groupe, key=lambda a: a.get("category") or "")
+
+
 @router.post("/exam-attempts/{attempt_id}/send-results")
 async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
-    """Envoie au candidat le résultat de son examen CACES (demande du
-    2026-11-04), avec sa carte en pièce jointe quand la catégorie est
-    obtenue."""
+    """Envoie au candidat les résultats de son examen CACES (demande du
+    2026-11-04) — depuis le 2026-12-01 en UN seul email pour toutes ses
+    catégories, avec sa carte (qui porte toutes les catégories obtenues) en
+    pièce jointe."""
     attempt = await db.caces_exam_attempts.find_one({"id": attempt_id}, {"_id": 0})
     if not attempt:
         raise HTTPException(status_code=404, detail="Tentative introuvable")
     if not attempt.get("theorie") and not attempt.get("pratique"):
         raise HTTPException(status_code=400, detail="Aucun résultat saisi pour cet examen")
-    email = attempt.get("student_email")
-    if not email and attempt.get("dossier_id"):
-        dossier = await db.dossiers.find_one({"id": attempt["dossier_id"]}, {"_id": 0, "student_email": 1}) or {}
-        email = dossier.get("student_email")
+    examens = await _examens_du_candidat(attempt)
+    email = next((a.get("student_email") for a in examens if a.get("student_email")), None)
+    if not email:
+        for a in examens:
+            if a.get("dossier_id"):
+                dossier = await db.dossiers.find_one({"id": a["dossier_id"]}, {"_id": 0, "student_email": 1}) or {}
+                email = dossier.get("student_email")
+                if email:
+                    break
     if not email:
         raise HTTPException(status_code=400, detail="Aucun email connu pour ce candidat")
 
-    status = compute_attempt_status(attempt)
-    category = attempt["category"]
+    certificate = None
+    ids_cert = [a["finalized_certificate_id"] for a in examens if a.get("finalized_certificate_id")]
+    if ids_cert:
+        certificate = await db.caces_certificates.find_one({"id": ids_cert[0]}, {"_id": 0})
+    if not certificate and attempt.get("student_id"):
+        certificate = await db.caces_certificates.find_one({"student_id": attempt["student_id"]}, {"_id": 0})
+    sur_carte = {c["category"]: c for c in (certificate or {}).get("categories", [])}
+
+    statuts = {a["id"]: compute_attempt_status(a) for a in examens}
+    obtenues = [a["category"] for a in examens if statuts[a["id"]] == "valide" and a["category"] in sur_carte]
+    cats = ", ".join(a["category"] for a in examens)
+    pluriel = len(examens) > 1
     lignes = [
         f"Bonjour {attempt.get('student_name', '')},\n",
-        f"Voici les résultats de votre examen CACES® R.489, catégorie {category} :\n",
-        f"Épreuve théorique : {_resultat(attempt.get('theorie'))}",
-        f"Épreuve pratique : {_resultat(attempt.get('pratique'))}\n",
+        f"Voici les résultats de votre examen CACES® R.489 ({'catégories' if pluriel else 'catégorie'} {cats}) :\n",
     ]
+    for a in examens:
+        statut = statuts[a["id"]]
+        lignes.append(f"Catégorie {a['category']} — épreuve théorique : {_resultat(a.get('theorie'))} ; "
+                      f"épreuve pratique : {_resultat(a.get('pratique'))}")
+        if statut == "valide" and a["category"] in sur_carte:
+            lignes.append(f"   → CACES® obtenu, numéro {sur_carte[a['category']].get('numero_caces', '')}")
+        elif statut in ("theorie_ok", "pratique_ok"):
+            manque = "pratique" if statut == "theorie_ok" else "théorique"
+            lignes.append(f"   → Il vous reste l'épreuve {manque} à valider dans les 12 mois. Nous revenons vers vous pour la programmer.")
+        elif statut == "expire":
+            lignes.append("   → Le délai de 12 mois entre les deux épreuves est dépassé : l'examen est à repasser.")
+        elif statut != "valide":
+            lignes.append("   → Non validé cette fois-ci. Nous revenons vers vous pour vous proposer une nouvelle date.")
+    lignes.append("")
     attachment = None
-    certificate = None
-    if status == "valide" and attempt.get("finalized_certificate_id"):
-        certificate = await db.caces_certificates.find_one({"id": attempt["finalized_certificate_id"]}, {"_id": 0})
-    if certificate:
-        entry = next((c for c in certificate.get("categories", []) if c["category"] == category), {})
+    if obtenues:
+        sur_la_carte = ", ".join(sur_carte)
         lignes.append(
-            f"Félicitations, vous avez obtenu le CACES® catégorie {category}, numéro {entry.get('numero_caces', '')}, "
-            f"valable jusqu'au {format_date_long_fr(certificate.get('expiration_date', ''))}.\n"
-            "Votre carte CACES® est en pièce jointe. Son authenticité peut être vérifiée à tout moment "
+            f"Félicitations ! Votre carte CACES® ({'catégories' if len(sur_carte) > 1 else 'catégorie'} {sur_la_carte}) "
+            f"est valable jusqu'au {format_date_long_fr(certificate.get('expiration_date', ''))}.\n"
+            "Elle est en pièce jointe. Son authenticité peut être vérifiée à tout moment "
             f"en scannant son QR code, ou avec son numéro sur {PUBLIC_FRONTEND_URL}/verif-caces."
         )
         pdf = await _card_pdf(certificate)
-        attachment = {"filename": f"carte_caces_{category}.pdf", "content_b64": base64.b64encode(pdf).decode()}
-    elif status in ("theorie_ok", "pratique_ok"):
-        manque = "pratique" if status == "theorie_ok" else "théorique"
-        lignes.append(f"Il vous reste l'épreuve {manque} à valider dans les 12 mois. Nous revenons vers vous pour la programmer.")
-    elif status == "expire":
-        lignes.append("Le délai de 12 mois entre les deux épreuves est dépassé : l'examen est à repasser. Nous revenons vers vous.")
-    else:
-        lignes.append("L'examen n'est pas validé cette fois-ci. Nous revenons vers vous pour vous proposer une nouvelle date.")
+        attachment = {"filename": "carte_caces.pdf", "content_b64": base64.b64encode(pdf).decode()}
     lignes.append("\nPour toute question, contactez-nous : contact@tdl-formation.fr.")
 
     log = await send_email(
-        email, f"Vos résultats CACES® — catégorie {category}", render_branded_email("\n".join(lignes)),
-        attachment=attachment, extra={"caces_attempt_id": attempt_id},
+        email, f"Vos résultats CACES® — {'catégories' if pluriel else 'catégorie'} {cats}",
+        render_branded_email("\n".join(lignes)),
+        attachment=attachment, extra={"caces_attempt_id": attempt_id, "caces_attempt_ids": [a["id"] for a in examens]},
     )
     if log.get("status") not in ("sent", "mocked"):
         raise HTTPException(status_code=502, detail="Échec de l'envoi de l'email")
     sent_at = now_iso()
-    await db.caces_exam_attempts.update_one(
-        {"id": attempt_id}, {"$set": {"results_sent_at": sent_at, "results_sent_by": user.get("name"), "updated_at": sent_at}},
-    )
-    attempt.update({"results_sent_at": sent_at, "results_sent_by": user.get("name"), "status": status})
+    for a in examens:
+        await db.caces_exam_attempts.update_one(
+            {"id": a["id"]}, {"$set": {"results_sent_at": sent_at, "results_sent_by": user.get("name"), "updated_at": sent_at}},
+        )
+    attempt.update({"results_sent_at": sent_at, "results_sent_by": user.get("name"), "status": statuts[attempt["id"]],
+                    "envoyes_ids": [a["id"] for a in examens], "categories_envoyees": [a["category"] for a in examens],
+                    "carte_jointe": bool(attachment)})
     return attempt
 
 
