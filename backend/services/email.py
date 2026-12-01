@@ -108,7 +108,7 @@ _SMTP_NO_RETRY_MARKERS = ("535", "has been suspended")
 async def _send_via_resend(api_key: str, from_addr: str, to: str, subject: str, body: str, attachment: dict = None, cc: list = None) -> str:
     """Envoie via l'API HTTP Resend et renvoie le statut ('sent' ou 'failed: ...')."""
     try:
-        payload = {"from": from_addr, "to": [to], "subject": subject, "html": body}
+        payload = {"from": from_addr, "to": [to], "subject": subject, "html": body, "text": html_to_text(body)}
         if cc:
             payload["cc"] = cc
         if attachment:
@@ -204,7 +204,7 @@ async def _send_via_sendgrid(api_key: str, from_addr: str, to: str, subject: str
             "personalizations": [personalization],
             "from": {"email": from_addr},
             "subject": subject,
-            "content": [{"type": "text/html", "value": body}]
+            "content": [{"type": "text/plain", "value": html_to_text(body)}, {"type": "text/html", "value": body}]
         }
         if attachment:
             payload["attachments"] = [{"content": attachment["content_b64"], "filename": attachment["filename"]}]
@@ -230,6 +230,7 @@ async def _send_via_brevo(api_key: str, from_addr: str, to: str, subject: str, b
             "to": [{"email": to}],
             "subject": subject,
             "htmlContent": body,
+            "textContent": html_to_text(body),
         }
         if cc:
             payload["cc"] = [{"email": c} for c in cc]
