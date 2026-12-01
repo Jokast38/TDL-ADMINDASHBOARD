@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateTimeFR } from "@/lib/dateFormat";
-import { GraduationCap, MagnifyingGlass, CheckCircle, Lock, LockOpen, Phone, EnvelopeSimple } from "@phosphor-icons/react";
+import { GraduationCap, MagnifyingGlass, CheckCircle, Lock, LockOpen, Phone, EnvelopeSimple, ClockCounterClockwise } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 // Page E-learning (26/11/2026) : gère les comptes e-learning VTC via l'API publique TDL
@@ -45,6 +45,12 @@ const SORT_ACCESSORS = {
   elearningTier: (a) => a.elearningTier || "",
 };
 
+const CMA_STATUS_LABEL = { a_completer: "À compléter", complet: "Complet" };
+const CMA_STATUS_BADGE = {
+  a_completer: "bg-orange-100 text-orange-700 hover:bg-orange-100",
+  complet: "bg-green-100 text-green-700 hover:bg-green-100",
+};
+
 export default function Elearning() {
   const [tab, setTab] = useState("pending"); // pending | uber | all
   const [items, setItems] = useState([]);
@@ -56,6 +62,9 @@ export default function Elearning() {
   const [saving, setSaving] = useState(false);
   const [configError, setConfigError] = useState(null);
   const [sort, setSort] = useState({ key: "createdAt", dir: "desc" });
+  const [activityFor, setActivityFor] = useState(null); // apprenant dont le détail d'activité est ouvert
+  const [activityData, setActivityData] = useState(null);
+  const [activityLoading, setActivityLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -155,6 +164,30 @@ export default function Elearning() {
     }
   };
 
+  const changeCmaStatus = async (apprenant, status) => {
+    try {
+      await api.patch(`/elearning/apprenants/${apprenant.id}/cma-dossier`, { status });
+      toast.success(`Dossier CMA de ${apprenant.email} : ${CMA_STATUS_LABEL[status]}`);
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur (aucun dossier CMA pour cet apprenant ?)");
+    }
+  };
+
+  const openActivity = async (apprenant) => {
+    setActivityFor(apprenant);
+    setActivityData(null);
+    setActivityLoading(true);
+    try {
+      const { data } = await api.get(`/elearning/apprenants/${apprenant.id}/activity`);
+      setActivityData(data);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors du chargement de l'activité");
+    } finally {
+      setActivityLoading(false);
+    }
+  };
+
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -228,21 +261,33 @@ export default function Elearning() {
               <th className="text-left p-3 cursor-pointer select-none" onClick={() => toggleSort("elearningTier")}>
                 Niveau {sort.key === "elearningTier" && (sort.dir === "asc" ? "↑" : "↓")}
               </th>
+              <th className="text-left p-3">Dossier CMA</th>
               <th className="text-left p-3">Accès</th>
               <th className="text-left p-3">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={8} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
+              <tr><td colSpan={9} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
             )}
             {!loading && items.length === 0 && (
-              <tr><td colSpan={8} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
+              <tr><td colSpan={9} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
             )}
             {sortedItems.map((a) => (
-              <tr key={a.id} className="border-t">
+              <tr
+                key={a.id}
+                className={`border-t ${
+                  a.uberIneligible?.awaitingCall ? "bg-orange-50" : a.uberInactive ? "bg-amber-50/60" : ""
+                }`}
+              >
                 <td className="p-3">
-                  <div className="font-medium">{[a.firstName, a.lastName].filter(Boolean).join(" ") || "—"}</div>
+                  <button
+                    className="font-medium hover:text-amber-600 hover:underline text-left"
+                    onClick={() => openActivity(a)}
+                    title="Voir le détail d'activité"
+                  >
+                    {[a.firstName, a.lastName].filter(Boolean).join(" ") || "—"}
+                  </button>
                   <div className="flex items-center gap-3 mt-1">
                     <a href={`mailto:${a.email}`} className="flex items-center gap-1 text-zinc-500 text-xs hover:text-amber-600" title="Envoyer un email">
                       <EnvelopeSimple size={13} /> {a.email}
@@ -273,6 +318,25 @@ export default function Elearning() {
                   )}
                 </td>
                 <td className="p-3">
+                  {a.suivi?.cmaDossierStatus ? (
+                    <Select value={a.suivi.cmaDossierStatus} onValueChange={(v) => changeCmaStatus(a, v)}>
+                      <SelectTrigger className="h-8 w-[130px] inline-flex">
+                        <SelectValue>
+                          <Badge className={CMA_STATUS_BADGE[a.suivi.cmaDossierStatus]}>
+                            {CMA_STATUS_LABEL[a.suivi.cmaDossierStatus]}
+                          </Badge>
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="a_completer">À compléter</SelectItem>
+                        <SelectItem value="complet">Complet</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <span className="text-xs text-zinc-400">Aucun dossier</span>
+                  )}
+                </td>
+                <td className="p-3">
                   {a.uberIneligible?.awaitingCall ? (
                     <span className="flex items-center gap-1 text-orange-600 text-xs font-medium"><Lock size={14} /> Non éligible Uber</span>
                   ) : a.suivi?.accessClosedAt ? (
@@ -297,21 +361,26 @@ export default function Elearning() {
                         Activer Premium
                       </Button>
                     </>
-                  ) : a.elearningTier !== "uber" ? (
+                  ) : (
                     <>
-                      <Select value={a.elearningTier || undefined} onValueChange={(v) => changeTier(a, v)}>
-                        <SelectTrigger className="h-8 w-[130px] inline-flex"><SelectValue placeholder="Niveau" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="standard">Standard</SelectItem>
-                          <SelectItem value="premium">Premium</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      {a.elearningTier !== "uber" && (
+                        <Select value={a.elearningTier || undefined} onValueChange={(v) => changeTier(a, v)}>
+                          <SelectTrigger className="h-8 w-[130px] inline-flex"><SelectValue placeholder="Niveau" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="standard">Standard</SelectItem>
+                            <SelectItem value="premium">Premium</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                      {/* Désactiver/Réactiver reste possible pour un compte Uber (demandé le
+                          01/12/2026) - seul le niveau (toujours "uber") n'est pas modifiable ici. */}
                       <Button size="sm" variant="outline" onClick={() => toggleAccess(a)}>
                         {a.suivi?.accessClosedAt ? "Réactiver" : "Désactiver"}
                       </Button>
+                      <Button size="sm" variant="ghost" onClick={() => openActivity(a)} title="Voir l'activité">
+                        <ClockCounterClockwise size={14} />
+                      </Button>
                     </>
-                  ) : (
-                    <span className="text-xs text-zinc-400">Géré via le partenariat Uber</span>
                   )}
                 </td>
               </tr>
@@ -319,6 +388,40 @@ export default function Elearning() {
           </tbody>
         </table>
       </Card>
+
+      <Dialog open={!!activityFor} onOpenChange={(v) => !v && setActivityFor(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Activité de {activityFor ? ([activityFor.firstName, activityFor.lastName].filter(Boolean).join(" ") || activityFor.email) : ""}</DialogTitle>
+          </DialogHeader>
+          {activityLoading && <p className="text-sm text-zinc-400">Chargement...</p>}
+          {!activityLoading && activityData && (
+            <div className="space-y-3 text-sm">
+              <div className="flex flex-wrap gap-4 text-zinc-500">
+                <span>Dernière connexion : {activityData.lastSeen ? formatDateTimeFR(activityData.lastSeen) : "jamais"}</span>
+                {activityData.currentModuleTitle && (
+                  <span>Module en cours : {activityData.currentModuleTitle}</span>
+                )}
+              </div>
+              {activityData.feed.length === 0 ? (
+                <p className="text-zinc-400 italic">
+                  Connecté mais aucune interaction enregistrée (ni module commencé, ni réponse à une question) -
+                  pas un trou de suivi, l'apprenant n'a encore rien ouvert dans le parcours.
+                </p>
+              ) : (
+                <ul className="space-y-1.5 max-h-80 overflow-y-auto">
+                  {activityData.feed.map((item, i) => (
+                    <li key={i} className="flex justify-between gap-3 border-b border-zinc-100 pb-1 last:border-0">
+                      <span>{item.label}</span>
+                      <span className="text-zinc-400 whitespace-nowrap">{formatDateTimeFR(item.at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

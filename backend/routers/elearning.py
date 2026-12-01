@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
 from core.security import require_role
 from models.elearning import ElearningRegisterIn, ElearningUpdateIn
@@ -78,6 +79,48 @@ async def update_apprenant(apprenant_id: str, payload: ElearningUpdateIn, user: 
             uber_ineligible_resolution=payload.uber_ineligible_resolution,
             uber_ineligible_note=payload.uber_ineligible_note,
         )
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+# ── Activité détaillée + dossier CMA (01/12/2026) ──────────────────────────────────────
+# Demandé sur la page E-learning : "cliquer et voir son activité" + "mettre à jour le
+# statut de son dossier CMA" - proxys supplémentaires vers l'API publique TDL Brain
+# (voir app/api/v1/apprenants/[id]/activity et .../cma-dossier côté TDL Brain).
+
+
+@router.get("/apprenants/{apprenant_id}/activity")
+async def get_apprenant_activity(apprenant_id: str, user: dict = Depends(require_role(*_ROLES))):
+    try:
+        return await tdl_brain.get_apprenant_activity(apprenant_id)
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.get("/apprenants/{apprenant_id}/cma-dossier")
+async def get_apprenant_cma_dossier(apprenant_id: str, user: dict = Depends(require_role(*_ROLES))):
+    try:
+        return {"dossier": await tdl_brain.get_apprenant_cma_dossier(apprenant_id)}
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+class CmaDossierUpdateIn(BaseModel):
+    status: str
+
+
+@router.patch("/apprenants/{apprenant_id}/cma-dossier")
+async def update_apprenant_cma_dossier(apprenant_id: str, payload: CmaDossierUpdateIn, user: dict = Depends(require_role(*_ROLES))):
+    if payload.status not in ("a_completer", "complet"):
+        raise HTTPException(status_code=400, detail="status doit être 'a_completer' ou 'complet'")
+    try:
+        return {"dossier": await tdl_brain.update_apprenant_cma_dossier(apprenant_id, payload.status)}
     except tdl_brain.TdlBrainNotConfigured as e:
         raise HTTPException(status_code=400, detail=str(e))
     except tdl_brain.TdlBrainError as e:

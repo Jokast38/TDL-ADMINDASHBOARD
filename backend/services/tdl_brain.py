@@ -114,6 +114,21 @@ async def update_apprenant(
     return data["apprenant"]
 
 
+# ── Activité détaillée + dossier CMA (01/12/2026, page E-learning du dashboard) ───────────
+async def get_apprenant_activity(apprenant_id: str) -> Dict[str, Any]:
+    return await _call("GET", f"/api/v1/apprenants/{apprenant_id}/activity")
+
+
+async def get_apprenant_cma_dossier(apprenant_id: str) -> Dict[str, Any]:
+    data = await _call("GET", f"/api/v1/apprenants/{apprenant_id}/cma-dossier")
+    return data["dossier"]
+
+
+async def update_apprenant_cma_dossier(apprenant_id: str, status: str) -> Dict[str, Any]:
+    data = await _call("PATCH", f"/api/v1/apprenants/{apprenant_id}/cma-dossier", json={"status": status})
+    return data["dossier"]
+
+
 # ── Compteur SMTP partagé (26/11/2026) ─────────────────────────────────────────
 # TDL Brain (contact@) et ce dashboard (administration@ / boîte Messagerie) envoient
 # tous les deux sur le même domaine o2switch tdl-formation.fr, plafonné à 30
