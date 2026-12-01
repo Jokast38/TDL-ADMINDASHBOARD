@@ -47,3 +47,32 @@ def test_un_seul_email_toutes_categories_avec_carte(monkeypatch):
     assert sorted(res["envoyes_ids"]) == ["a1b", "a3", "a5"] and res["carte_jointe"]
     assert all(a.get("results_sent_at") for a in db.caces_exam_attempts.docs if a["student_id"] == "u1")
     assert not db.caces_exam_attempts.docs[-1].get("results_sent_at")
+
+
+def test_categories_de_la_carte_sans_fiche_examen(monkeypatch):
+    """Touati / Zuniga : fiche « Examens » pour la 3 seulement, 1B et 5 sur la carte le même jour."""
+    db = _Db()
+    monkeypatch.setattr(caces, "db", db)
+    envoyes = []
+
+    async def mail(to, subject, body, attachment=None, **_k):
+        envoyes.append((subject, body, attachment))
+        return {"status": "sent"}
+
+    async def carte(_cert):
+        return b"%PDF"
+    monkeypatch.setattr(caces, "send_email", mail)
+    monkeypatch.setattr(caces, "_card_pdf", carte)
+    db.caces_certificates.docs.append({"id": "c1", "student_id": "u1", "expiration_date": "2031-11-24", "categories": [
+        {"category": "3", "numero_caces": "C3.5", "date_obtention": "2026-11-25"},
+        {"category": "1B", "numero_caces": "C1B.11", "date_obtention": "2026-11-25"},
+        {"category": "5", "numero_caces": "C5.12", "date_obtention": "2026-11-25"},
+        {"category": "4", "numero_caces": "C4.1", "date_obtention": "2024-01-10"}]})  # ancienne : pas détaillée
+    db.caces_exam_attempts.docs.append({"id": "a3", "category": "3", "finalized_certificate_id": "c1", "student_id": "u1",
+                                        "student_name": "Touati", "student_email": "t@x.fr", "theorie": OK, "pratique": OK})
+    res = asyncio.run(caces.send_results("a3", {"name": "Anaïs"}))
+    subject, body, piece = envoyes[0]
+    assert "1B, 3, 5" in subject and piece and res["carte_jointe"]
+    for numero in ("C3.5", "C1B.11", "C5.12"):
+        assert numero in body
+    assert "C4.1" not in body

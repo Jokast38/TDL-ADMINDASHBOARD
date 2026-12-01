@@ -246,8 +246,17 @@ async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES
 
     statuts = {a["id"]: compute_attempt_status(a) for a in examens}
     obtenues = [a["category"] for a in examens if statuts[a["id"]] == "valide" and a["category"] in sur_carte]
-    cats = ", ".join(a["category"] for a in examens)
-    pluriel = len(examens) > 1
+    # Catégories inscrites sur la carte le même jour sans fiche « Examens »
+    # (déclarées par le testeur — ex. Touati, Zuniga, 1B et 5 le 25/11) :
+    # détaillées aussi dans l'email (demande du 2026-12-01).
+    jours = {_date_examen(a) for a in examens} - {""}
+    avec_fiche = {a["category"] for a in examens}
+    sans_fiche = [c for cat, c in sur_carte.items()
+                  if cat not in avec_fiche and not c.get("external") and c.get("date_obtention") in jours]
+    obtenues += [c["category"] for c in sans_fiche]
+    toutes = sorted(list(avec_fiche) + [c["category"] for c in sans_fiche])
+    cats = ", ".join(toutes)
+    pluriel = len(toutes) > 1
     lignes = [
         f"Bonjour {attempt.get('student_name', '')},\n",
         f"Voici les résultats de votre examen CACES® R.489 ({'catégories' if pluriel else 'catégorie'} {cats}) :\n",
@@ -265,6 +274,10 @@ async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES
             lignes.append("   → Le délai de 12 mois entre les deux épreuves est dépassé : l'examen est à repasser.")
         elif statut != "valide":
             lignes.append("   → Non validé cette fois-ci. Nous revenons vers vous pour vous proposer une nouvelle date.")
+    for c in sans_fiche:
+        lignes.append(f"Catégorie {c['category']} — épreuves théorique et pratique réussies le "
+                      f"{format_date_long_fr(c.get('date_obtention', ''))}")
+        lignes.append(f"   → CACES® obtenu, numéro {c.get('numero_caces', '')}")
     lignes.append("")
     attachment = None
     if obtenues:
