@@ -403,6 +403,15 @@ export default function Elearning() {
                   <span>Module en cours : {activityData.currentModuleTitle}</span>
                 )}
               </div>
+              <div
+                className={`rounded-md p-2 text-xs font-medium ${
+                  activityData.positioningCompletedAt ? "bg-green-50 text-green-700" : "bg-zinc-50 text-zinc-500"
+                }`}
+              >
+                {activityData.positioningCompletedAt
+                  ? `Test de positionnement terminé le ${formatDateTimeFR(activityData.positioningCompletedAt)} — niveau : ${activityData.positioningLevel || "—"}`
+                  : "Test de positionnement pas encore terminé"}
+              </div>
               {activityData.feed.length === 0 ? (
                 <p className="text-zinc-400 italic">
                   Connecté mais aucune interaction enregistrée (ni module commencé, ni réponse à une question) -
