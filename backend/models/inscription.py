@@ -72,6 +72,9 @@ class InscriptionUpdate(BaseModel):
     formule: Optional[str] = None
     student_name: Optional[str] = None
     student_phone: Optional[str] = None
+    # Email modifiable depuis la page Inscriptions (2026-12-01) : remplace
+    # une adresse provisoire « …@sans-email.invalid » ou une adresse erronée.
+    student_email: Optional[str] = None
     payment_status: Optional[str] = None
     # Prix de cette inscription — modifiable au cas par cas depuis le dialogue
     # d'édition (remise commerciale, tarif promo non capté à la création...),

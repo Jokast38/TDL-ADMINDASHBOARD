@@ -550,6 +550,7 @@ export default function Inscriptions() {
     setEditItem(i);
     setEditForm({
       student_name: i.student_name || "", student_phone: i.student_phone || "", price: i.price ?? "",
+      student_email: (i.student_email || "").endsWith(".invalid") ? "" : i.student_email || "",
       caces_categories: i.caces_categories?.length ? i.caces_categories : categoriesDepuisTitre(i.formation_title),
       formule: i.formule || "",
     });
@@ -562,6 +563,8 @@ export default function Inscriptions() {
     try {
       const payload = {
         ...editForm, price: editForm.price === "" ? undefined : +editForm.price,
+        student_email: editForm.student_email?.trim() && editForm.student_email.trim().toLowerCase() !== (editItem.student_email || "").toLowerCase()
+          ? editForm.student_email.trim() : undefined,
         caces_categories: isCacesR489({ category: editItem.category, title: editItem.formation_title }) ? editForm.caces_categories : undefined,
         formule: editForm.formule && editForm.formule !== editItem.formule ? editForm.formule : undefined,
       };
@@ -1083,6 +1086,13 @@ export default function Inscriptions() {
             <div>
               <label className="text-sm font-medium">Nom de l'étudiant</label>
               <Input value={editForm.student_name} onChange={(e) => setEditForm({ ...editForm, student_name: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Email</label>
+              <Input type="email" value={editForm.student_email || ""} data-testid="edit-student-email"
+                placeholder={(editItem?.student_email || "").endsWith(".invalid") ? "Pas d'email : saisissez la vraie adresse" : ""}
+                onChange={(e) => setEditForm({ ...editForm, student_email: e.target.value })} />
+              <p className="text-xs text-gray-500 mt-1">Modifié aussi sur son compte, ses dossiers et ses examens CACES.</p>
             </div>
             <div>
               <label className="text-sm font-medium">Téléphone</label>

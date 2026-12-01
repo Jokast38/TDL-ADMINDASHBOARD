@@ -93,6 +93,13 @@ class _Coll:
         if upsert:
             self.docs.append({**query, **update.get("$set", {})})
 
+    async def update_many(self, query, update, upsert=False):
+        for d in self.docs:
+            if _matches(d, query):
+                d.update(update.get("$set", {}))
+                for k in update.get("$unset", {}):
+                    d.pop(k, None)
+
     async def replace_one(self, query, doc, upsert=False):
         for i, d in enumerate(self.docs):
             if _matches(d, query):

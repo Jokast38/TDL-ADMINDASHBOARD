@@ -606,6 +606,37 @@ async def get_inscription_public_status(iid: str):
     return {"payment_status": inscription.get("payment_status")}
 
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
+
+
+async def _changer_email_eleve(insc: dict, nouvel: str, user: dict) -> None:
+    """Nouvel email de l'élève (2026-12-01) : reporté partout où l'ancien
+    sert — son compte élève, ses autres inscriptions, ses dossiers et ses
+    examens CACES — pour que les emails (résultats, carte, convocations…)
+    partent à la bonne adresse."""
+    from services.email import is_placeholder_email
+    if not _EMAIL_RE.match(nouvel) or is_placeholder_email(nouvel):
+        raise HTTPException(status_code=400, detail="Adresse email invalide")
+    sid = insc.get("student_id")
+    autre = await db.users.find_one({"email": nouvel}, {"_id": 0, "id": 1, "name": 1, "role": 1})
+    if autre and autre.get("id") != sid:
+        raise HTTPException(status_code=400, detail=(
+            f"Cet email est déjà utilisé par le compte de {autre.get('name') or 'quelqu’un d’autre'} "
+            f"({autre.get('role')}) : impossible de l'attribuer à cet élève."))
+    ancien = insc.get("student_email") or ""
+    if sid:
+        await db.users.update_one({"id": sid, "role": "etudiant"}, {"$set": {"email": nouvel, "updated_at": now_iso()}})
+        filtre = {"student_id": sid}
+    else:
+        filtre = {"id": insc["id"]}
+    await db.inscriptions.update_many(filtre, {"$set": {"student_email": nouvel, "updated_at": now_iso()}})
+    if sid:
+        await db.dossiers.update_many({"student_id": sid}, {"$set": {"student_email": nouvel}})
+        await db.caces_exam_attempts.update_many({"student_id": sid}, {"$set": {"student_email": nouvel}})
+    await log_action(user, "inscription_email_modifie", "inscription", insc["id"], {
+        "student_name": insc.get("student_name"), "ancien": ancien, "nouveau": nouvel})
+
+
 @router.put("/inscriptions/{iid}")
 async def update_inscription(iid: str, payload: InscriptionUpdate, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
     existing = await db.inscriptions.find_one({"id": iid}, {"_id": 0})
@@ -614,6 +645,13 @@ async def update_inscription(iid: str, payload: InscriptionUpdate, user: dict = 
     update = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not update:
         raise HTTPException(status_code=400, detail="Aucune modification fournie")
+    if "student_email" in update:
+        nouvel = update["student_email"].strip().lower()
+        if nouvel == (existing.get("student_email") or "").lower():
+            update.pop("student_email")
+        else:
+            await _changer_email_eleve(existing, nouvel, user)
+            update["student_email"] = nouvel
     if "formule" in update:
         # Changement de formule (2026-11-30) : le prix suit tant que
         # l'inscription n'est pas payée.
