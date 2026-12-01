@@ -76,3 +76,15 @@ def test_categories_de_la_carte_sans_fiche_examen(monkeypatch):
     for numero in ("C3.5", "C1B.11", "C5.12"):
         assert numero in body
     assert "C4.1" not in body
+
+
+def test_adresse_provisoire_message_clair(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+    db = _Db()
+    monkeypatch.setattr(caces, "db", db)
+    db.caces_exam_attempts.docs.append({"id": "a", "category": "3", "student_id": "u1", "student_name": "Didier",
+                                        "student_email": "didier@sans-email.invalid", "theorie": OK, "pratique": OK})
+    with pytest.raises(HTTPException) as e:
+        asyncio.run(caces.send_results("a", {"name": "Anaïs"}))
+    assert e.value.status_code == 400 and "pas d'adresse email" in e.value.detail

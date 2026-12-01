@@ -39,7 +39,7 @@ from services.photo_crop import crop_id_photo
 async def theorie_reussie_recente(student_id: str):
     from routers.caces_exam import theorie_reussie_recente as _recent
     return await _recent(student_id)
-from services.email import send_email
+from services.email import send_email, is_placeholder_email
 from services.email_template import render_branded_email
 from core.caces_verif import normalize_numero, name_matches
 from core.utils import format_date_long_fr
@@ -225,16 +225,22 @@ async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES
     if not attempt.get("theorie") and not attempt.get("pratique"):
         raise HTTPException(status_code=400, detail="Aucun résultat saisi pour cet examen")
     examens = await _examens_du_candidat(attempt)
-    email = next((a.get("student_email") for a in examens if a.get("student_email")), None)
+    # Une adresse provisoire « …@sans-email.invalid » ne reçoit rien : on
+    # cherche une vraie adresse, sinon message clair (au lieu d'une 502).
+    def _reel(e):
+        return e if e and not is_placeholder_email(e) else None
+    email = next((_reel(a.get("student_email")) for a in examens if _reel(a.get("student_email"))), None)
     if not email:
         for a in examens:
             if a.get("dossier_id"):
                 dossier = await db.dossiers.find_one({"id": a["dossier_id"]}, {"_id": 0, "student_email": 1}) or {}
-                email = dossier.get("student_email")
+                email = _reel(dossier.get("student_email"))
                 if email:
                     break
     if not email:
-        raise HTTPException(status_code=400, detail="Aucun email connu pour ce candidat")
+        raise HTTPException(status_code=400, detail=(
+            f"{attempt.get('student_name') or 'Ce candidat'} n'a pas d'adresse email (adresse provisoire). "
+            "Ajoutez son email sur son inscription, ou téléchargez sa carte (onglet Cartes) pour la lui remettre."))
 
     certificate = None
     ids_cert = [a["finalized_certificate_id"] for a in examens if a.get("finalized_certificate_id")]
