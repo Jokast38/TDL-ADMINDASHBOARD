@@ -286,6 +286,7 @@ async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES
         lignes.append(f"   → CACES® obtenu, numéro {c.get('numero_caces', '')}")
     lignes.append("")
     attachment = None
+    attestation = {}
     if obtenues:
         sur_la_carte = ", ".join(sur_carte)
         lignes.append(
@@ -295,7 +296,17 @@ async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES
             f"en scannant son QR code, ou avec son numéro sur {PUBLIC_FRONTEND_URL}/verif-caces."
         )
         pdf = await _card_pdf(certificate)
-        attachment = {"filename": "carte_caces.pdf", "content_b64": base64.b64encode(pdf).decode()}
+        attachment = [{"filename": "carte_caces.pdf", "content_b64": base64.b64encode(pdf).decode()}]
+        # Attestation de formation jointe aussi (demande du 2026-12-02).
+        from routers.caces_attestations import attestation_pour_resultats
+        dossier_id = next((a.get("dossier_id") for a in examens if a.get("dossier_id")), None) \
+            or next((c.get("dossier_id") for c in sur_carte.values() if c.get("dossier_id")), None)
+        attestation = await attestation_pour_resultats(
+            dossier_id, obtenues, max(jours) if jours else "", certificate, user)
+        if attestation.get("pdf"):
+            attachment.append({"filename": "attestation_formation_caces.pdf",
+                               "content_b64": base64.b64encode(attestation["pdf"]).decode()})
+            lignes.append("Vous trouverez également votre attestation de formation en pièce jointe.")
     lignes.append("\nPour toute question, contactez-nous : contact@tdl-formation.fr.")
 
     log = await send_email(
@@ -312,7 +323,9 @@ async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES
         )
     attempt.update({"results_sent_at": sent_at, "results_sent_by": user.get("name"), "status": statuts[attempt["id"]],
                     "envoyes_ids": [a["id"] for a in examens], "categories_envoyees": [a["category"] for a in examens],
-                    "carte_jointe": bool(attachment)})
+                    "carte_jointe": bool(attachment),
+                    "attestation_jointe": bool(attestation.get("pdf")),
+                    "attestation_absente_raison": attestation.get("raison")})
     return attempt
 
 

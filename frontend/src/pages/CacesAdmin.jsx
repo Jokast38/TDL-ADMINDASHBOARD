@@ -91,7 +91,11 @@ export default function CacesAdmin() {
       setAttempts((list) => list.map((a) => (a.id === data.id ? { ...a, ...data }
         : envoyes.has(a.id) ? { ...a, results_sent_at: data.results_sent_at, results_sent_by: data.results_sent_by } : a)));
       const cats = (data.categories_envoyees || [attempt.category]).join(", ");
-      toast.success(`${data.carte_jointe ? "Résultats et carte CACES envoyés" : "Résultats envoyés"} au candidat — un seul email (cat. ${cats})`);
+      const joints = data.carte_jointe ? (data.attestation_jointe ? ", carte CACES et attestation de formation" : " et carte CACES") : "";
+      toast.success(`Résultats${joints} envoyés au candidat — un seul email (cat. ${cats})`);
+      if (data.carte_jointe && !data.attestation_jointe) {
+        toast.warning(`Attestation de formation non jointe : ${data.attestation_absente_raison || "raison inconnue"}. Générez-la depuis l'onglet Attestations.`);
+      }
     } catch (e) {
       toast.error(errorDetail(e, "Échec de l'envoi des résultats"));
     } finally {

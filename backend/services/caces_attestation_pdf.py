@@ -199,9 +199,12 @@ def attestation_formation_pdf(data: dict, signature_png: Optional[bytes] = None)
         f"Je, soussigné(e) {signataire}, représentant de l'organisme de formation <b>{_t(centre.get('nom'))}</b>, "
         f"{_t(centre.get('adresse'))}, {_t(centre.get('ville'))},", _S["p"]))
     story.append(Spacer(1, 6))
-    stagiaire = f"<b>{_t(data['civilite'])} {_t(data['nom'].upper())} {_t(data['prenom'])}</b>"
+    # Civilité vide possible pour l'attestation jointe automatiquement aux
+    # résultats CACES (2026-12-02) : elle n'est enregistrée nulle part.
+    civ = (data.get("civilite") or "").strip()
+    stagiaire = "<b>" + " ".join(p for p in (_t(civ), _t(data['nom'].upper()), _t(data['prenom'])) if p) + "</b>"
     if data.get("date_naissance_label"):
-        ne = "née" if data["civilite"].lower().startswith("mme") else "né"
+        ne = "née" if civ.lower().startswith("mme") else ("né" if civ else "né(e)")
         stagiaire += f", {ne} le {_t(data['date_naissance_label'])}"
     story.append(Paragraph(f"atteste que : {stagiaire}", _S["p"]))
     story.append(Spacer(1, 6))

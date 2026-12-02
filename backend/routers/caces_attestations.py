@@ -234,7 +234,10 @@ class AttestationFormationIn(BaseModel):
 
 
 def _check(payload: AttestationFormationIn) -> dict:
-    data = payload.model_dump()
+    return _check_data(payload.model_dump())
+
+
+def _check_data(data: dict) -> dict:
     for key, label in (("nom", "le nom"), ("prenom", "le prénom"), ("lieu", "le lieu de la formation"),
                        ("formateur_nom", "le nom du formateur"), ("signataire_nom", "le nom du signataire"),
                        ("signataire_qualite", "la qualité du signataire"), ("lieu_signature", "le lieu de signature")):
@@ -262,7 +265,12 @@ def _check(payload: AttestationFormationIn) -> dict:
 
 @router.post("")
 async def generate(payload: AttestationFormationIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
-    data = _check(payload)
+    doc, _ = await _generer(_check(payload), user)
+    return doc
+
+
+async def _generer(data: dict, user: dict) -> tuple:
+    """PDF de l'attestation, archivé (liste « Attestations de formation »)."""
     info = await _centre()
     signature = await _signature_png(info["cachet_path"])
     pdf_data = {
@@ -282,7 +290,59 @@ async def generate(payload: AttestationFormationIn, user: dict = Depends(require
     }
     await db.caces_attestations_formation.insert_one(doc)
     doc.pop("_id", None)
-    return doc
+    return doc, pdf_bytes
+
+
+async def attestation_pour_resultats(dossier_id: Optional[str], categories: List[str], jour_examen: str,
+                                     certificate: Optional[dict], user: dict) -> dict:
+    """Attestation de formation jointe à l'email « Envoyer les résultats »
+    (demande du 2026-12-02, modèle : celle de M. MELOUTE du 25/11/2026).
+
+    Si l'équipe en a déjà généré une pour ce dossier et cette session (fin de
+    formation = jour de l'examen ou après), on joint CELLE-LÀ, telle quelle :
+    ses corrections à la main (civilité, durée, formateur…) sont gardées.
+    Sinon on la génère avec le même pré-remplissage que le formulaire, en
+    complétant : toutes les catégories de l'email, date de naissance de la
+    carte, « CACES Réussi », datée du dernier jour de la formation.
+    Renvoie {"pdf": bytes, "id", "generee": bool} ou {"raison": str}."""
+    if not dossier_id:
+        return {"raison": "pas de dossier CACES lié à l'examen"}
+    last = await db.caces_attestations_formation.find(
+        {"dossier_id": dossier_id}, {"_id": 0}).sort("created_at", -1).to_list(1)
+    if last and jour_examen and (last[0].get("donnees") or {}).get("date_fin", "") >= jour_examen[:10] \
+            and set(categories) <= set(last[0].get("categories") or []):
+        try:
+            data, _ = await get_object(last[0]["path"])
+            return {"pdf": data, "id": last[0]["id"], "generee": False}
+        except Exception:
+            pass  # PDF archivé illisible : on en refait un
+    try:
+        data = await prefill(dossier_id, user)
+    except HTTPException as e:
+        return {"raison": e.detail}
+    data.pop("deja_generee", None)
+    jour = (jour_examen or "")[:10] or date.today().isoformat()
+    if not data.get("date_debut") or not data.get("date_fin") or data["date_fin"] < jour:
+        data["date_fin"] = jour
+        data["date_debut"] = data.get("date_debut") or jour
+    data["date_emission"] = data["date_fin"]
+    data["categories"] = [c for c in CACES_CATEGORIES if c in set(categories) | set(data.get("categories") or [])]
+    if not data.get("date_naissance") and (certificate or {}).get("date_naissance"):
+        naissance = parse_date(certificate["date_naissance"])
+        data["date_naissance"] = naissance.isoformat() if naissance else ""
+    data["resultat"] = "atteints"
+    data["resultat_detail"] = "CACES Réussi"
+    data["civilite"] = data.get("civilite") or ""
+    if not data.get("duree_heures"):
+        return {"raison": "durée de la formation inconnue (session sans horaires)"}
+    if not data.get("signataire_nom"):
+        return {"raison": "nom du directeur absent (Paramètres → Attestations)"}
+    try:
+        checked = _check_data(data)
+    except HTTPException as e:
+        return {"raison": e.detail}
+    doc, pdf_bytes = await _generer(checked, user)
+    return {"pdf": pdf_bytes, "id": doc["id"], "generee": True}
 
 
 @router.get("")

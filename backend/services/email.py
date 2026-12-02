@@ -105,6 +105,14 @@ def _brevo_sender_validated(api_key: str, from_addr: str) -> bool:
 _SMTP_NO_RETRY_MARKERS = ("535", "has been suspended")
 
 
+def _pieces(attachment) -> list:
+    """Une pièce jointe {"filename", "content_b64"} ou une liste de pièces
+    (2026-12-02 : carte CACES + attestation de formation)."""
+    if not attachment:
+        return []
+    return [attachment] if isinstance(attachment, dict) else [a for a in attachment if a]
+
+
 async def _send_via_resend(api_key: str, from_addr: str, to: str, subject: str, body: str, attachment: dict = None, cc: list = None) -> str:
     """Envoie via l'API HTTP Resend et renvoie le statut ('sent' ou 'failed: ...')."""
     try:
@@ -112,7 +120,7 @@ async def _send_via_resend(api_key: str, from_addr: str, to: str, subject: str, 
         if cc:
             payload["cc"] = cc
         if attachment:
-            payload["attachments"] = [{"filename": attachment["filename"], "content": attachment["content_b64"]}]
+            payload["attachments"] = [{"filename": a["filename"], "content": a["content_b64"]} for a in _pieces(attachment)]
         r = await asyncio.to_thread(
             _http_post,
             "https://api.resend.com/emails",
@@ -165,9 +173,9 @@ def _smtp_send(host: str, port: int, use_tls: bool, user: str, password: str,
     alt.attach(MIMEText(html_to_text(body), "plain", "utf-8"))
     alt.attach(MIMEText(body, "html", "utf-8"))
     msg.attach(alt)
-    if attachment:
-        part = MIMEApplication(base64.b64decode(attachment["content_b64"]), Name=attachment["filename"])
-        part["Content-Disposition"] = f'attachment; filename="{attachment["filename"]}"'
+    for a in _pieces(attachment):
+        part = MIMEApplication(base64.b64decode(a["content_b64"]), Name=a["filename"])
+        part["Content-Disposition"] = f'attachment; filename="{a["filename"]}"'
         msg.attach(part)
 
     # Sur certains hébergeurs (Render notamment), smtp.gmail.com se résout
@@ -207,7 +215,7 @@ async def _send_via_sendgrid(api_key: str, from_addr: str, to: str, subject: str
             "content": [{"type": "text/plain", "value": html_to_text(body)}, {"type": "text/html", "value": body}]
         }
         if attachment:
-            payload["attachments"] = [{"content": attachment["content_b64"], "filename": attachment["filename"]}]
+            payload["attachments"] = [{"content": a["content_b64"], "filename": a["filename"]} for a in _pieces(attachment)]
         r = await asyncio.to_thread(
             _http_post,
             "https://api.sendgrid.com/v3/mail/send",
@@ -235,7 +243,7 @@ async def _send_via_brevo(api_key: str, from_addr: str, to: str, subject: str, b
         if cc:
             payload["cc"] = [{"email": c} for c in cc]
         if attachment:
-            payload["attachment"] = [{"content": attachment["content_b64"], "name": attachment["filename"]}]
+            payload["attachment"] = [{"content": a["content_b64"], "name": a["filename"]} for a in _pieces(attachment)]
         r = await asyncio.to_thread(
             _http_post,
             "https://api.brevo.com/v3/smtp/email",
@@ -346,7 +354,7 @@ async def send_email(to: str, subject: str, body: str, extra: dict = None, attac
         "provider": provider, "status": "queued", "created_at": now_iso(),
         "opened": False, "opened_at": None, "open_count": 0,
         "clicked": False, "clicked_at": None, "click_count": 0,
-        "attachment_filename": attachment["filename"] if attachment else None,
+        "attachment_filename": ", ".join(a["filename"] for a in _pieces(attachment)) or None,
         # « marketing » (relances, campagnes) ou « transactionnel » : sert au
         # plafonnage (services/email_rate.py) et aux chiffres des Paramètres.
         "kind": email_rate.kind_of(extra, kind),
