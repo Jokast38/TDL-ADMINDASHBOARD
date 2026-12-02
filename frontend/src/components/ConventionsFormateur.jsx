@@ -52,6 +52,7 @@ export function MesConventions() {
   const [etat, setEtat] = useState(null);
   const [form, setForm] = useState({});
   const [horaires, setHoraires] = useState({});
+  const [tarif, setTarif] = useState(null); // null = pas modifié
   const [saving, setSaving] = useState(false);
   const [validant, setValidant] = useState(null);
   const pads = useRef({});
@@ -60,12 +61,14 @@ export function MesConventions() {
   useEffect(() => { charger(); }, []);
   if (!etat) return null;
 
-  const modifie = Object.keys(form).length > 0 || Object.keys(horaires).length > 0;
+  const modifie = Object.keys(form).length > 0 || Object.keys(horaires).length > 0 || tarif !== null;
   const enregistrer = async () => {
     setSaving(true);
     try {
-      const { data } = await api.put("/me/conventions/infos", { infos: form, horaires });
-      setEtat(data); setForm({}); setHoraires({});
+      const { data } = await api.put("/me/conventions/infos", {
+        infos: form, horaires, tarif_ht: tarif === null || tarif === "" ? undefined : Number(tarif),
+      });
+      setEtat(data); setForm({}); setHoraires({}); setTarif(null);
       toast.success("Informations enregistrées");
       return data;
     } catch (e) {
@@ -107,6 +110,19 @@ export function MesConventions() {
           <p className="text-xs text-amber-800 mb-2">À compléter pour générer votre convention : {manquantes.join(", ")}.</p>
         )}
         <ChampsInfos etat={etat} form={form} setForm={setForm} />
+      </div>
+
+      <div className={`border rounded-md p-4 mb-4 flex flex-wrap items-center justify-between gap-2 ${etat.tarif_ht ? "border-gray-200" : "border-amber-300 bg-amber-50"}`}
+        data-testid="convention-tarif">
+        <div>
+          <p className="text-sm font-medium">Tarif convenu</p>
+          <p className="text-xs text-gray-500">La somme convenue au préalable avec Roddy, reprise dans l'annexe tarification. Règlement par virement sous 15 jours sur facture.</p>
+        </div>
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <Input type="number" min="0" step="10" className="w-28" placeholder="ex : 850"
+            value={tarif ?? etat.tarif_ht ?? ""} onChange={(e) => setTarif(e.target.value)} data-testid="convention-tarif-input" />
+          <span className="text-sm text-gray-600">€ HT le stage de 2 jours</span>
+        </div>
       </div>
 
       {etat.annees.length === 0 && <p className="text-sm text-gray-500">Aucune date de stage pour le moment : placez-vous d'abord sur vos dates (onglet Planning).</p>}
@@ -217,8 +233,8 @@ export function ConventionsDuFormateur({ uid }) {
       )}
       {user?.role === "admin" && (
         <div className="flex items-center gap-2 pt-1">
-          <span className="text-xs text-gray-500">Tarif HT du stage de 2 jours</span>
-          <Input className="h-8 w-28" type="number" min="0" placeholder={`${etat.tarif_defaut_ht} €`} value={tarif}
+          <span className="text-xs text-gray-500">Tarif convenu (saisi par le formateur, € HT)</span>
+          <Input className="h-8 w-28" type="number" min="0" placeholder="non saisi" value={tarif}
             onChange={(e) => setTarif(e.target.value)} />
           <Button size="sm" variant="outline" className="h-8" onClick={saveTarif}>OK</Button>
         </div>

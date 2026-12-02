@@ -93,13 +93,35 @@ def infos_formateur(u: dict) -> dict:
     return infos
 
 
-def infos_manquantes(infos: dict) -> List[str]:
-    return [label for k, label in INFOS_CHAMPS.items() if not str(infos.get(k) or "").strip()]
+def infos_manquantes(infos: dict, u: Optional[dict] = None) -> List[str]:
+    manque = [label for k, label in INFOS_CHAMPS.items() if not str(infos.get(k) or "").strip()]
+    # Tarif convenu au préalable avec la direction, saisi par le formateur (2026-12-02).
+    if u is not None and not u.get("convention_tarif_ht"):
+        manque.append("Tarif convenu (€ HT le stage de 2 jours)")
+    return manque
 
 
-def horaires_formateur(u: dict, keys: List[str]) -> Dict[str, str]:
+def horaires_de_session(stage: dict) -> str:
+    """« 8H00-12H00 et 13H00-16H00 » d'après les horaires de la session
+    (4 h le matin, 1 h de pause, l'après-midi jusqu'à la fin)."""
+    try:
+        h, m = (int(x) for x in (stage.get("heure_debut") or "").split(":"))
+        hf, mf = (int(x) for x in (stage.get("heure_fin") or "").split(":"))
+        f = lambda hh, mm: f"{hh}H{mm:02d}"  # noqa: E731
+        return f"{f(h, m)}-{f(h + 4, m)} et {f(h + 5, m)}-{f(hf, mf)}"
+    except Exception:
+        return HORAIRES_DEFAUT
+
+
+def horaires_formateur(u: dict, keys: List[str], sessions: Optional[List[dict]] = None) -> Dict[str, str]:
+    """Horaires par lieu : ceux saisis par le formateur, sinon ceux des
+    sessions de ce lieu (Épinay 8h-16h, Creil 8h30-16h30)."""
     saved = u.get("convention_horaires") or {}
-    return {k: (saved.get(k) or HORAIRES_DEFAUT) for k in keys}
+    out = {}
+    for k in keys:
+        s = next((x for x in sessions or [] if lieu_key(x) == k), None)
+        out[k] = saved.get(k) or (horaires_de_session(s) if s else HORAIRES_DEFAUT)
+    return out
 
 
 def _directeur(nom: str) -> str:
@@ -135,7 +157,7 @@ async def _bytes(path: Optional[str]) -> Optional[bytes]:
 
 
 async def build_pdf(u: dict, annee: int, infos: dict, horaires: Dict[str, str], date_effet: str,
-                    signature: Optional[bytes]) -> bytes:
+                    signature: Optional[bytes], tarif_ht: Optional[float] = None) -> bytes:
     from services.convention_pdf import convention_pdf
     from services.caces_attestation_pdf import SIGNATURE_PAR_DEFAUT
     sessions = (await sessions_par_annee(u["id"], annee)).get(annee, [])
@@ -157,7 +179,7 @@ async def build_pdf(u: dict, annee: int, infos: dict, horaires: Dict[str, str], 
     civ = "Mme" if infos["civilite"] == "Mme" else "Mr"
     nom_court = f"{infos['nom'].upper()} {infos['prenom']}".strip()
     cachet = await _bytes(info["cachet_path"]) or SIGNATURE_PAR_DEFAUT.read_bytes()
-    tarif = float(u.get("convention_tarif_ht") or info["tarif"])
+    tarif = float(tarif_ht or u.get("convention_tarif_ht") or info["tarif"])
     data = {
         "annee": annee, "centre": info["centre"], "directeur": info["directeur"],
         "intervenant": f"{civ} {nom_court}", "nom_court": nom_court, "qualite": infos["qualite"],
@@ -183,30 +205,34 @@ async def etat(u: dict) -> dict:
         annees.append({
             "annee": annee, "nb_dates": len(sessions),
             "lieux": [{"key": k, **lieu_info(k, next((s for s in sessions if lieu_key(s) == k), None)),
-                       "horaires": horaires_formateur(u, keys)[k]} for k in keys],
+                       "horaires": horaires_formateur(u, keys, sessions)[k]} for k in keys],
             "validee_le": c.get("signed_at"), "pdf": bool(c.get("pdf_path")), "mise_a_jour_le": c.get("regenerated_at"),
         })
-    return {"infos": infos, "champs": INFOS_CHAMPS, "manquantes": infos_manquantes(infos), "annees": annees,
-            "a_valider": [a["annee"] for a in annees if a["nb_dates"] and not a["validee_le"]]}
+    # Tarif appliqué (celui du formateur, sinon celui des Paramètres) :
+    # affiché au formateur, en lecture seule (2026-12-02).
+    return {"infos": infos, "champs": INFOS_CHAMPS, "manquantes": infos_manquantes(infos, u), "annees": annees,
+            "a_valider": [a["annee"] for a in annees if a["nb_dates"] and not a["validee_le"]],
+            "tarif_ht": u.get("convention_tarif_ht")}
 
 
 async def valider(u: dict, annee: int, signature: bytes) -> dict:
     infos = infos_formateur(u)
-    manque = infos_manquantes(infos)
+    manque = infos_manquantes(infos, u)
     if manque:
         raise ValueError("Complétez d'abord : " + ", ".join(manque))
     par_annee = await sessions_par_annee(u["id"], annee)
     if not par_annee.get(annee):
         raise ValueError(f"Vous n'avez aucune date en {annee}")
     keys = list(dict.fromkeys(lieu_key(s) for s in par_annee[annee]))
-    horaires = horaires_formateur(u, keys)
+    horaires = horaires_formateur(u, keys, par_annee[annee])
     date_effet = date.today().isoformat()
     sig = await put_object(f"{APP_NAME}/conventions/{u['id']}_{annee}_signature.png", signature, "image/png")
-    pdf = await build_pdf(u, annee, infos, horaires, date_effet, signature)
+    tarif = float(u["convention_tarif_ht"])
+    pdf = await build_pdf(u, annee, infos, horaires, date_effet, signature, tarif)
     stored = await put_object(f"{APP_NAME}/conventions/{u['id']}_{annee}.pdf", pdf, "application/pdf")
     doc = {
         "id": str(uuid.uuid4()), "user_id": u["id"], "user_name": u.get("name"), "annee": annee,
-        "infos": infos, "horaires": horaires, "date_effet": date_effet, "signature_path": sig["path"],
+        "infos": infos, "horaires": horaires, "date_effet": date_effet, "tarif_ht": tarif, "signature_path": sig["path"],
         "pdf_path": stored["path"], "signed_at": now_iso(), "regenerated_at": None,
     }
     await db.formateur_conventions.update_one({"user_id": u["id"], "annee": annee}, {"$set": doc}, upsert=True)
@@ -228,8 +254,11 @@ async def regenerer(uid: str) -> int:
             continue
         par_annee = await sessions_par_annee(uid, c["annee"])
         keys = list(dict.fromkeys(lieu_key(s) for s in par_annee.get(c["annee"], [])))
-        horaires = {k: (c.get("horaires") or {}).get(k) or horaires_formateur(u, [k])[k] for k in keys}
-        pdf = await build_pdf(u, c["annee"], c["infos"], horaires, c["date_effet"], signature)
+        horaires = {k: (c.get("horaires") or {}).get(k) or horaires_formateur(u, [k], par_annee.get(c["annee"], []))[k]
+                    for k in keys}
+        # Tarif du jour de validation : une correction ultérieure ne change
+        # pas une convention déjà signée.
+        pdf = await build_pdf(u, c["annee"], c["infos"], horaires, c["date_effet"], signature, c.get("tarif_ht"))
         await put_object(c["pdf_path"], pdf, "application/pdf")
         await db.formateur_conventions.update_one({"user_id": uid, "annee": c["annee"]},
                                                   {"$set": {"regenerated_at": now_iso(), "horaires": horaires}})

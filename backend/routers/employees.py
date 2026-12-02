@@ -515,6 +515,8 @@ from typing import Dict as _Dict, Optional as _Opt  # noqa: E402
 class ConventionInfosIn(_BM):
     infos: _Dict[str, _Opt[str]] = {}
     horaires: _Dict[str, _Opt[str]] = {}
+    # Somme convenue au préalable avec la direction (€ HT, stage de 2 jours).
+    tarif_ht: _Opt[float] = None
 
 
 class ConventionTarifIn(_BM):
@@ -559,9 +561,13 @@ async def save_my_convention_infos(payload: ConventionInfosIn, user: dict = Depe
     for k, v in payload.horaires.items():
         if (v or "").strip():
             horaires[k] = v.strip()[:120]
-    await db.users.update_one({"id": u["id"]}, {"$set": {"convention_infos": infos, "convention_horaires": horaires,
-                                                          "updated_at": now_iso()}})
-    return await etat({**u, "convention_infos": infos, "convention_horaires": horaires})
+    maj = {"convention_infos": infos, "convention_horaires": horaires, "updated_at": now_iso()}
+    if payload.tarif_ht is not None:
+        if not 0 < payload.tarif_ht <= 10000:
+            raise HTTPException(status_code=400, detail="Tarif invalide")
+        maj["convention_tarif_ht"] = round(payload.tarif_ht, 2)
+    await db.users.update_one({"id": u["id"]}, {"$set": maj})
+    return await etat({**u, **maj})
 
 
 @router.get("/me/conventions/{annee}/apercu")
@@ -571,7 +577,7 @@ async def preview_my_annual_convention(annee: int, user: dict = Depends(require_
     u = await _permis_user(user["id"])
     sessions = (await sessions_par_annee(u["id"], annee)).get(annee, [])
     keys = list(dict.fromkeys(lieu_key(s) for s in sessions))
-    pdf = await build_pdf(u, annee, infos_formateur(u), horaires_formateur(u, keys), _date.today().isoformat(), None)
+    pdf = await build_pdf(u, annee, infos_formateur(u), horaires_formateur(u, keys, sessions), _date.today().isoformat(), None)
     return _pdf(pdf, f"convention_{annee}_apercu.pdf")
 
 
@@ -647,9 +653,9 @@ async def formateur_old_convention_pdf(uid: str, user: dict = Depends(require_ro
 
 @router.put("/employees/{uid}/convention-tarif")
 async def set_convention_tarif(uid: str, payload: ConventionTarifIn, user: dict = Depends(require_role("admin"))):
-    """Tarif HT du stage de 2 jours propre à ce formateur (vide = celui des
-    Paramètres, 850 € par défaut). S'applique aux conventions validées ensuite
-    et aux mises à jour d'annexe."""
+    """Correction par un admin du tarif saisi par le formateur (somme
+    convenue avec la direction). S'applique aux conventions validées
+    ensuite ; celles déjà signées gardent leur tarif."""
     await _permis_user(uid)
     await db.users.update_one({"id": uid}, {"$set": {"convention_tarif_ht": payload.convention_tarif_ht or None}})
     return {"ok": True}

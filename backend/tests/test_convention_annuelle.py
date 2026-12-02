@@ -136,25 +136,29 @@ def test_validation_impossible_sans_infos(env):
     _, _, u = env
     with pytest.raises(ValueError) as e:
         asyncio.run(ca.valider(u, ANNEE, _png()))
-    assert "Adresse" in str(e.value) and "Civilité" in str(e.value)
+    assert "Adresse" in str(e.value) and "Civilité" in str(e.value) and "Tarif convenu" in str(e.value)
 
 
 def test_convention_validee_puis_mise_a_jour_quand_une_date_est_ajoutee(env):
     db, store, u = env
     u["convention_infos"] = {"civilite": "M.", "adresse": "7 Bis Rue du Bout de la Ville", "code_postal": "60440",
                              "ville": "Péroy-les-Gombries"}
+    u["convention_tarif_ht"] = 900.0  # somme convenue avec Roddy, saisie par le formateur
+    db.users.docs[0].update(u)
     doc = asyncio.run(ca.valider(u, ANNEE, _png()))
     txt = _texte(doc["pdf_bytes"])
     assert f"Convention de prestation de services {ANNEE}" in txt and "Mr BRUTEL-VUILMET Rémy" in txt
     assert f"09-12-{ANNEE} au 10-12-{ANNEE}" in txt and "27 Place Saint-Médard, 60100 Creil" in txt
-    assert "8H30-12H30 et 13H30-16H30" in txt and "850€ ht pour le stage de 2 jours" in txt
+    assert "8H30-12H30 et 13H30-16H30" in txt and "900€ ht pour le stage de 2 jours" in txt
     assert "TAFIAL Roddy" in txt and "R2309300020" in txt and "B2106000010" in txt
 
     # Nouvelle date la même année -> l'annexe est refaite avec la même signature.
     db.stages.docs.append({"id": "s2", "formation_id": "recup", "date_debut": f"{ANNEE}-12-21", "date_fin": f"{ANNEE}-12-22",
                            "lieu_adresse": "59 avenue Joffre", "lieu_ville": "Épinay-sur-Seine (93)", "animateur_ids": ["f1"]})
+    db.users.docs[0]["convention_tarif_ht"] = 1000.0  # corrigé après signature : la convention signée garde 900
     assert asyncio.run(ca.regenerer("f1")) == 1
     txt = _texte(store[doc["pdf_path"]])
+    assert "900€ ht" in txt
     assert f"21-12-{ANNEE} au 22-12-{ANNEE}" in txt and "59 avenue Joffre, 93800 Épinay-sur-Seine" in txt
     etat = asyncio.run(ca.etat(db.users.docs[0] | {"convention_infos": u["convention_infos"]}))
     assert etat["annees"][0]["validee_le"] and etat["a_valider"] == []
@@ -187,3 +191,12 @@ def test_confirmation_formateurs_a_j8(monkeypatch):
     db.users.docs.append({"id": "c", "name": "Faouzi", "email": "c@x.fr"})
     db.stages.docs[0]["animateur_ids"].append("c")
     assert asyncio.run(staff_notify.send_formateur_session_confirmations()) == 1 and envoyes[-1][0] == "c@x.fr"
+
+
+def test_horaires_par_lieu_d_apres_les_sessions():
+    assert ca.horaires_de_session({"heure_debut": "08:00", "heure_fin": "16:00"}) == "8H00-12H00 et 13H00-16H00"
+    assert ca.horaires_de_session({"heure_debut": "08:30", "heure_fin": "16:30"}) == "8H30-12H30 et 13H30-16H30"
+    epinay = {"lieu_ville": "Épinay-sur-Seine (93)", "heure_debut": "08:00", "heure_fin": "16:00"}
+    creil = {"lieu_ville": "Creil", "heure_debut": "08:30", "heure_fin": "16:30"}
+    h = ca.horaires_formateur({"convention_horaires": {"creil": "9H-12H"}}, ["epinay", "creil"], [epinay, creil])
+    assert h == {"epinay": "8H00-12H00 et 13H00-16H00", "creil": "9H-12H"}
