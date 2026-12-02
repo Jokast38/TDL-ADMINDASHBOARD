@@ -54,13 +54,30 @@ const PRIVATE_PREFIXES = [
 
 export const isPublicSitePage = (pathname) => !PRIVATE_PREFIXES.some((p) => pathname.startsWith(p));
 
+// Le script Limova ajoute sa bulle quand IL a fini de charger : si on quitte
+// le site public entre-temps (accueil → connexion → dashboard), la bulle
+// arrivait APRÈS le nettoyage et restait sur le dashboard (vu le
+// 2026-12-02). Hors site public, on surveille donc le <body> et on retire
+// toute bulle Limova qui apparaît.
+function isLimovaFrame(node) {
+  return node?.tagName === "IFRAME" && /embededChatbot/.test(node.getAttribute("src") || "");
+}
+
 export default function LimovaChatWidget() {
   const location = useLocation();
   const isPublicPage = isPublicSitePage(location.pathname);
 
   useEffect(() => {
-    if (isPublicPage) injectWidget();
-    else removeWidget();
+    if (isPublicPage) {
+      injectWidget();
+      return undefined;
+    }
+    removeWidget();
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((m) => m.addedNodes.forEach((n) => { if (isLimovaFrame(n)) n.remove(); }));
+    });
+    observer.observe(document.body, { childList: true });
+    return () => observer.disconnect();
   }, [isPublicPage]);
 
   useEffect(() => () => removeWidget(), []);

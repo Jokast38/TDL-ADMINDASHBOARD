@@ -92,7 +92,15 @@ async function discardBrowser() {
 const RENDER_BUDGET_MS = 20000;
 const FALLBACK_FETCH_TIMEOUT_MS = 5000;
 
+// Requêtes inutiles pour produire le HTML (voir renderHtml).
+// (Pas "other" : les pré-requêtes CORS vers l'API sont de ce type.)
+const BLOCKED_TYPES = new Set(["image", "media", "font", "texttrack", "eventsource", "websocket", "manifest"]);
+// Domaines autorisés en plus du site lui-même : notre API (api. / www.api.).
+const ALLOWED_HOST_SUFFIXES = ["tdl-formation.fr"];
+let ownHost = "";
+
 async function renderHtml(target, state) {
+  ownHost = new URL(target).hostname;
   // state.stage : dernière étape atteinte, pour savoir où Chromium se fige
   // quand le budget de temps est dépassé (visible dans les logs Vercel).
   state.stage = "launch";
@@ -102,20 +110,42 @@ async function renderHtml(target, state) {
   state.stage = "goto";
   // Empêche middleware.js de re-router cette requête interne vers /api/render.
   await state.page.setExtraHTTPHeaders({ "x-prerender-bypass": "1" });
-  // "networkidle2" (≤2 connexions actives, pas 0) plutôt que networkidle0 —
-  // plus tolérant à une éventuelle requête d'analytics/tracking qui traîne
-  // en arrière-plan sans jamais se couper, ce qui ferait sinon attendre le
-  // timeout complet à chaque rendu pour rien.
-  await state.page.goto(target, { waitUntil: "networkidle2", timeout: 12000 });
+  // Seul le HTML compte : on ne charge que le site et son API (2026-12-02).
+  // Images, polices, médias, analytics (GA, Meta), bulle Limova (toute une
+  // appli dans une iframe)… ne servent à rien ici et, quand un crawler
+  // (Ahrefs : 133 pages d'un coup) fait tourner beaucoup de Chromium en
+  // parallèle, faisaient dépasser le délai : 8 pages sur 10 repartaient en
+  // coquille vide (ni H1, ni liens, ni canonique) lors d'un test.
+  await state.page.setRequestInterception(true);
+  state.page.on("request", (r) => {
+    if (r.isInterceptResolutionHandled()) return;
+    let host = "";
+    try { host = new URL(r.url()).hostname; } catch { /* data:, blob: */ }
+    const utile = !BLOCKED_TYPES.has(r.resourceType())
+      && (host === "" || host === ownHost || ALLOWED_HOST_SUFFIXES.some((s) => host === s || host.endsWith(`.${s}`)));
+    if (utile) r.continue().catch(() => {});
+    else r.abort().catch(() => {});
+  });
+  // "domcontentloaded" puis attente du contenu (ci-dessous) plutôt que
+  // "networkidle2" seul : un appel réseau qui traîne ne fait plus échouer
+  // tout le rendu.
+  await state.page.goto(target, { waitUntil: "domcontentloaded", timeout: 12000 });
   // "networkidle2" ne garantit pas que React a fini d'afficher la page : on
   // pouvait capturer la coquille encore vide (titre générique, ni <h1> ni
   // lien) et la servir 24h depuis le CDN comme un rendu réussi. On attend un
   // vrai contenu ; sinon on lève une erreur → repli non mis en cache, le
   // passage suivant retente.
   state.stage = "hydratation";
-  await state.page.waitForSelector("#root h1, #root a", { timeout: 6000 });
+  await state.page.waitForSelector("#root h1, #root a", { timeout: 8000 });
   state.stage = "content";
-  await new Promise((r) => setTimeout(r, 300));
+  // Laisse arriver les données de l'API (listes d'articles, sessions…),
+  // sans bloquer au-delà de 5 s.
+  await state.page.waitForNetworkIdle({ idleTime: 400, timeout: 5000 }).catch(() => {});
+  // Widgets tiers éventuellement injectés (bloqués, donc vides) : retirés du
+  // HTML servi.
+  await state.page.evaluate(() => {
+    document.querySelectorAll('iframe[src*="embededChatbot"], #limova-chatbot-loader').forEach((el) => el.remove());
+  }).catch(() => {});
   const html = await state.page.content();
   // Plantage React pendant le rendu (ErrorBoundary : statut « Erreur », pas
   // un code HTTP) : souvent passager (chunk JS non chargé à froid). Servi en
