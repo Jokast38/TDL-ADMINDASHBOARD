@@ -14,25 +14,25 @@ from core.stage_hours import default_hours, is_recup, stage_hours  # noqa: E402
 from services.candidate_automation import convocation_message, convocation_sms  # noqa: E402
 
 RECUP = {"formation_titre": "Récupération points de permis", "date_debut": "2026-11-16", "date_fin": "2026-11-17",
-         "lieu_adresse": "59 avenue Joffre", "lieu_ville": "Épinay-sur-Seine", "heure_debut": "08:00", "heure_fin": "16:00"}
+         "lieu_adresse": "59 avenue Joffre", "lieu_ville": "Épinay-sur-Seine", "heure_debut": "08:30", "heure_fin": "16:30"}
 INSC = {"student_name": "Karim"}
 
 
 def test_horaires_par_defaut():
-    assert default_hours("PERMIS") == ("08:00", "16:00")
+    assert default_hours("PERMIS") == ("08:30", "16:30")
     assert default_hours("VTC_TAXI") == ("09:00", "17:00")
     assert is_recup({"formation_titre": "Récupération points de permis"})
     assert not is_recup({"formation_titre": "Formation VTC"})
     sans_heures = {k: v for k, v in RECUP.items() if not k.startswith("heure")}
-    assert stage_hours(sans_heures) == ("08:00", "16:00")
+    assert stage_hours(sans_heures) == ("08:30", "16:30")
 
 
 def test_convocation_recup_annonce_8h_et_l_arrivee():
     msg = convocation_message({**RECUP, "formation_category": "PERMIS"}, INSC)
-    assert "Horaires : de 8h à 16h" in msg
-    assert "commence à 8h précises" in msg and "dès 7h45" in msg
+    assert "Horaires : de 8h30 à 16h30" in msg
+    assert "commence à 8h30 précises" in msg and "dès 8h15" in msg
     sms = convocation_sms(RECUP, INSC)
-    assert "à 8h PRÉCISES" in sms and "dès 7h45" in sms and "Retards non tolérés" in sms
+    assert "à 8h30 PRÉCISES" in sms and "dès 8h15" in sms and "Retards non tolérés" in sms
     assert "LES RETARDS NE SONT PAS TOLÉRÉS" in msg
 
 

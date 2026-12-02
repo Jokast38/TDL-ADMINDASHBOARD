@@ -496,6 +496,10 @@ async def _session_reminders_loop():
             notified = await send_session_reminders()
             if notified:
                 log.info(f"Rappels de session : {notified} notification(s) envoyée(s)")
+            from services.staff_notify import send_formateur_session_confirmations
+            confirmes = await send_formateur_session_confirmations()
+            if confirmes:
+                log.info(f"Confirmations de session (formateurs, J-8) : {confirmes} envoyée(s)")
         except Exception as e:
             log.warning(f"Rappels de session : erreur — {e}")
         await asyncio.sleep(24 * 3600)

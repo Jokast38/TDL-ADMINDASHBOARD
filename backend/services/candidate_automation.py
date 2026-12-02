@@ -100,9 +100,9 @@ def convocation_message(stage: dict, insc: dict) -> str:
 
 
 def _recup_accueil(heure_debut: str) -> str:
-    """Heure d'accueil d'un stage de récupération de points : 7h45 pour un
-    début à 8h, sinon 15 minutes avant le début."""
-    if heure_debut == "08:00":
+    """Heure d'accueil d'un stage de récupération de points, le premier
+    jour : 15 minutes avant le début (8h15 pour 8h30, 2026-12-02)."""
+    if heure_debut == "08:30":
         return _hhmm_to_h(RECUP_ACCUEIL)
     try:
         h, m = (int(x) for x in heure_debut.split(":"))
@@ -114,8 +114,8 @@ def _recup_accueil(heure_debut: str) -> str:
 
 def _recup_ponctualite(heure_debut: str) -> str:
     return (
-        f"IMPORTANT : le stage commence à {_hhmm_to_h(heure_debut)} précises. Merci d'arriver dès "
-        f"{_recup_accueil(heure_debut)} pour l'accueil et l'émargement.\n"
+        f"IMPORTANT : le stage commence à {_hhmm_to_h(heure_debut)} précises. Le premier jour, merci d'arriver dès "
+        f"{_recup_accueil(heure_debut)} pour la partie administrative et l'émargement.\n"
         "LES RETARDS NE SONT PAS TOLÉRÉS : la présence est obligatoire pendant toute la durée du stage, "
         "un stagiaire en retard se verra refuser l'accès et ne pourra pas obtenir son attestation de stage.\n\n"
     )

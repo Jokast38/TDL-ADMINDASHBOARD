@@ -74,9 +74,10 @@ async def run_understaffed_session_alerts(user: dict = Depends(require_role("adm
 async def run_session_reminders(user: dict = Depends(require_role("admin"))):
     """Déclenchement manuel des rappels de session (test, ou cron externe) —
     la boucle de fond (voir server.py) les envoie automatiquement chaque
-    jour, pour les sessions démarrant dans 3 jours."""
+    jour : apprenants à J-3, formateurs à J-8 (confirmation, 2026-12-02)."""
+    from services.staff_notify import send_formateur_session_confirmations
     notified = await send_session_reminders()
-    return {"notified": notified}
+    return {"notified": notified, "formateurs_confirmes": await send_formateur_session_confirmations()}
 
 
 @router.post("/appointments/run")

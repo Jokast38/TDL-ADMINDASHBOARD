@@ -17,6 +17,7 @@ import CacesExamPanel, { DocumentsList } from "@/components/caces/CacesExamPanel
 import TesteurCartes from "@/components/caces/TesteurCartes";
 import { Archive, ListChecks, Compass, IdentificationCard } from "@phosphor-icons/react";
 import QuestionsRevueTab from "@/components/caces/QuestionsRevueTab";
+import { MesConventions } from "@/components/ConventionsFormateur";
 
 // Pièces justifiant le droit d'exercer — doit rester synchronisé avec
 // FORMATEUR_DOC_TYPES côté backend (routers/employees.py). Dossier à
@@ -181,9 +182,6 @@ function MesInfosCard() {
 
 function DossierTab() {
   const [dossier, setDossier] = useState(null);
-  const [signing, setSigning] = useState(false);
-  const convPadRef = useRef(null);
-
   const load = () => api.get("/me/formateur-dossier").then((r) => setDossier(r.data));
   useEffect(() => { load(); }, []);
 
@@ -198,38 +196,6 @@ function DossierTab() {
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
     }
-  };
-
-  const signConvention = async () => {
-    if (convPadRef.current?.isEmpty()) return toast.error("Signez d'abord dans la zone");
-    setSigning(true);
-    try {
-      const dataUrl = convPadRef.current.getCanvas().toDataURL("image/png");
-      await api.post("/me/convention/sign", { signature_data_url: dataUrl });
-      toast.success("Convention signée");
-      load();
-    } catch (e) {
-      toast.error(e.response?.data?.detail || "Erreur lors de la signature");
-    } finally {
-      setSigning(false);
-    }
-  };
-
-  const downloadConvention = async () => {
-    const token = localStorage.getItem("tdl_token");
-    const res = await fetch(`${API}/me/convention/download`, { headers: { Authorization: `Bearer ${token}` } });
-    const blob = await res.blob();
-    window.open(URL.createObjectURL(blob), "_blank");
-  };
-
-  // Lecture du document complet (texte d'engagement + annexe des sessions)
-  // avant signature — sans ça, le formateur ne voyait qu'un résumé d'une
-  // phrase au-dessus de la zone de signature.
-  const previewConvention = async () => {
-    const token = localStorage.getItem("tdl_token");
-    const res = await fetch(`${API}/me/convention/preview`, { headers: { Authorization: `Bearer ${token}` } });
-    const blob = await res.blob();
-    window.open(URL.createObjectURL(blob), "_blank");
   };
 
   if (!dossier) return null;
@@ -290,35 +256,8 @@ function DossierTab() {
         </div>
       </Card>
 
-      {dossier.convention_required && <Card className="p-6 border border-gray-200 rounded-md shadow-none">
-        <p className="overline mb-1">Engagement</p>
-        <h2 className="font-display text-xl font-bold mb-4">Convention de collaboration</h2>
-        {dossier.convention_signed ? (
-          <div className="flex items-center justify-between">
-            <p className="text-sm flex items-center gap-2 text-[#0B7238]"><CheckCircle size={16} weight="fill" /> Convention signée</p>
-            <Button variant="outline" size="sm" onClick={downloadConvention}><FilePdf size={14} className="mr-1" /> Télécharger</Button>
-          </div>
-        ) : (
-          <>
-            <p className="text-sm text-gray-500 mb-3">
-              En signant, vous vous engagez à assurer les sessions qui vous seront assignées via le dashboard.
-              Merci de lire le document complet avant de signer.
-            </p>
-            <Button variant="outline" size="sm" onClick={previewConvention} className="mb-4" data-testid="preview-convention-btn">
-              <FilePdf size={14} className="mr-1" /> Lire la convention avant de signer
-            </Button>
-            <div className="border-2 border-dashed border-gray-300 rounded-md bg-white mb-2">
-              <SignatureCanvas ref={convPadRef} canvasProps={{ width: 460, height: 160, className: "w-full rounded-md" }} penColor="#0a0a0a" />
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => convPadRef.current?.clear()}><Eraser size={12} className="mr-1" /> Effacer</Button>
-              <Button onClick={signConvention} disabled={signing} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white ml-auto">
-                {signing ? "Signature..." : "Signer la convention"}
-              </Button>
-            </div>
-          </>
-        )}
-      </Card>}
+      {/* Conventions annuelles (2026-12-02) : components/ConventionsFormateur.jsx */}
+      {dossier.convention_required && <MesConventions />}
     </div>
   );
 }

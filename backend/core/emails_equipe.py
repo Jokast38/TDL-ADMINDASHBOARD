@@ -43,7 +43,7 @@ EMAILS_EQUIPE = [
     ("Emails aux formateurs", [
         ("emargement_attente", "Émargements en attente", "Le lendemain d'un jour de session sans signature. Coupe aussi la notification du formateur."),
         ("emargement_complet", "Émargements complets", "Quand tous les apprenants ont signé. Coupe aussi la notification du formateur."),
-        ("rappel_session_formateur", "Rappel de session à animer", "3 jours avant le début de la session."),
+        ("rappel_session_formateur", "Confirmation de session à animer", "8 jours avant le début de la session (délai légal), ou dès l'assignation si elle est plus tardive."),
         ("session_assignee_formateur", "Nouvelle session assignée", "À la création d'une session avec ce formateur."),
         ("session_annulee_formateur", "Session annulée", ""),
         ("planning_formateur", "« Choisissez vos dates »", "Relance hebdomadaire du 1er août au 30 novembre aux formateurs sans date."),

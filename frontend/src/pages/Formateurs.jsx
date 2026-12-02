@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import FormateurTitrePicker from "@/components/FormateurTitrePicker";
 import FormateursAgenda from "@/components/FormateursAgenda";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ConventionsDuFormateur } from "@/components/ConventionsFormateur";
 
 const emptyForm = { nom: "", prenom: "", email: "", phone: "", titre: "", matricule: "", assigned_categories: [] };
 
@@ -485,13 +486,11 @@ export default function Formateurs() {
                       );
                     })}
                   </div>
-                  <p className="text-xs text-gray-400 mt-2">
-                    {detail.convention_required === false
-                      ? "Pas de convention : elle ne concerne que les stages de récupération de points."
-                      : detail.convention_signed
-                      ? "Convention de collaboration signée par le formateur."
-                      : "Convention pas encore signée — le formateur la signe depuis son espace (\"Mon dossier\")."}
-                  </p>
+                  {detail.convention_required === false ? (
+                    <p className="text-xs text-gray-400 mt-2">Pas de convention : elle ne concerne que les stages de récupération de points.</p>
+                  ) : (
+                    <ConventionsDuFormateur uid={detail.id} />
+                  )}
                 </div>
 
                 <div>

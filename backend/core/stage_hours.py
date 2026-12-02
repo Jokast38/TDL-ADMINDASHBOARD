@@ -5,9 +5,10 @@ ils étaient créés au défaut générique 9h-17h, la convocation et le rappel
 annonçaient donc 9h et des élèves arrivaient en retard."""
 
 DEFAULT_HOURS = ("09:00", "17:00")
-RECUP_HOURS = ("08:00", "16:00")
-# Accueil des stagiaires avant le début du stage.
-RECUP_ACCUEIL = "07:45"
+# 2026-12-02 : 8h30-16h30 à Creil comme à Épinay ; les stagiaires sont
+# convoqués à 8h15 le premier jour (partie administrative et émargement).
+RECUP_HOURS = ("08:30", "16:30")
+RECUP_ACCUEIL = "08:15"
 
 
 def is_recup(stage_or_category) -> bool:

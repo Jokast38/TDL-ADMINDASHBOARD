@@ -42,7 +42,7 @@ async def upcoming_permis_sessions_for(uid: str) -> list:
             "$or": [{"animateur_ids": uid}, {"animateur_id": uid}],
         },
         {"_id": 0},
-    ).sort("date_debut", 1).to_list(50)
+    ).sort("date_debut", 1).to_list(500)  # 50 avant le 2026-12-02 : Nassera en a 56, les dernières manquaient
     if not stages:
         return []
     other_ids = set()
@@ -94,24 +94,9 @@ async def generate_preview_pdf(u: dict) -> bytes:
 
 
 async def regenerate_convention_pdf(uid: str) -> bool:
-    """Régénère le PDF de convention déjà signée avec l'annexe de sessions à
-    jour, en réutilisant la signature manuscrite déjà enregistrée
-    (`signature_path`). Ne fait rien si la convention n'a jamais été signée
-    ou si aucune signature n'est en stock (cas impossible en pratique,
-    signature_path étant renseigné au moment même de la première signature)."""
-    u = await db.users.find_one({"id": uid}, {"_id": 0})
-    if not u or not u.get("convention_signed_at") or not u.get("signature_path"):
-        return False
-
-    sig_data, sig_ct = await get_object(u["signature_path"])
-    signature_data_url = f"data:{sig_ct or 'image/png'};base64,{_b64.b64encode(sig_data).decode('ascii')}"
-
-    centre, cachet_data_url = await _centre_and_cachet()
-    sessions = await upcoming_permis_sessions_for(uid)
-    pdf_bytes = generate_formateur_convention_pdf(u, signature_data_url, centre, cachet_data_url, sessions)
-    path = f"{APP_NAME}/conventions/{uid}.pdf"
-    result = await put_object(path, pdf_bytes, "application/pdf")
-    await db.users.update_one(
-        {"id": uid}, {"$set": {"convention_pdf_path": result["path"], "convention_last_regenerated_at": now_iso(), "updated_at": now_iso()}}
-    )
-    return True
+    """Depuis le 2026-12-02 : une convention par année (services/
+    convention_annuelle.py). Chaque date ajoutée ou retirée remet à jour
+    l'annexe des conventions déjà validées. L'ancienne convention unique
+    (convention_pdf_path) n'est plus régénérée : ancien modèle."""
+    from services.convention_annuelle import regenerer
+    return bool(await regenerer(uid))

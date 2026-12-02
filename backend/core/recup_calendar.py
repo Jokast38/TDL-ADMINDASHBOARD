@@ -15,7 +15,7 @@ CENTRES_RECUP = {
     "creil": {"label": "Creil", "lieu_ville": "Creil", "lieu_adresse": "27 Pl. Saint-Médard, 60100 Creil, France",
               "heure_debut": "08:30", "heure_fin": "16:30"},
     "epinay": {"label": "Épinay-sur-Seine", "lieu_ville": "Épinay-sur-Seine (93)", "lieu_adresse": "59 avenue Joffre",
-               "heure_debut": "08:00", "heure_fin": "16:00"},
+               "heure_debut": "08:30", "heure_fin": "16:30"},  # 8h-16h avant le 2026-12-02
 }
 
 

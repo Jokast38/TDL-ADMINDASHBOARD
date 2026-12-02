@@ -918,26 +918,69 @@ async def send_session_reminders() -> int:
                     f"{stage.get('formation_titre', '')} débute le {stage['date_debut']}", "/espace-etudiant",
                 )
             notified += 1
+        # Formateurs : plus ici depuis le 2026-12-02 — confirmation à J-8,
+        # voir send_formateur_session_confirmations.
+        await db.stages.update_one({"id": stage["id"]}, {"$set": {"reminder_sent_at": now_iso()}})
+    return notified
+
+
+FORMATEUR_CONFIRMATION_DAYS_BEFORE = 8
+
+
+async def send_formateur_session_confirmations() -> int:
+    """Confirmation de session aux formateurs (2026-12-02) : légalement, ils
+    doivent être prévenus au plus tard 8 jours avant (ils recevaient le
+    rappel à J-3 et nous l'ont remonté). Part pour toute session non annulée
+    qui commence dans les 8 jours, à chaque formateur pas encore confirmé
+    sur cette session (`formateurs_confirmes`) : à J-8 en temps normal, et
+    dès le passage suivant pour un formateur assigné plus tard (remplacement).
+    Une session déjà rappelée à J-3 avec l'ancien système n'est pas renvoyée."""
+    today = datetime.now(timezone.utc).date()
+    fin = (today + timedelta(days=FORMATEUR_CONFIRMATION_DAYS_BEFORE)).isoformat()
+    stages = await db.stages.find(
+        {"date_debut": {"$gt": today.isoformat(), "$lte": fin}, "statut": {"$ne": "annule"}}, {"_id": 0},
+    ).to_list(500)
+    notified = 0
+    for stage in stages:
+        ids = list(stage.get("animateur_ids") or [])
+        if stage.get("animateur_id") and stage["animateur_id"] not in ids:
+            ids.append(stage["animateur_id"])
+        deja = set(stage.get("formateurs_confirmes") or [])
+        if stage.get("reminder_sent_at") and "formateurs_confirmes" not in stage:
+            continue  # rappel J-3 de l'ancien système déjà parti
+        a_prevenir = [i for i in ids if i not in deja]
+        if not a_prevenir:
+            continue
+        animateurs = await db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "email": 1, "name": 1}).to_list(20)
+        noms = {a["id"]: a.get("name", "") for a in animateurs}
+        lieu = ", ".join(p for p in (stage.get("lieu_adresse"), stage.get("lieu_ville")) if p)
+        date_debut_fr = format_date_long_fr(stage["date_debut"])
+        date_fin_fr = format_date_long_fr(stage.get("date_fin") or stage["date_debut"])
+        h_debut, h_fin = stage_hours(stage)
         for a in animateurs:
-            if not a.get("email"):
+            if a["id"] not in a_prevenir:
                 continue
-            await mail_equipe(
-                "rappel_session_formateur", a["email"],
-                f"📅 Rappel — session à animer le {date_debut_fr}",
-                (
-                    f"<p>Bonjour {a.get('name', '')},</p>"
-                    f"<p>Rappel : la session <b>{stage.get('formation_titre', '')}</b> que vous animez débute le "
-                    f"<b>{date_debut_fr}</b> (fin le {date_fin_fr}), à <b>{lieu}</b>, "
-                    f"{h_debut.replace(':', 'h')}-{h_fin.replace(':', 'h')}, "
-                    f"avec {len(inscriptions)} inscrit(s).</p><p>TDL Formation</p>"
-                ),
-            )
+            binome = ", ".join(n for i, n in noms.items() if i != a["id"] and n)
+            if a.get("email"):
+                await mail_equipe(
+                    "rappel_session_formateur", a["email"],
+                    f"📅 Confirmation — session à animer le {date_debut_fr}",
+                    (
+                        f"<p>Bonjour {a.get('name', '')},</p>"
+                        f"<p>Nous vous confirmons la session <b>{stage.get('formation_titre', '')}</b> que vous animez "
+                        f"du <b>{date_debut_fr}</b> au <b>{date_fin_fr}</b>, à <b>{lieu}</b>, "
+                        f"{h_debut.replace(':', 'h')}-{h_fin.replace(':', 'h')}"
+                        + (f", avec {binome}" if binome else "") + ".</p>"
+                        "<p>Merci de nous prévenir au plus vite en cas d'empêchement.</p><p>TDL Formation</p>"
+                    ),
+                )
             await send_push_to_users(
-                [a["id"]], "Rappel de session",
-                f"{stage.get('formation_titre', '')} débute le {stage['date_debut']}", "/espace-animateur",
+                [a["id"]], "Confirmation de session",
+                f"{stage.get('formation_titre', '')} du {stage['date_debut']}", "/espace-animateur",
             )
             notified += 1
-        await db.stages.update_one({"id": stage["id"]}, {"$set": {"reminder_sent_at": now_iso()}})
+        await db.stages.update_one({"id": stage["id"]}, {"$set": {
+            "formateurs_confirmes": sorted(deja | set(a_prevenir)), "formateurs_confirmes_at": now_iso()}})
     return notified
 
 

@@ -75,7 +75,15 @@ async def _formateur_dossier_status(formateur: dict, convention_signed_at: str =
     ).to_list(200)
     present_types = {d.get("doc_type") for d in docs}
     missing = [k for k in _required_doc_types(formateur) if k not in present_types]
-    convention_ok = bool(convention_signed_at) or not convention_required
+    # Une convention par année avec des dates (2026-12-02) : à jour quand
+    # chaque année où il a des dates est validée.
+    a_valider = []
+    if convention_required:
+        from services.convention_annuelle import sessions_par_annee
+        valides = {c["annee"] for c in await db.formateur_conventions.find(
+            {"user_id": uid, "signed_at": {"$ne": None}}, {"_id": 0, "annee": 1}).to_list(50)}
+        a_valider = [a for a in sorted(await sessions_par_annee(uid)) if a not in valides]
+    convention_ok = not a_valider or not convention_required
     deadline = None
     overdue = False
     try:
@@ -87,7 +95,8 @@ async def _formateur_dossier_status(formateur: dict, convention_signed_at: str =
         "missing_documents": missing,
         "documents_complete": not missing,
         "convention_required": convention_required,
-        "convention_signed": bool(convention_signed_at),
+        "convention_signed": convention_ok,
+        "conventions_a_valider": a_valider,
         "dossier_complete": not missing and convention_ok,
         "dossier_deadline": deadline.isoformat() if deadline else None,
         "dossier_overdue": overdue,
@@ -497,6 +506,155 @@ async def get_my_formateur_dossier(user: dict = Depends(require_role("animateur"
     }
 
 
+# ---- Conventions annuelles (2026-12-02) ----------------------------------
+
+from pydantic import BaseModel as _BM  # noqa: E402
+from typing import Dict as _Dict, Optional as _Opt  # noqa: E402
+
+
+class ConventionInfosIn(_BM):
+    infos: _Dict[str, _Opt[str]] = {}
+    horaires: _Dict[str, _Opt[str]] = {}
+
+
+class ConventionTarifIn(_BM):
+    convention_tarif_ht: _Opt[float] = None
+
+
+def _pdf(data: bytes, nom: str) -> Response:
+    return Response(content=data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{nom}"'})
+
+
+async def _permis_user(uid: str) -> dict:
+    u = await db.users.find_one({"id": uid}, {"_id": 0, "password_hash": 0})
+    if not u:
+        raise HTTPException(status_code=404, detail="Formateur introuvable")
+    if not formateur_is_permis(u):
+        raise HTTPException(status_code=400, detail="La convention ne concerne que les stages de récupération de points")
+    return u
+
+
+@router.get("/me/conventions")
+async def my_conventions(user: dict = Depends(require_role("animateur"))):
+    from services.convention_annuelle import etat
+    return await etat(await _permis_user(user["id"]))
+
+
+@router.put("/me/conventions/infos")
+async def save_my_convention_infos(payload: ConventionInfosIn, user: dict = Depends(require_role("animateur"))):
+    """Partie du formateur (modifiable par lui) + horaires de chaque lieu."""
+    from services.convention_annuelle import INFOS_CHAMPS, etat
+    u = await _permis_user(user["id"])
+    infos = {**(u.get("convention_infos") or {})}
+    for k, v in payload.infos.items():
+        if k in INFOS_CHAMPS:
+            v = (v or "").strip()
+            if k == "civilite" and v not in ("", "M.", "Mme"):
+                raise HTTPException(status_code=400, detail="Civilité : M. ou Mme")
+            if k == "qualite" and v not in ("", "BAFM", "Psychologue"):
+                raise HTTPException(status_code=400, detail="Qualité : BAFM ou Psychologue")
+            infos[k] = v.upper() if k == "nom" else v
+    horaires = {**(u.get("convention_horaires") or {})}
+    for k, v in payload.horaires.items():
+        if (v or "").strip():
+            horaires[k] = v.strip()[:120]
+    await db.users.update_one({"id": u["id"]}, {"$set": {"convention_infos": infos, "convention_horaires": horaires,
+                                                          "updated_at": now_iso()}})
+    return await etat({**u, "convention_infos": infos, "convention_horaires": horaires})
+
+
+@router.get("/me/conventions/{annee}/apercu")
+async def preview_my_annual_convention(annee: int, user: dict = Depends(require_role("animateur"))):
+    from datetime import date as _date
+    from services.convention_annuelle import build_pdf, horaires_formateur, infos_formateur, lieu_key, sessions_par_annee
+    u = await _permis_user(user["id"])
+    sessions = (await sessions_par_annee(u["id"], annee)).get(annee, [])
+    keys = list(dict.fromkeys(lieu_key(s) for s in sessions))
+    pdf = await build_pdf(u, annee, infos_formateur(u), horaires_formateur(u, keys), _date.today().isoformat(), None)
+    return _pdf(pdf, f"convention_{annee}_apercu.pdf")
+
+
+@router.post("/me/conventions/{annee}/valider")
+async def validate_my_annual_convention(annee: int, payload: ConventionSignIn, user: dict = Depends(require_role("animateur"))):
+    """Bouton « Valider et recevoir ma convention » : génère, archive et
+    envoie le PDF signé au formateur ; visible ensuite dans son dossier."""
+    import base64 as _b64
+    from services.convention_annuelle import data_url_bytes, etat, valider
+    from services.email_template import render_branded_email
+    u = await _permis_user(user["id"])
+    try:
+        doc = await valider(u, annee, data_url_bytes(payload.signature_data_url))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    envoye = False
+    if u.get("email"):
+        log = await send_email(
+            u["email"], f"Votre convention de prestation de services {annee} — TDL Formation",
+            render_branded_email(
+                f"Bonjour {u.get('prenom') or u.get('name') or ''},\n\n"
+                f"Merci d'avoir validé votre convention de prestation de services {annee}. Vous la trouverez en pièce "
+                "jointe, avec l'annexe de vos dates et lieux de stages et l'annexe tarification.\n\n"
+                "Elle est aussi disponible à tout moment dans votre espace formateur (« Mon dossier »). Si une date "
+                "est ajoutée ou retirée, l'annexe y est mise à jour automatiquement.\n\nL'équipe TDL Formation"),
+            attachment={"filename": f"convention_tdl_{annee}.pdf", "content_b64": _b64.b64encode(doc["pdf_bytes"]).decode()},
+            extra={"formateur_convention_annee": annee, "formateur_id": u["id"]},
+        )
+        envoye = log.get("status") in ("sent", "mocked")
+    await queue_recap_event(None, f"✅ Convention {annee} validée — {u.get('name', '')}", "/admin/formateurs", FORMATEUR_NOTIFY_ROLES)
+    agents = await db.users.find({"active": True, "role": {"$in": FORMATEUR_NOTIFY_ROLES}}, {"_id": 0, "id": 1}).to_list(100)
+    if agents:
+        await send_push_to_users([a["id"] for a in agents], f"Convention {annee} validée", u.get("name", ""), "/admin/formateurs")
+    return {**await etat(u), "email_envoye": envoye}
+
+
+@router.get("/me/conventions/{annee}/pdf")
+async def download_my_annual_convention(annee: int, user: dict = Depends(require_role("animateur"))):
+    return await _convention_pdf(user["id"], annee)
+
+
+async def _convention_pdf(uid: str, annee: int) -> Response:
+    c = await db.formateur_conventions.find_one({"user_id": uid, "annee": annee}, {"_id": 0})
+    if not c or not c.get("pdf_path"):
+        raise HTTPException(status_code=404, detail=f"Convention {annee} pas encore validée")
+    data, _ = await get_object(c["pdf_path"])
+    return _pdf(data, f"convention_{annee}_{(c.get('user_name') or 'formateur').replace(' ', '_')}.pdf")
+
+
+@router.get("/employees/{uid}/conventions")
+async def formateur_conventions(uid: str, user: dict = Depends(require_role("admin", "agent_admin", "responsable_admission"))):
+    from services.convention_annuelle import etat, TARIF_DEFAUT_HT
+    u = await _permis_user(uid)
+    s = await db.settings.find_one({"id": "global"}, {"_id": 0, "convention_tarif_stage_ht": 1}) or {}
+    return {**await etat(u), "tarif_ht": u.get("convention_tarif_ht"),
+            "tarif_defaut_ht": s.get("convention_tarif_stage_ht") or TARIF_DEFAUT_HT,
+            "ancienne_convention": bool(u.get("convention_pdf_path"))}
+
+
+@router.get("/employees/{uid}/conventions/{annee}/pdf")
+async def formateur_convention_pdf(uid: str, annee: int, user: dict = Depends(require_role("admin", "agent_admin", "responsable_admission"))):
+    return await _convention_pdf(uid, annee)
+
+
+@router.get("/employees/{uid}/convention-ancienne/pdf")
+async def formateur_old_convention_pdf(uid: str, user: dict = Depends(require_role("admin", "agent_admin", "responsable_admission"))):
+    u = await db.users.find_one({"id": uid}, {"_id": 0, "convention_pdf_path": 1})
+    if not u or not u.get("convention_pdf_path"):
+        raise HTTPException(status_code=404, detail="Pas d'ancienne convention")
+    data, _ = await get_object(u["convention_pdf_path"])
+    return _pdf(data, "convention_ancien_modele.pdf")
+
+
+@router.put("/employees/{uid}/convention-tarif")
+async def set_convention_tarif(uid: str, payload: ConventionTarifIn, user: dict = Depends(require_role("admin"))):
+    """Tarif HT du stage de 2 jours propre à ce formateur (vide = celui des
+    Paramètres, 850 € par défaut). S'applique aux conventions validées ensuite
+    et aux mises à jour d'annexe."""
+    await _permis_user(uid)
+    await db.users.update_one({"id": uid}, {"$set": {"convention_tarif_ht": payload.convention_tarif_ht or None}})
+    return {"ok": True}
+
+
 @router.get("/me/convention/preview")
 async def preview_my_convention(user: dict = Depends(require_role("animateur"))):
     """Convention non signée, en lecture seule — permet au formateur de lire
@@ -531,6 +689,10 @@ async def sign_my_convention(payload: ConventionSignIn, user: dict = Depends(req
         sig_path = f"{APP_NAME}/signatures/{user['id']}.png"
         result = await put_object(sig_path, img_bytes, "image/png")
         await db.users.update_one({"id": user["id"]}, {"$set": {"signature_path": result["path"], "signature_updated_at": now_iso()}})
+    # Copie propre à la convention, pour la remettre à jour à chaque nouvelle
+    # date même si le formateur change ou supprime sa signature (2026-12-02).
+    conv_sig = await put_object(f"{APP_NAME}/conventions/{user['id']}_signature.png", img_bytes, "image/png")
+    await db.users.update_one({"id": user["id"]}, {"$set": {"convention_signature_path": conv_sig["path"]}})
 
     settings_doc = await db.settings.find_one({"id": "global"}, {"_id": 0}) or {}
     centre = {
