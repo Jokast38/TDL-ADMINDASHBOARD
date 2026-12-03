@@ -136,3 +136,53 @@ async def update_apprenant_cma_dossier(apprenant_id: str, payload: CmaDossierUpd
         raise HTTPException(status_code=400, detail=str(e))
     except tdl_brain.TdlBrainError as e:
         raise HTTPException(status_code=502, detail=str(e))
+
+
+# Déblocage manuel examen blanc (03/12/2026) : évaluer un candidat en difficulté sans
+# attendre qu'il atteigne le seuil Ready Examen normal (80%) - usage unique, consommé
+# automatiquement à sa prochaine soumission d'examen blanc côté TDL Brain.
+@router.post("/apprenants/{apprenant_id}/exam-blanc-unlock")
+async def unlock_apprenant_exam_blanc(apprenant_id: str, user: dict = Depends(require_role(*_ROLES))):
+    try:
+        await tdl_brain.unlock_apprenant_exam_blanc(apprenant_id)
+        return {"ok": True}
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+# ── Suivi humain : placer un candidat en difficulté sur une visio (03/12/2026) ───────────
+class BookFollowupIn(BaseModel):
+    live_session_id: str
+
+
+@router.get("/followups")
+async def list_followups(status: str = "a_planifier", user: dict = Depends(require_role(*_ROLES))):
+    try:
+        return {"followups": await tdl_brain.list_followups(status)}
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.get("/live-sessions")
+async def list_live_sessions(module_id: str | None = None, user: dict = Depends(require_role(*_ROLES))):
+    try:
+        return {"liveSessions": await tdl_brain.list_live_sessions(module_id)}
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.post("/followups/{followup_id}/book")
+async def book_followup(followup_id: str, payload: BookFollowupIn, user: dict = Depends(require_role(*_ROLES))):
+    try:
+        await tdl_brain.book_followup(followup_id, payload.live_session_id)
+        return {"ok": True}
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))

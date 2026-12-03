@@ -51,6 +51,128 @@ const CMA_STATUS_BADGE = {
   complet: "bg-green-100 text-green-700 hover:bg-green-100",
 };
 
+// Candidats en difficulté : placer directement un candidat sur un créneau de visio depuis
+// le CRM (demandé le 03/12/2026), sans attendre qu'il réserve lui-même depuis son espace -
+// voir backend/routers/elearning.py (/followups, /live-sessions, /followups/{id}/book) et
+// app/api/v1/followups côté TDL Brain.
+function FollowupsPanel() {
+  const [followups, setFollowups] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [bookingFor, setBookingFor] = useState(null); // followup en cours de planification
+  const [sessions, setSessions] = useState([]);
+  const [selectedSessionId, setSelectedSessionId] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get("/elearning/followups", { params: { status: "a_planifier" } });
+      setFollowups(data.followups || []);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors du chargement");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const openBooking = async (followup) => {
+    setBookingFor(followup);
+    setSelectedSessionId("");
+    setSessions([]);
+    try {
+      const { data } = await api.get("/elearning/live-sessions", { params: { module_id: followup.moduleId } });
+      setSessions(data.liveSessions || []);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors du chargement des créneaux");
+    }
+  };
+
+  const confirmBooking = async () => {
+    if (!bookingFor || !selectedSessionId) return;
+    setSubmitting(true);
+    try {
+      await api.post(`/elearning/followups/${bookingFor.id}/book`, { live_session_id: selectedSessionId });
+      toast.success(`${bookingFor.candidateName || bookingFor.candidateEmail} placé(e) sur le créneau`);
+      setBookingFor(null);
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors de la réservation");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <Card className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-zinc-50 text-zinc-500 text-xs uppercase">
+            <tr>
+              <th className="text-left p-3">Candidat</th>
+              <th className="text-left p-3">Module</th>
+              <th className="text-left p-3">Motif</th>
+              <th className="text-left p-3">Demande du</th>
+              <th className="text-left p-3">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && <tr><td colSpan={5} className="p-6 text-center text-zinc-400">Chargement...</td></tr>}
+            {!loading && followups.length === 0 && (
+              <tr><td colSpan={5} className="p-6 text-center text-zinc-400">Aucune demande de suivi à planifier</td></tr>
+            )}
+            {followups.map((f) => (
+              <tr key={f.id} className="border-t">
+                <td className="p-3">
+                  <div className="font-medium">{f.candidateName || "—"}</div>
+                  <div className="text-xs text-zinc-400">{f.candidateEmail}</div>
+                </td>
+                <td className="p-3">{f.moduleTitle || "—"}</td>
+                <td className="p-3 text-zinc-500">{f.reason}</td>
+                <td className="p-3 text-zinc-500">{formatDateTimeFR(f.createdAt)}</td>
+                <td className="p-3">
+                  <Button size="sm" onClick={() => openBooking(f)}>Planifier une visio</Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+
+      <Dialog open={!!bookingFor} onOpenChange={(v) => !v && setBookingFor(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Planifier {bookingFor?.candidateName || bookingFor?.candidateEmail} — {bookingFor?.moduleTitle}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {sessions.length === 0 ? (
+              <p className="text-sm text-zinc-400">Aucun créneau à venir pour ce module - créez-en un depuis le Brain.</p>
+            ) : (
+              <Select value={selectedSessionId} onValueChange={setSelectedSessionId}>
+                <SelectTrigger><SelectValue placeholder="Choisir un créneau" /></SelectTrigger>
+                <SelectContent>
+                  {sessions.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {formatDateTimeFR(s.scheduledAt)} — {s.formateurName}
+                      {s.capacity ? ` (${s.bookedCount}/${s.capacity})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <Button className="w-full" disabled={submitting || !selectedSessionId} onClick={confirmBooking}>
+              {submitting ? "Confirmation..." : "Confirmer"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 export default function Elearning() {
   const [tab, setTab] = useState("pending"); // pending | uber | all
   const [items, setItems] = useState([]);
@@ -70,6 +192,7 @@ export default function Elearning() {
   const [dossier, setDossier] = useState(null);
   const [permisInput, setPermisInput] = useState("");
   const [savingPermis, setSavingPermis] = useState(false);
+  const [unlockingExamBlanc, setUnlockingExamBlanc] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -218,6 +341,22 @@ export default function Elearning() {
     }
   };
 
+  // Déblocage manuel examen blanc (03/12/2026) : évaluer un candidat en difficulté à tout
+  // moment, sans attendre qu'il atteigne le seuil Ready Examen (80%) - usage unique, voir
+  // backend/routers/elearning.py.
+  const unlockExamBlanc = async () => {
+    if (!activityFor) return;
+    setUnlockingExamBlanc(true);
+    try {
+      await api.post(`/elearning/apprenants/${activityFor.id}/exam-blanc-unlock`);
+      toast.success("Examen blanc débloqué pour ce candidat (usage unique)");
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors du déblocage");
+    } finally {
+      setUnlockingExamBlanc(false);
+    }
+  };
+
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -259,9 +398,14 @@ export default function Elearning() {
           <TabsTrigger value="uber_ineligible">Non éligibles Uber - à appeler</TabsTrigger>
           <TabsTrigger value="uber">Comptes Uber</TabsTrigger>
           <TabsTrigger value="all">Tous les comptes</TabsTrigger>
+          <TabsTrigger value="difficulte">Candidats en difficulté</TabsTrigger>
         </TabsList>
       </Tabs>
 
+      {tab === "difficulte" && <FollowupsPanel />}
+
+      {tab !== "difficulte" && (
+      <>
       <div className="relative max-w-sm">
         <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
         <Input className="pl-9" placeholder="Rechercher par email..." value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -418,6 +562,8 @@ export default function Elearning() {
           </tbody>
         </table>
       </Card>
+      </>
+      )}
 
       <Dialog open={!!activityFor} onOpenChange={(v) => !v && setActivityFor(null)}>
         <DialogContent className="max-w-lg">
@@ -463,6 +609,17 @@ export default function Elearning() {
                   </div>
                 </div>
               )}
+              <div className="space-y-1 rounded-md border border-zinc-200 p-2">
+                <label className="block text-xs font-medium text-zinc-600">Examen blanc</label>
+                <p className="text-xs text-zinc-400">
+                  Débloque l'examen blanc pour ce candidat même s'il n'a pas encore atteint
+                  le seuil Ready Examen (80%) - pour l'évaluer en difficulté. Usage unique,
+                  consommé à sa prochaine soumission.
+                </p>
+                <Button size="sm" variant="outline" disabled={unlockingExamBlanc} onClick={unlockExamBlanc}>
+                  Débloquer l'examen blanc
+                </Button>
+              </div>
               {activityData.feed.length === 0 ? (
                 <p className="text-zinc-400 italic">
                   Connecté mais aucune interaction enregistrée (ni module commencé, ni réponse à une question) -

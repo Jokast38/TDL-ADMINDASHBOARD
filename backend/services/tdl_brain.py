@@ -136,6 +136,12 @@ async def update_apprenant_cma_dossier(
     return data["dossier"]
 
 
+# Déblocage manuel examen blanc (03/12/2026) - voir
+# app/api/v1/apprenants/[id]/exam-blanc-unlock côté TDL Brain.
+async def unlock_apprenant_exam_blanc(apprenant_id: str) -> None:
+    await _call("POST", f"/api/v1/apprenants/{apprenant_id}/exam-blanc-unlock")
+
+
 # ── Compteur SMTP partagé (26/11/2026) ─────────────────────────────────────────
 # TDL Brain (contact@) et ce dashboard (administration@ / boîte Messagerie) envoient
 # tous les deux sur le même domaine o2switch tdl-formation.fr, plafonné à 30
@@ -155,3 +161,21 @@ async def acquire_smtp_slot() -> bool:
         logger.warning(f"Compteur SMTP partagé avec TDL Brain indisponible ({e}) - on continue sans lui")
         return True
     return bool(data.get("ok", True))
+
+
+# ── Suivi humain : placer un candidat en difficulté sur une visio (03/12/2026) ───────────
+async def list_followups(status: str = "a_planifier") -> list[Dict[str, Any]]:
+    data = await _call("GET", "/api/v1/followups", params={"status": status})
+    return data["followups"]
+
+
+async def list_live_sessions(module_id: Optional[str] = None) -> list[Dict[str, Any]]:
+    params: Dict[str, Any] = {}
+    if module_id:
+        params["moduleId"] = module_id
+    data = await _call("GET", "/api/v1/live-sessions", params=params)
+    return data["liveSessions"]
+
+
+async def book_followup(followup_id: str, live_session_id: str) -> None:
+    await _call("POST", f"/api/v1/followups/{followup_id}/book", json={"live_session_id": live_session_id})
