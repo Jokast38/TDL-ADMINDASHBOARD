@@ -96,31 +96,21 @@ def _parse_time(value: Optional[str]) -> Optional[datetime]:
 
 async def _ingest(form: dict, lead: dict) -> Optional[dict]:
     """Crée le lead s'il est nouveau ; renvoie le lead créé, sinon None."""
-    from routers.leads import _category_for_interest, create_lead_from_contact
+    from routers.leads import _category_for_interest
     from routers.meta_lead_import import _clean_phone
     from routers.meta_leads import _extract_fields
 
+    from services.meta_lead_upsert import enregistrer_lead_meta
+
     meta_id = lead.get("id")
-    # L'export CSV de Meta préfixe l'identifiant (« l:123… »), l'API non.
-    if not meta_id or await db.leads.find_one({"meta_details.meta_lead_id": {"$in": [meta_id, f"l:{meta_id}"]}}, {"_id": 0, "id": 1}):
+    if not meta_id:
         return None
     parsed = _extract_fields(lead.get("field_data", []))
     email = (parsed["email"] or "").strip().lower() or None
     phone = _clean_phone(parsed["phone"]) or None
     if not email and not phone:
         return None
-    # Déjà apprenant (inscription active) : pas un prospect à démarcher.
-    enrolled = {"$or": [*([{"student_email": email}] if email else []), *([{"student_phone": phone}] if phone else [])]}
-    if await db.inscriptions.find_one({**enrolled, "status": "active"}, {"_id": 0, "id": 1}):
-        return None
-
     form_name = form.get("name") or ""
-    created = await create_lead_from_contact(
-        name=parsed["name"], email=email, phone=phone, interest=form_name,
-        notes=parsed["notes"], source="meta", from_meta_ads=True,
-    )
-    if not created:
-        return None
     meta_details = {
         "meta_lead_id": f"l:{meta_id}", "created_time": lead.get("created_time"),  # même forme que l import CSV
         "adset_name": lead.get("adset_name"), "ad_name": lead.get("ad_name"),
@@ -129,26 +119,13 @@ async def _ingest(form: dict, lead: dict) -> Optional[dict]:
     }
     category = _category_for_interest(form_name) or _category_for_interest(lead.get("campaign_name"))
     ville = meta_ville(parsed["answers"], lead.get("ad_name"), lead.get("adset_name"), form_name, lead.get("campaign_name"))
-    if not created.get("is_new"):
-        # Prospect déjà connu (même email/téléphone) : on rattache la fiche à
-        # Meta sans la recréer ni renotifier l'équipe.
-        update = {"updated_at": now_iso(), "sources": list({*(created.get("sources") or []), "meta"})}
-        if not (created.get("meta_details") or {}).get("meta_lead_id"):
-            update.update({"meta_details": meta_details, "campaign_name": lead.get("campaign_name")})
-        if ville and not created.get("ville"):
-            update["ville"] = ville
-        if category and not created.get("category"):
-            update["category"] = category
-        await db.leads.update_one({"id": created["id"]}, {"$set": update})
-        return None
-    extra = {
-        "ville": ville, "campaign_name": lead.get("campaign_name"), "campagne": lead.get("campaign_name"),
-        "sources": ["meta"], "meta_details": meta_details,
-    }
-    if category:
-        extra["category"] = category
-    await db.leads.update_one({"id": created["id"]}, {"$set": extra})
-    created.update(extra)
+    # Nouveau, ou même personne revenue par une autre campagne : lead à
+    # appeler (renvoyé pour la notification). Même campagne : fiche mise à
+    # jour avec les nouvelles réponses (services/meta_lead_upsert.py).
+    _resultat, created = await enregistrer_lead_meta(
+        name=parsed["name"], email=email, phone=phone, meta_details=meta_details,
+        campaign_name=lead.get("campaign_name"), form_name=form_name, ville=ville, category=category,
+    )
     return created
 
 

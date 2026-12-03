@@ -2162,6 +2162,12 @@ function LeadsList() {
                         Pub Meta
                       </Badge>
                     )}
+                    {l.nouvel_interet && (
+                      <Badge variant="outline" className="text-[10px] mt-1 ml-1 bg-amber-50 text-amber-800 border-amber-300"
+                        title={(l.notes || "").split("\n")[0] || "Déjà venu(e) pour une autre campagne"}>
+                        Nouvel intérêt
+                      </Badge>
+                    )}
                   </td>
                   <td className="py-3 px-4 align-top">
                     <MetaFormAnswers lead={l} compact />

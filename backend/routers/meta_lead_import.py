@@ -205,28 +205,14 @@ async def import_meta_leads_csv(
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"CSV illisible : {e}")
 
-    imported, updated, skipped_already_enrolled, skipped_no_contact = 0, 0, 0, 0
+    # Règle commune aux 3 arrivées Meta (services/meta_lead_upsert.py) : une
+    # personne déjà connue qui revient par une autre campagne = nouveau lead.
+    from services.meta_lead_upsert import DEJA_INSCRIT, MIS_A_JOUR, NOUVEL_INTERET, enregistrer_lead_meta
+    imported, updated, skipped_already_enrolled, skipped_no_contact, nouveaux_interets, deja = 0, 0, 0, 0, 0, 0
     for row in rows:
         if not row["email"] and not row["phone"]:
             skipped_no_contact += 1
             continue
-
-        contact_filter = {"$or": [
-            *([{"email": row["email"]}] if row["email"] else []),
-            *([{"phone": row["phone"]}] if row["phone"] else []),
-        ]}
-
-        # Déjà inscrit (inscription active, même email ou téléphone) ? On ne
-        # le réimporte pas comme prospect à recontacter — c'est déjà un
-        # apprenant chez nous, pas quelqu'un à qualifier/démarcher.
-        inscription_filter = {"$or": [
-            *([{"student_email": row["email"]}] if row["email"] else []),
-            *([{"student_phone": row["phone"]}] if row["phone"] else []),
-        ]}
-        if await db.inscriptions.find_one({**inscription_filter, "status": "active"}):
-            skipped_already_enrolled += 1
-            continue
-
         ville = meta_ville(row["answers"], row["ad_name"], row["adset_name"], row["form_name"], row["campaign_name"])
         category = _category_for_interest(row["form_name"]) or _category_for_interest(row["campaign_name"])
         meta_details = {
@@ -234,41 +220,25 @@ async def import_meta_leads_csv(
             "adset_name": row["adset_name"], "ad_name": row["ad_name"],
             "form_name": row["form_name"], "platform": row["platform"], "answers": row["answers"],
         }
-
-        # Déjà un prospect connu (Prospects/db.leads, même email ou
-        # téléphone) ? Un seul endroit où le gérer — on enrichit sa fiche
-        # (compte/campagne Meta, ville/catégorie si absentes) au lieu de le
-        # réimporter à côté.
-        existing = await db.leads.find_one(contact_filter, {"_id": 0})
-        if existing:
-            update_fields = {
-                "meta_account": meta_account.strip(), "campaign_name": row["campaign_name"],
-                "meta_details": meta_details, "updated_at": now_iso(),
-            }
-            if ville and not existing.get("ville"):
-                update_fields["ville"] = ville
-            if category and not existing.get("category"):
-                update_fields["category"] = category
-            if "meta" not in (existing.get("sources") or []):
-                update_fields["sources"] = list({*(existing.get("sources") or []), "meta"})
-            await db.leads.update_one({"id": existing["id"]}, {"$set": update_fields})
+        resultat, _lead = await enregistrer_lead_meta(
+            name=row["name"], email=row["email"] or None, phone=row["phone"] or None, meta_details=meta_details,
+            campaign_name=row["campaign_name"], form_name=row["form_name"], ville=ville, category=category,
+            meta_account=meta_account.strip(),
+        )
+        if resultat == DEJA_INSCRIT:
+            skipped_already_enrolled += 1
+        elif resultat == MIS_A_JOUR:
             updated += 1
-        else:
-            lead = {
-                "id": str(uuid.uuid4()), "name": row["name"] or row["email"] or row["phone"] or "Lead Meta",
-                "email": row["email"] or None, "phone": row["phone"] or None,
-                "interest": row["form_name"], "notes": "", "tags": [], "contacted": False,
-                "source": "meta", "sources": ["meta"], "category": category, "ville": ville,
-                "meta_account": meta_account.strip(), "campagne": row["campaign_name"], "campaign_name": row["campaign_name"],
-                "meta_details": meta_details, "from_meta_ads": True,
-                "statut": "a_contacter", "chaleur": "froid", "motif_cloture": None, "relancer_le": None,
-                "is_test": False, "created_at": now_iso(), "updated_at": now_iso(),
-            }
-            await db.leads.insert_one(lead)
+        elif resultat == NOUVEL_INTERET:
             imported += 1
+            nouveaux_interets += 1
+        elif _lead:
+            imported += 1
+        else:
+            deja += 1
 
     return {
-        "imported": imported, "updated": updated,
+        "imported": imported, "updated": updated, "nouveaux_interets": nouveaux_interets, "deja_importes": deja,
         "skipped_already_enrolled": skipped_already_enrolled,
         "skipped_no_contact": skipped_no_contact,
         "total_rows": len(rows),

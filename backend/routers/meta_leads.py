@@ -146,33 +146,26 @@ async def receive_lead_notification(request: Request):
                 logger.warning(f"Lead Meta {leadgen_id} sans email ni téléphone, ignoré")
                 continue
 
-            interest = detail.get("form_name") or detail.get("campaign_name") or ""
-            lead = await create_lead_from_contact(
-                name=parsed["name"],
-                email=parsed["email"],
-                phone=parsed["phone"],
-                interest=interest,
-                notes=parsed["notes"],
-                source="meta",
-                from_meta_ads=True,
+            # Règle commune (services/meta_lead_upsert.py) : autre campagne
+            # pour une personne déjà connue = nouveau lead à appeler.
+            from routers.leads import _category_for_interest
+            from routers.meta_lead_import import _clean_phone
+            from services.meta_lead_upsert import enregistrer_lead_meta
+            form_name = detail.get("form_name")
+            ville = meta_ville(parsed["answers"], detail.get("ad_name"), detail.get("adset_name"), form_name, detail.get("campaign_name"))
+            _resultat, lead = await enregistrer_lead_meta(
+                name=parsed["name"], email=(parsed["email"] or "").strip().lower() or None,
+                phone=_clean_phone(parsed["phone"]) or None,
+                meta_details={
+                    "meta_lead_id": f"l:{leadgen_id}", "created_time": detail.get("created_time"),
+                    "adset_name": detail.get("adset_name"), "ad_name": detail.get("ad_name"),
+                    "form_name": form_name, "answers": parsed["answers"], "via": "webhook",
+                },
+                campaign_name=detail.get("campaign_name"), form_name=form_name, ville=ville,
+                category=_category_for_interest(form_name) or _category_for_interest(detail.get("campaign_name")),
             )
             if lead:
                 created += 1
-            if lead and lead.get("is_new"):
-                # Même détail que l'import CSV (routers/meta_lead_import.py),
-                # sinon la ville et la campagne restaient vides pour un lead
-                # arrivé en direct.
-                ville = meta_ville(parsed["answers"], detail.get("ad_name"), detail.get("adset_name"), None, detail.get("campaign_name"))
-                extra = {
-                    "ville": ville, "campaign_name": detail.get("campaign_name"),
-                    "meta_details": {
-                        "meta_lead_id": leadgen_id, "created_time": detail.get("created_time"),
-                        "adset_name": detail.get("adset_name"), "ad_name": detail.get("ad_name"),
-                        "form_name": None, "answers": parsed["answers"],
-                    },
-                }
-                await db.leads.update_one({"id": lead["id"]}, {"$set": extra})
-                lead.update(extra)
                 # En tâche de fond : l'envoi est limité à 28 emails/minute et
                 # Meta attend une réponse rapide de ce webhook.
                 asyncio.create_task(notify_new_lead(lead))
