@@ -112,15 +112,26 @@ async def get_apprenant_cma_dossier(apprenant_id: str, user: dict = Depends(requ
 
 
 class CmaDossierUpdateIn(BaseModel):
-    status: str
+    status: str | None = None
+    driving_license_number: str | None = None
 
 
+# driving_license_number ajouté le 03/12/2026 : Uber a signalé 3 candidats avec leur
+# numéro NEPH à la place du numéro définitif du permis (voir lib/drivingLicense.ts côté
+# TDL Brain) - le staff doit pouvoir corriger ce numéro depuis le CRM une fois le bon
+# numéro récupéré auprès du candidat, sans quoi il n'y avait aucun moyen de le faire.
 @router.patch("/apprenants/{apprenant_id}/cma-dossier")
 async def update_apprenant_cma_dossier(apprenant_id: str, payload: CmaDossierUpdateIn, user: dict = Depends(require_role(*_ROLES))):
-    if payload.status not in ("a_completer", "complet"):
+    if payload.status is not None and payload.status not in ("a_completer", "complet"):
         raise HTTPException(status_code=400, detail="status doit être 'a_completer' ou 'complet'")
+    if payload.status is None and payload.driving_license_number is None:
+        raise HTTPException(status_code=400, detail="status ou driving_license_number requis")
     try:
-        return {"dossier": await tdl_brain.update_apprenant_cma_dossier(apprenant_id, payload.status)}
+        return {
+            "dossier": await tdl_brain.update_apprenant_cma_dossier(
+                apprenant_id, payload.status, payload.driving_license_number
+            )
+        }
     except tdl_brain.TdlBrainNotConfigured as e:
         raise HTTPException(status_code=400, detail=str(e))
     except tdl_brain.TdlBrainError as e:

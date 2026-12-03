@@ -124,8 +124,15 @@ async def get_apprenant_cma_dossier(apprenant_id: str) -> Dict[str, Any]:
     return data["dossier"]
 
 
-async def update_apprenant_cma_dossier(apprenant_id: str, status: str) -> Dict[str, Any]:
-    data = await _call("PATCH", f"/api/v1/apprenants/{apprenant_id}/cma-dossier", json={"status": status})
+async def update_apprenant_cma_dossier(
+    apprenant_id: str, status: str | None = None, driving_license_number: str | None = None
+) -> Dict[str, Any]:
+    body: Dict[str, Any] = {}
+    if status is not None:
+        body["status"] = status
+    if driving_license_number is not None:
+        body["drivingLicenseNumber"] = driving_license_number
+    data = await _call("PATCH", f"/api/v1/apprenants/{apprenant_id}/cma-dossier", json=body)
     return data["dossier"]
 
 

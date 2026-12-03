@@ -65,6 +65,11 @@ export default function Elearning() {
   const [activityFor, setActivityFor] = useState(null); // apprenant dont le détail d'activité est ouvert
   const [activityData, setActivityData] = useState(null);
   const [activityLoading, setActivityLoading] = useState(false);
+  // Numéro de permis affiché/corrigible dans le dialog d'activité (03/12/2026, suite au
+  // signalement Uber de 3 candidats avec leur NEPH à la place du numéro définitif).
+  const [dossier, setDossier] = useState(null);
+  const [permisInput, setPermisInput] = useState("");
+  const [savingPermis, setSavingPermis] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -177,14 +182,39 @@ export default function Elearning() {
   const openActivity = async (apprenant) => {
     setActivityFor(apprenant);
     setActivityData(null);
+    setDossier(null);
+    setPermisInput("");
     setActivityLoading(true);
     try {
-      const { data } = await api.get(`/elearning/apprenants/${apprenant.id}/activity`);
-      setActivityData(data);
+      const [activityRes, dossierRes] = await Promise.all([
+        api.get(`/elearning/apprenants/${apprenant.id}/activity`),
+        api.get(`/elearning/apprenants/${apprenant.id}/cma-dossier`).catch(() => null),
+      ]);
+      setActivityData(activityRes.data);
+      if (dossierRes?.data?.dossier) {
+        setDossier(dossierRes.data.dossier);
+        setPermisInput(dossierRes.data.dossier.drivingLicenseNumber || "");
+      }
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur lors du chargement de l'activité");
     } finally {
       setActivityLoading(false);
+    }
+  };
+
+  const saveDrivingLicense = async () => {
+    if (!activityFor) return;
+    setSavingPermis(true);
+    try {
+      const { data } = await api.patch(`/elearning/apprenants/${activityFor.id}/cma-dossier`, {
+        driving_license_number: permisInput.trim(),
+      });
+      setDossier(data.dossier);
+      toast.success("Numéro de permis mis à jour");
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Numéro invalide (8 à 15 caractères attendus)");
+    } finally {
+      setSavingPermis(false);
     }
   };
 
@@ -412,6 +442,27 @@ export default function Elearning() {
                   ? `Test de positionnement terminé le ${formatDateTimeFR(activityData.positioningCompletedAt)} — niveau : ${activityData.positioningLevel || "—"}`
                   : "Test de positionnement pas encore terminé"}
               </div>
+              {dossier && (
+                <div className="space-y-1 rounded-md border border-zinc-200 p-2">
+                  <label className="block text-xs font-medium text-zinc-600">
+                    Numéro de permis de conduire
+                  </label>
+                  <p className="text-xs text-zinc-400">
+                    Rubrique 5 « Numéro du titre » au recto de la carte — pas le numéro NEPH (provisoire).
+                  </p>
+                  <div className="flex gap-2">
+                    <Input
+                      value={permisInput}
+                      onChange={(e) => setPermisInput(e.target.value)}
+                      placeholder="ex : 22AB2222"
+                      className="h-8 text-sm"
+                    />
+                    <Button size="sm" disabled={savingPermis} onClick={saveDrivingLicense}>
+                      Enregistrer
+                    </Button>
+                  </div>
+                </div>
+              )}
               {activityData.feed.length === 0 ? (
                 <p className="text-zinc-400 italic">
                   Connecté mais aucune interaction enregistrée (ni module commencé, ni réponse à une question) -
