@@ -101,8 +101,8 @@ def convocation_message(stage: dict, insc: dict) -> str:
 
 def _recup_accueil(heure_debut: str) -> str:
     """Heure d'accueil d'un stage de récupération de points, le premier
-    jour : 15 minutes avant le début (7h45 pour 8h, 8h15 pour 8h30)."""
-    if heure_debut == "08:00":
+    jour : 15 minutes avant le début (8h15 pour 8h30, horaire par défaut)."""
+    if heure_debut == "08:30":
         return _hhmm_to_h(RECUP_ACCUEIL)
     try:
         h, m = (int(x) for x in heure_debut.split(":"))

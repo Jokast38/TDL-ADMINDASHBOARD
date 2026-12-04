@@ -49,8 +49,8 @@ const STATUT_LABELS = {
   termine: "Terminé", annule: "Annulé",
 };
 const CRENEAU_HOURS = { JOUR: { heure_debut: "09:00", heure_fin: "17:00" }, SOIR: { heure_debut: "18:00", heure_fin: "21:30" } };
-// Stages de récupération de points : 8h00-16h00 (demande du 2026-11-09).
-const RECUP_HOURS = { heure_debut: "08:00", heure_fin: "16:00" };
+// Stages de récupération de points : 8h30-16h30, arrivée 8h15 (2026-12-04).
+const RECUP_HOURS = { heure_debut: "08:30", heure_fin: "16:30" };
 
 function addDaysIso(dateStr, days) {
   if (!dateStr) return dateStr;
