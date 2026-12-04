@@ -27,8 +27,17 @@ const BOT_UA_REGEX =
 // le HTML pré-rendu).
 const GENERIC_TOOL_UA_REGEX = /bot|crawl|spider|audit|checker|scanner|monitor|validator|fetch|analyzer|lighthouse/i;
 
+// Agents des IA qui lisent une page à la demande d'un utilisateur, sans
+// « bot » dans leur nom (2026-12-04).
+const AI_UA_REGEX = /chatgpt-user|claude-user|claude-web|anthropic-ai|perplexity-user|cohere-ai|google-extended|meta-externalagent|mistralai-user|youbot|diffbot/i;
+
+// Articles et fiches formation : HTML de départ complet pour tout le monde
+// (navigateur, robots, aperçus de liens), servi par api/page.js sans
+// Chromium. Voir api/page.js.
+const PAGE_SSR_REGEX = /^\/(blog|formations)\/[^/]+\/?$/;
+
 function isBotRequest(ua) {
-  return BOT_UA_REGEX.test(ua) || GENERIC_TOOL_UA_REGEX.test(ua);
+  return BOT_UA_REGEX.test(ua) || GENERIC_TOOL_UA_REGEX.test(ua) || AI_UA_REGEX.test(ua);
 }
 
 export default function middleware(request) {
@@ -36,10 +45,16 @@ export default function middleware(request) {
   // réécrire, sinon boucle infinie.
   if (request.headers.get("x-prerender-bypass")) return;
 
+  const url = new URL(request.url);
+  if (PAGE_SSR_REGEX.test(url.pathname)) {
+    const page = new URL("/api/page", url);
+    page.searchParams.set("path", url.pathname + url.search);
+    return rewrite(page);
+  }
+
   const ua = request.headers.get("user-agent") || "";
   if (!isBotRequest(ua)) return;
 
-  const url = new URL(request.url);
   const target = new URL("/api/render", url);
   target.searchParams.set("path", url.pathname + url.search);
   return rewrite(target);

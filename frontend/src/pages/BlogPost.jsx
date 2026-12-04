@@ -38,11 +38,16 @@ export default function BlogPost() {
 
   useEffect(() => {
     api.get(`/blog/posts/${slug}`).then((r) => {
+      // Ancienne adresse (espaces, doublon, article renommé) : on affiche la bonne.
+      if (r.data.redirect_to && r.data.redirect_to !== slug) {
+        navigate(`/blog/${r.data.redirect_to}`, { replace: true });
+        return;
+      }
       setPost(r.data);
       setPageMeta({
         title: `${r.data.seo_title || r.data.title} — TDL Formation`,
         description: r.data.seo_description || r.data.excerpt || "",
-        path: `/blog/${slug}`,
+        path: `/blog/${r.data.slug || slug}`,
       });
     }).catch(() => navigate("/blog"));
     window.scrollTo(0, 0);
@@ -134,6 +139,17 @@ export default function BlogPost() {
             remarkPlugins={[remarkGfm]}
             rehypePlugins={[rehypeRaw, [rehypeSanitize, blogSanitizeSchema]]}
             components={{
+              // Liens [texte](url) du contenu : vrais liens cliquables ; ceux
+              // vers notre site restent dans l'appli, les autres s'ouvrent
+              // dans un nouvel onglet.
+              a: ({ node, href = "", children, ...props }) => {
+                const interne = href.match(/^https?:\/\/(?:www\.)?tdl-formation\.fr(\/[^\s]*)?$/i);
+                if (interne || href.startsWith("/")) {
+                  return <Link to={interne ? interne[1] || "/" : href} {...props}>{children}</Link>;
+                }
+                if (!/^https?:/i.test(href)) return <a href={href} {...props}>{children}</a>;
+                return <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>;
+              },
               img: ({ node, ...props }) => (
                 <img
                   {...props}
@@ -165,13 +181,27 @@ export default function BlogPost() {
 
         <div className="mt-16 p-8 bg-black text-white rounded-md" data-testid="cta-block">
           <p className="overline mb-2" style={{ color: "#d4af37" }}>Passer à l'action</p>
-          <h3 className="font-display text-2xl font-bold mb-3">Prêt à vous former chez TDL ?</h3>
-          <p className="text-gray-300 mb-5">Inscription en ligne, dossier ANTS suivi, accompagnement personnalisé.</p>
-          <Link to="/inscription">
-            <Button className="bg-[#d4af37] text-black hover:bg-[#b8941f] hover:text-black">
-              Voir les formations
-            </Button>
-          </Link>
+          {post.formation ? (
+            <>
+              <h3 className="font-display text-2xl font-bold mb-3">{post.formation.title}</h3>
+              <p className="text-gray-300 mb-5">Inscription en ligne, dossier suivi, accompagnement personnalisé.</p>
+              <Link to={post.formation.url} data-testid="post-inscription-cta">
+                <Button className="bg-[#d4af37] text-black hover:bg-[#b8941f] hover:text-black">
+                  S&apos;inscrire
+                </Button>
+              </Link>
+            </>
+          ) : (
+            <>
+              <h3 className="font-display text-2xl font-bold mb-3">Prêt à vous former chez TDL ?</h3>
+              <p className="text-gray-300 mb-5">Inscription en ligne, dossier ANTS suivi, accompagnement personnalisé.</p>
+              <Link to="/inscription">
+                <Button className="bg-[#d4af37] text-black hover:bg-[#b8941f] hover:text-black">
+                  Voir les formations
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
       </article>
       <ChatWidget />

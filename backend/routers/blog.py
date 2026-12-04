@@ -11,6 +11,7 @@ from core.utils import now_iso, slugify
 from core.config import PUBLIC_BACKEND_URL, APP_NAME, ROLES_MAILBOX
 from models.blog import BlogPostIn, BlogPostUpdate, BlogGenerateIn
 from services.chatbot import call_ollama
+from services import blog_urls
 
 router = APIRouter(prefix="/blog", tags=["blog"])
 
@@ -81,7 +82,9 @@ def _nettoyer_donnees_structurees(doc: dict) -> None:
 
 @router.post("/posts")
 async def blog_create(payload: BlogPostIn, user: dict = Depends(require_role(*ROLES_MAILBOX))):
-    base_slug = payload.slug or slugify(payload.title)
+    # Toujours un slug propre (sans espace ni accent) : un slug saisi à la
+    # main « formation vtc paris » donnait une adresse avec des espaces.
+    base_slug = slugify(payload.slug or payload.title)
     slug = base_slug
     i = 2
     while await db.blog_posts.find_one({"slug": slug}):
@@ -98,6 +101,7 @@ async def blog_create(payload: BlogPostIn, user: dict = Depends(require_role(*RO
     doc["published_at"] = now_iso() if payload.status == "published" else None
     await db.blog_posts.insert_one(doc)
     doc.pop("_id", None)
+    blog_urls.vider_cache()
     return doc
 
 
@@ -106,16 +110,29 @@ async def blog_list_public(category: str = None, tag: str = None, limit: int = 5
     q = {"status": "published"}
     if category: q["category"] = category
     if tag: q["tags"] = tag
-    return await db.blog_posts.find(q, {"_id": 0, "content": 0}).sort("published_at", -1).to_list(limit)
+    posts = await db.blog_posts.find(q, {"_id": 0, "content": 0}).sort("published_at", -1).to_list(500)
+    # Une seule adresse par article : les doublons (même titre publié
+    # plusieurs fois) n'apparaissent pas, et chaque lien pointe vers le
+    # slug canonique (propre).
+    _, canon = await blog_urls.table_adresses()
+    par_id = {c["id"]: s for s, c in canon.items()}
+    return [{**p, "slug": par_id[p["id"]]} for p in posts if p.get("id") in par_id][:limit]
 
 
 @router.get("/posts/{slug}")
 async def blog_get_public(slug: str):
-    post = await db.blog_posts.find_one({"slug": slug, "status": "published"}, {"_id": 0})
+    post, canonique = await blog_urls.resoudre(slug)
     if not post:
         raise HTTPException(status_code=404, detail="Article introuvable")
-    await db.blog_posts.update_one({"slug": slug}, {"$inc": {"views": 1}})
+    await db.blog_posts.update_one({"id": post["id"]}, {"$inc": {"views": 1}})
     post["views"] = post.get("views", 0) + 1
+    post["slug"] = canonique
+    from services.page_seo import formation_liee
+    post["formation"] = await formation_liee(post.get("formation_id"))
+    # Ancienne adresse (espaces, doublon, article renommé) : le site
+    # remplace l'adresse affichée par la bonne.
+    if canonique != slug:
+        post["redirect_to"] = canonique
     return post
 
 
@@ -139,19 +156,26 @@ async def blog_update(post_id: str, payload: BlogPostUpdate, user: dict = Depend
         raise HTTPException(status_code=404, detail="Article introuvable")
     update = payload.model_dump(exclude_unset=True)
     _nettoyer_donnees_structurees(update)
+    if update.get("slug"):
+        update["slug"] = slugify(update["slug"])
     if "slug" in update and update["slug"] and update["slug"] != existing.get("slug"):
         if await db.blog_posts.find_one({"slug": update["slug"], "id": {"$ne": post_id}}):
             raise HTTPException(status_code=400, detail="Slug déjà utilisé")
+        # L'ancienne adresse reste valable et redirige (301) vers la nouvelle.
+        if existing.get("slug"):
+            update["anciens_slugs"] = sorted({*(existing.get("anciens_slugs") or []), existing["slug"]} - {update["slug"]})
     update["updated_at"] = now_iso()
     if update.get("status") == "published" and not existing.get("published_at"):
         update["published_at"] = now_iso()
     await db.blog_posts.update_one({"id": post_id}, {"$set": update})
+    blog_urls.vider_cache()
     return await db.blog_posts.find_one({"id": post_id}, {"_id": 0})
 
 
 @router.delete("/posts/{post_id}")
 async def blog_delete(post_id: str, user: dict = Depends(require_role("admin"))):
     await db.blog_posts.delete_one({"id": post_id})
+    blog_urls.vider_cache()
     return {"ok": True}
 
 

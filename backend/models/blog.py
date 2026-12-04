@@ -23,6 +23,8 @@ class BlogPostIn(BaseModel):
     # généré quand il est rempli).
     faq: List[BlogFaqItem] = []
     json_ld: Optional[str] = None
+    # Formation liée (2026-12-04) : bouton « S'inscrire » en bas de l'article.
+    formation_id: Optional[str] = None
     status: str = "draft"
 
 
@@ -39,6 +41,7 @@ class BlogPostUpdate(BaseModel):
     seo_description: Optional[str] = None
     faq: Optional[List[BlogFaqItem]] = None
     json_ld: Optional[str] = None
+    formation_id: Optional[str] = None
     status: Optional[str] = None
 
 

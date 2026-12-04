@@ -66,7 +66,7 @@ function extractContentImages(markdown) {
 const empty = {
   title: "", slug: "", excerpt: "", content: "", category: "actualites",
   cover_image: "", images: [], tags: [], seo_title: "", seo_description: "", status: "draft",
-  faq: [], json_ld: ""
+  faq: [], json_ld: "", formation_id: null
 };
 
 // JSON-LD libre : null si vide, sinon le message d'erreur (ou "" si valide).
@@ -108,10 +108,18 @@ export default function AdminBlog() {
   const [wpSelected, setWpSelected] = useState([]);
   const [autoSync, setAutoSync] = useState(null);
   const [autoSyncToggling, setAutoSyncToggling] = useState(false);
+  // Formations proposées dans « Formation liée » (bouton « S'inscrire » en
+  // bas de l'article publié).
+  const [formations, setFormations] = useState([]);
 
   const load = () => api.get("/blog/admin/posts").then((r) => setItems(r.data));
   const loadAutoSync = () => api.get("/wordpress/blog/auto-sync").then((r) => setAutoSync(r.data)).catch(() => {});
-  useEffect(() => { load(); loadAutoSync(); }, []);
+  useEffect(() => {
+    load(); loadAutoSync();
+    api.get("/formations", { params: { active_only: true } })
+      .then((r) => setFormations([...r.data].sort((a, b) => (a.title || "").localeCompare(b.title || "", "fr"))))
+      .catch(() => {});
+  }, []);
 
   const toggleAutoSync = async () => {
     setAutoSyncToggling(true);
@@ -147,6 +155,7 @@ export default function AdminBlog() {
         ...form,
         tags: tagsInput.split(",").map((t) => t.trim()).filter(Boolean),
         faq: (form.faq || []).filter((f) => f.question?.trim() && f.reponse?.trim()),
+        formation_id: form.formation_id || null,
       };
       if (editId) {
         await api.put(`/blog/posts/${editId}`, payload);
@@ -497,6 +506,22 @@ export default function AdminBlog() {
                       {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-sm font-medium">Formation liée</label>
+                  <Select
+                    value={form.formation_id || "aucune"}
+                    onValueChange={(v) => setForm({ ...form, formation_id: v === "aucune" ? null : v })}
+                  >
+                    <SelectTrigger data-testid="post-formation"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="aucune">Aucune</SelectItem>
+                      {formations.map((f) => <SelectItem key={f.id} value={f.id}>{f.title}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Affiche un bouton « S&apos;inscrire » en bas de l&apos;article, vers la page de cette formation.
+                  </p>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="text-sm font-medium">Résumé (excerpt)</label>

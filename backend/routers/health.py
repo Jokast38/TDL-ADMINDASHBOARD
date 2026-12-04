@@ -54,11 +54,14 @@ async def sitemap():
         {"loc": f"{base}/mentions-legales", "priority": "0.2", "changefreq": "yearly"},
         {"loc": f"{base}/politique-de-confidentialite", "priority": "0.2", "changefreq": "yearly"},
     ]
-    posts = await db.blog_posts.find({"status": "published"}, {"_id": 0, "slug": 1, "updated_at": 1, "published_at": 1}).to_list(2000)
-    for p in posts:
+    # Une adresse par article (2026-12-04) : slug propre, sans les doublons
+    # ni les anciennes adresses (qui redirigent en 301), voir blog_urls.
+    from services.blog_urls import table_adresses
+    _, canon = await table_adresses()
+    for slug, p in sorted(canon.items(), key=lambda kv: kv[1].get("published_at") or "", reverse=True):
         lastmod = p.get("updated_at") or p.get("published_at") or now_iso()
         urls.append({
-            "loc": f"{base}/blog/{p['slug']}",
+            "loc": f"{base}/blog/{slug}",
             "lastmod": lastmod.split("T")[0] if isinstance(lastmod, str) else str(lastmod),
             "priority": "0.7", "changefreq": "monthly"
         })
@@ -72,13 +75,25 @@ async def sitemap():
     for f in formations:
         urls.append({"loc": f"{base}/formations/{f.get('slug') or f['id']}", "priority": "0.6", "changefreq": "monthly"})
     xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    vues = set()
     for u in urls:
+        if u["loc"] in vues:  # jamais deux fois la même adresse
+            continue
+        vues.add(u["loc"])
         xml.append("  <url>")
         for k, v in u.items():
             xml.append(f"    <{k}>{v}</{k}>")
         xml.append("  </url>")
     xml.append("</urlset>")
     return Response(content="\n".join(xml), media_type="application/xml")
+
+
+@router.get("/public/page-seo")
+async def public_page_seo(path: str):
+    """<head> et contenu HTML de départ d'une page /blog/* ou /formations/*,
+    insérés par frontend/api/page.js dans index.html (voir page_seo)."""
+    from services.page_seo import page_seo
+    return await page_seo(path)
 
 
 @router.get("/robots.txt")

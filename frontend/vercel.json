@@ -4,6 +4,9 @@
   "functions": {
     "api/render.js": {
       "maxDuration": 30
+    },
+    "api/page.js": {
+      "maxDuration": 15
     }
   },
   "headers": [
