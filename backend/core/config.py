@@ -43,6 +43,12 @@ LIMOVA_API_KEY = os.getenv("LIMOVA_API_KEY")
 TDL_BRAIN_API_URL = os.getenv("TDL_BRAIN_API_URL", "https://www.app.tdl-formation.fr")
 TDL_BRAIN_API_KEY = os.getenv("TDL_BRAIN_API_KEY")
 
+# Sens inverse de TDL_BRAIN_API_KEY ci-dessus (04/12/2026) : ici c'est TDL Brain qui
+# appelle LE CRM (lib/crmStageSync.ts côté TDL Brain) pour lire les dates de stages
+# physiques à mutualiser avec le planning visio - secret dédié, jamais le même que
+# TDL_BRAIN_API_KEY qui va dans l'autre sens.
+CRM_SYNC_SECRET = os.getenv("CRM_SYNC_SECRET")
+
 # Paiement des inscriptions (formations non éligibles CPF) — mêmes priorités :
 # Paramètres → Stripe (db.settings) prioritaire si renseigné, sinon ces env vars.
 # Boîte de messagerie interne (Messagerie du dashboard) — distincte du SMTP

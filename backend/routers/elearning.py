@@ -1,6 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
+from core.config import CRM_SYNC_SECRET
+from core.database import db
 from core.security import require_role
 from models.elearning import ElearningRegisterIn, ElearningUpdateIn
 from services import tdl_brain
@@ -186,3 +190,54 @@ async def book_followup(followup_id: str, payload: BookFollowupIn, user: dict = 
         raise HTTPException(status_code=400, detail=str(e))
     except tdl_brain.TdlBrainError as e:
         raise HTTPException(status_code=502, detail=str(e))
+
+
+# ── Synchro des stages physiques VTC vers le planning visio (04/12/2026) ────────────────
+# Sens inverse de tout ce qui précède dans ce fichier : ici c'est TDL Brain qui appelle LE
+# CRM (lib/crmStageSync.ts côté TDL Brain), pas le CRM qui appelle TDL Brain - il n'y a
+# donc pas de session utilisateur (require_role), juste CRM_SYNC_SECRET en Bearer, même
+# principe que TDL_BRAIN_API_KEY mais dans l'autre sens. Un seul objectif : que les 2
+# formateurs (communs aux deux types de session) apparaissent sur le même planning côté
+# TDL Brain, sans double-réservation possible.
+def _require_crm_sync_secret(authorization: str | None = Header(default=None)):
+    provided = authorization.replace("Bearer ", "", 1) if authorization else None
+    if not CRM_SYNC_SECRET or not provided or provided != CRM_SYNC_SECRET:
+        raise HTTPException(status_code=401, detail="secret de synchro invalide ou manquant")
+
+
+@router.get("/stages-sync", dependencies=[Depends(_require_crm_sync_secret)])
+async def list_stages_for_sync(days: int = 60):
+    """Stages physiques VTC à venir (jusqu'à `days` jours), pour mirroring côté TDL Brain."""
+    now = datetime.now(timezone.utc)
+    horizon = (now + timedelta(days=days)).isoformat()
+
+    vtc_formations = await db.formations.find({"category": "VTC_TAXI"}, {"_id": 0, "id": 1}).to_list(200)
+    vtc_formation_ids = [f["id"] for f in vtc_formations]
+    if not vtc_formation_ids:
+        return {"stages": []}
+
+    stages = await db.stages.find(
+        {
+            "formation_id": {"$in": vtc_formation_ids},
+            "date_debut": {"$gte": now.isoformat(), "$lte": horizon},
+        },
+        {"_id": 0},
+    ).sort("date_debut", 1).to_list(500)
+
+    animateur_ids = sorted({aid for s in stages for aid in (s.get("animateur_ids") or [])})
+    employees = await db.employees.find({"id": {"$in": animateur_ids}}, {"_id": 0, "id": 1, "name": 1}).to_list(200)
+    name_by_id = {e["id"]: e.get("name", "") for e in employees}
+
+    result = []
+    for s in stages:
+        names = [name_by_id.get(aid) for aid in (s.get("animateur_ids") or []) if name_by_id.get(aid)]
+        result.append({
+            "id": s["id"],
+            "dateDebut": s.get("date_debut"),
+            "heureDebut": s.get("heure_debut") or "09:00",
+            "formateurNames": names,
+            "formationTitre": s.get("formation_titre"),
+            "lieuVille": s.get("lieu_ville"),
+        })
+
+    return {"stages": result}

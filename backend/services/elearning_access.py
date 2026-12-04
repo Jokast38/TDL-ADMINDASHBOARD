@@ -29,6 +29,14 @@ def _split_name(student_name: str) -> tuple:
     return parts[0], (" ".join(parts[1:]) or None)
 
 
+def niveau_inscription(inscription: dict) -> str:
+    """Niveau e-learning de l'offre choisie (formule « premium » / « standard »
+    de la formation), « standard » par défaut (2026-12-04 : la formule
+    premium était ignorée, tout le monde recevait standard)."""
+    tier = inscription.get("elearning_tier")
+    return tier if tier in ("premium", "standard") else "standard"
+
+
 async def grant_standard_brain_access(inscription: dict) -> None:
     if inscription.get("category") != _CATEGORIE_ELIGIBLE:
         return
@@ -36,8 +44,15 @@ async def grant_standard_brain_access(inscription: dict) -> None:
     if not email:
         return
     first_name, last_name = _split_name(inscription.get("student_name") or "")
+    tier = niveau_inscription(inscription)
     try:
-        result = await create_or_match_apprenant(email=email, first_name=first_name, last_name=last_name)
+        # Niveau passé DÈS la création (2026-12-04). Avant, le compte était
+        # créé sans niveau, donc « en attente d'activation » (accès fermé) :
+        # l'élève recevait l'email de bienvenue, puis le niveau était posé
+        # sans rouvrir l'accès, et la plateforme lui affichait « Accès
+        # suspendu ».
+        result = await create_or_match_apprenant(email=email, first_name=first_name, last_name=last_name,
+                                                 elearning_tier=tier)
         apprenant = result.get("apprenant") or {}
         # Évite un appel HTTP inutile dans le cas évident (déjà vu un niveau
         # ici) - mais la vraie garantie contre l'écrasement d'un niveau choisi
@@ -46,7 +61,12 @@ async def grant_standard_brain_access(inscription: dict) -> None:
         # TDL Brain (.is("elearning_tier", null) dans la même requête SQL) -
         # sans ce flag, lire ici puis écrire plus bas serait vulnérable à une
         # course avec une modification manuelle concurrente.
+        # Compte déjà existant sans niveau (inscrit sur le site, en attente
+        # d'activation) : niveau ET réouverture de l'accès, comme le bouton
+        # « Activer » de la page E-learning. onlyIfPending : ne touche jamais
+        # un compte qui a déjà un niveau (ni un accès fermé pour une autre
+        # raison, ex. inscription à l'examen CMA).
         if not apprenant.get("elearningTier") and apprenant.get("id"):
-            await update_apprenant(apprenant["id"], elearning_tier="standard", only_if_pending=True)
+            await update_apprenant(apprenant["id"], elearning_tier=tier, only_if_pending=True, active=True)
     except (TdlBrainNotConfigured, TdlBrainError) as e:
         logger.warning(f"Activation accès Brain standard impossible pour {email} ({e}) - à vérifier manuellement")

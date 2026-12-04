@@ -138,11 +138,11 @@ def env(monkeypatch):
     async def fake_convoquer(iid):
         calls["placement"].append(("convoquer", iid))
 
-    async def fake_create_or_match(email, first_name=None, last_name=None):
+    async def fake_create_or_match(email, first_name=None, last_name=None, elearning_tier=None):
         calls["brain"].append(("create_or_match", email))
         return {"matched": False, "apprenant": {"id": "appr1", "elearningTier": None}}
 
-    async def fake_update_apprenant(apprenant_id, elearning_tier=None, only_if_pending=None):
+    async def fake_update_apprenant(apprenant_id, elearning_tier=None, only_if_pending=None, active=None):
         calls["brain"].append(("update", apprenant_id, elearning_tier, only_if_pending))
         return {}
 
