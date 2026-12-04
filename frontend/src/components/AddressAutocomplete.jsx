@@ -17,6 +17,9 @@ export default function AddressAutocomplete({ value, onChange, onSelect, placeho
   const [predictions, setPredictions] = useState([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Avant (2026-12-04), une erreur du service était avalée : « Recherche... »
+  // puis plus rien, sans savoir pourquoi.
+  const [indispo, setIndispo] = useState(false);
   const sessionToken = useRef(crypto.randomUUID());
   const debounceRef = useRef(null);
   const containerRef = useRef(null);
@@ -46,8 +49,10 @@ export default function AddressAutocomplete({ value, onChange, onSelect, placeho
         });
         setPredictions(data.predictions || []);
         setOpen(true);
+        setIndispo(false);
       } catch {
         setPredictions([]);
+        setIndispo(true);
       } finally {
         setLoading(false);
       }
@@ -97,6 +102,9 @@ export default function AddressAutocomplete({ value, onChange, onSelect, placeho
         </div>
       )}
       {loading && <p className="text-xs text-gray-400 mt-1">Recherche...</p>}
+      {!loading && indispo && (
+        <p className="text-xs text-amber-600 mt-1">Suggestions indisponibles : tapez l&apos;adresse en entier.</p>
+      )}
     </div>
   );
 }

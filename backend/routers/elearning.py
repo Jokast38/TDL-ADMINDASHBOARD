@@ -8,6 +8,8 @@ from core.database import db
 from core.security import require_role
 from models.elearning import ElearningRegisterIn, ElearningUpdateIn
 from services import tdl_brain
+from services.email import send_email
+from services.push import send_push_to_users
 
 # Page E-learning du dashboard (26/11/2026) : gère les comptes e-learning VTC
 # (3 niveaux - premium, standard, uber - voir TDL Brain lib/elearningTier.ts) en
@@ -241,3 +243,47 @@ async def list_stages_for_sync(days: int = 60):
         })
 
     return {"stages": result}
+
+
+# ── Notification "nouveau candidat e-learning" (04/12/2026) ─────────────────────────────
+# Même sens inverse que /stages-sync ci-dessus (TDL Brain -> CRM, CRM_SYNC_SECRET) : dès
+# qu'un candidat est créé côté TDL Brain (site public, Uber, import...), TDL Brain
+# appelle cette route avec son origine pour que les destinataires choisis dans Paramètres
+# → Email (settings.elearning_notify_user_ids) reçoivent un email + push - liste
+# explicite voulue par l'admin, indépendante de notify_public_inscription (qui concerne
+# les inscriptions aux formations du CRM, pas les comptes e-learning).
+class ElearningNewCandidateIn(BaseModel):
+    candidate_id: str
+    email: str
+    first_name: str | None = None
+    origin_label: str | None = None
+
+
+@router.post("/new-candidate-notify", dependencies=[Depends(_require_crm_sync_secret)])
+async def notify_new_elearning_candidate(payload: ElearningNewCandidateIn):
+    settings = await db.settings.find_one({"id": "global"}, {"_id": 0, "elearning_notify_user_ids": 1}) or {}
+    user_ids = settings.get("elearning_notify_user_ids") or []
+    if not user_ids:
+        return {"notified": 0}
+
+    recipients = await db.users.find(
+        {"id": {"$in": user_ids}, "active": True}, {"_id": 0, "id": 1, "email": 1},
+    ).to_list(len(user_ids))
+    if not recipients:
+        return {"notified": 0}
+
+    display_name = payload.first_name or payload.email
+    origin = payload.origin_label or "origine inconnue"
+    subject = f"🎓 Nouveau candidat e-learning — {display_name}"
+    html = (
+        f"<p>Nouveau candidat e-learning :</p>"
+        f"<p><b>{display_name}</b> ({payload.email})</p>"
+        f"<p>Origine : <b>{origin}</b></p>"
+    )
+    for member in recipients:
+        if member.get("email"):
+            await send_email(member["email"], subject, html)
+    await send_push_to_users(
+        [m["id"] for m in recipients], "Nouveau candidat e-learning", f"{display_name} — {origin}", "/elearning"
+    )
+    return {"notified": len(recipients)}

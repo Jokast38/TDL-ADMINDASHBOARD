@@ -66,6 +66,10 @@ class SettingsIn(BaseModel):
     # (services/staff_notify.py::notify_public_inscription) — demande du
     # 2026-12-04 : liste explicite, pas basée sur le rôle/la catégorie.
     inscription_notify_user_ids: Optional[list] = None
+    # Même principe que ci-dessus mais pour les nouveaux comptes e-learning TDL Brain
+    # (site public, Uber, import...) - voir routers/elearning.py::notify_new_elearning_candidate,
+    # appelée par TDL Brain (lib/candidateNotifications.ts) à chaque nouveau candidat.
+    elearning_notify_user_ids: Optional[list] = None
     n8n_webhook_inscription: Optional[str] = None
     n8n_webhook_dossier: Optional[str] = None
     n8n_webhook_payment: Optional[str] = None
