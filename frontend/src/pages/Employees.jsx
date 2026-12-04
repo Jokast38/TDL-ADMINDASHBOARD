@@ -204,7 +204,7 @@ export default function Employees() {
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div>
           <p className="overline">Équipe interne</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Employés</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Employés</h1>
           <p className="text-gray-500 mt-2">{items.length} membre(s).</p>
         </div>
         <Dialog open={open} onOpenChange={(v) => {

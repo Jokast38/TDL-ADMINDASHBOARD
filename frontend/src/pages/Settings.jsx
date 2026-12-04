@@ -12,6 +12,7 @@ import { CreditCard, EnvelopeSimple, Kanban, Plugs, ChartBar, MagnifyingGlass, R
 import { toast } from "sonner";
 import EmailDebitCard from "@/components/EmailDebitCard";
 import EmailsEquipeCard from "@/components/EmailsEquipeCard";
+import InscriptionNotifyCard from "@/components/InscriptionNotifyCard";
 import SmsScenariosCard from "@/components/SmsScenariosCard";
 
 // Types de SMS activables un par un — mêmes clés et mêmes valeurs par défaut
@@ -46,12 +47,12 @@ export default function Settings() {
     <div className="space-y-6" data-testid="settings-page">
       <div>
         <p className="overline">Intégrations & API</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Paramètres</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Paramètres</h1>
         <p className="text-gray-500 mt-2">Configurez paiement, email, Trello, webhooks n8n, SEO & analytics.</p>
       </div>
 
       <Tabs defaultValue="email">
-        <TabsList className="mb-4 flex-wrap" data-testid="settings-tabs">
+        <TabsList className="mb-4 flex-wrap h-auto" data-testid="settings-tabs">
           <TabsTrigger value="email" data-testid="tab-email"><EnvelopeSimple size={14} className="mr-1" /> Email</TabsTrigger>
           <TabsTrigger value="sms" data-testid="tab-sms"><ChatText size={14} className="mr-1" /> SMS</TabsTrigger>
           <TabsTrigger value="stripe" data-testid="tab-stripe"><CreditCard size={14} className="mr-1" /> Stripe</TabsTrigger>
@@ -195,6 +196,7 @@ export default function Settings() {
             <p className="text-xs text-gray-400 mt-2">Pensez à cliquer sur « Enregistrer » en bas de page.</p>
           </Card>
           <EmailsEquipeCard settings={s} update={update} />
+          <InscriptionNotifyCard settings={s} update={update} />
         </TabsContent>
 
         <TabsContent value="sms">

@@ -142,7 +142,7 @@ export default function RendezVous() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="overline">CRM</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Rendez-vous</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Rendez-vous</h1>
           <p className="text-gray-500 mt-2">Depuis l'onglet Leads (« Prendre un rendez-vous ») ou ici, même pour une personne pas encore dans le CRM.</p>
         </div>
         <Button onClick={() => setNewOpen(true)} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="rdv-nouveau">

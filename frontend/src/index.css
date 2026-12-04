@@ -207,3 +207,23 @@ code, .font-mono {
         gap: inherit;
     }
 }
+
+/* Barres qui défilent horizontalement (onglets, filtres) sur téléphone :
+   pas de barre de défilement visible, le doigt suffit (2026-12-04). */
+@layer utilities {
+  .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+}
+
+/* Filtres sur téléphone (2026-12-04) : les menus déroulants à largeur fixe
+   (w-40, w-56…) posés dans une barre de filtres « flex-wrap » prenaient une
+   ligne chacun (8 lignes avant la liste sur Inscriptions). En dessous de
+   640 px, ils se rangent 2 par ligne. */
+@media (max-width: 639px) {
+  .flex-wrap > button[role="combobox"] {
+    flex: 1 1 calc(50% - 0.5rem);
+    width: auto;
+    min-width: 0;
+  }
+  .flex-wrap > button[role="combobox"] > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

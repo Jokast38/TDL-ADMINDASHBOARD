@@ -314,7 +314,7 @@ export default function Activity() {
       <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
           <p className="overline">Suivi d'équipe</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Activité</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Activité</h1>
           <p className="text-gray-500 mt-2">Aperçu de l'activité de l'équipe — connexion, dossiers traités et performance commerciale.</p>
         </div>
       </div>

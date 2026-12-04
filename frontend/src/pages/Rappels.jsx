@@ -120,7 +120,7 @@ export default function Rappels() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="overline">CRM</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Rappels</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Rappels</h1>
           <p className="text-gray-500 mt-2">Demandes de rappel (site, SMS) et rappels planifiés, avec le suivi de chaque tentative.</p>
         </div>
         <Button onClick={() => setNewOpen(true)} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="rappel-nouveau">

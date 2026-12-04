@@ -96,7 +96,7 @@ export default function CacesExamPanel({ stage }) {
       )}
 
       <Tabs defaultValue="theorie">
-        <TabsList className="flex-wrap">
+        <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="theorie"><ClipboardText size={14} className="mr-1" /> Théorie</TabsTrigger>
           <TabsTrigger value="pratique"><SteeringWheel size={14} className="mr-1" /> Pratique</TabsTrigger>
           <TabsTrigger value="adequation"><CheckCircle size={14} className="mr-1" /> Examen d'adéquation</TabsTrigger>

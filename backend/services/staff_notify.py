@@ -203,6 +203,39 @@ async def notify_public_inscription(inscription: dict) -> None:
     )
 
 
+async def notify_custom_inscription_recipients(inscription: dict) -> None:
+    """Liste explicite choisie par l'admin (Paramètres → Email,
+    settings.inscription_notify_user_ids) : email + push à CHAQUE nouvelle
+    inscription (y compris celles créées par l'équipe), indépendamment du
+    routage par catégorie/centre de notify_public_inscription — demande du
+    2026-12-04. Best-effort : une erreur d'envoi à un destinataire n'empêche
+    pas les autres."""
+    settings = await db.settings.find_one({"id": "global"}, {"_id": 0, "inscription_notify_user_ids": 1}) or {}
+    user_ids = settings.get("inscription_notify_user_ids") or []
+    if not user_ids:
+        return
+    recipients = await db.users.find(
+        {"id": {"$in": user_ids}, "active": True}, {"_id": 0, "id": 1, "email": 1},
+    ).to_list(len(user_ids))
+    if not recipients:
+        return
+
+    name = inscription.get("student_name", "")
+    title = inscription.get("formation_title", "")
+    phone = inscription.get("student_phone")
+    html = _staff_email(
+        "<p>Nouvelle inscription :</p>"
+        f"<p><b>{name}</b> ({inscription.get('student_email', '')}{', ' + phone if phone else ''})</p>"
+        f"<p>Formation : <b>{title}</b> ({CATEGORY_LABELS.get(inscription.get('category'), inscription.get('category') or '')})</p>",
+        action_label="Voir l'inscription", action_path=_inscription_path(inscription),
+    )
+    subject = f"📝 Nouvelle inscription — {name}"
+    for member in recipients:
+        if member.get("email"):
+            await send_email(member["email"], subject, html)
+    await send_push_to_users([m["id"] for m in recipients], "Nouvelle inscription", f"{name} — {title}", "/admin/inscriptions")
+
+
 async def notify_inscription_paid(inscription: dict) -> None:
     """L'email de nouvelle inscription part avant le paiement (le visiteur est
     ensuite envoyé sur Stripe) : il indique donc "Non payé". On prévient une

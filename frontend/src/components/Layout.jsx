@@ -220,8 +220,10 @@ export default function Layout({ children }) {
           <button onClick={() => setOpen(true)} className="md:hidden p-2 mr-2" aria-label="Ouvrir menu" data-testid="sidebar-open">
             <List size={22} />
           </button>
-          <div className="flex-1">
-            <p className="overline">TDL Formation · Plateforme interne</p>
+          <div className="flex-1 min-w-0">
+            {/* Sur téléphone, le bandeau passait sur 2 lignes : version courte. */}
+            <p className="overline truncate hidden sm:block">TDL Formation · Plateforme interne</p>
+            <p className="overline truncate sm:hidden">TDL Formation</p>
           </div>
           {NOTIFICATION_ROLES.includes(user?.role) && <NotificationBell />}
           <Link to="/" className="text-sm text-gray-600 hover:text-[#d4af37] hidden md:inline ml-4" data-testid="header-public-link">

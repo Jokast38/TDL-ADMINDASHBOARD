@@ -89,7 +89,7 @@ export default function Appointments() {
     <div className="space-y-6" data-testid="appointments-page">
       <div>
         <p className="overline">Planification</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Rendez-vous</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Rendez-vous</h1>
         <p className="text-gray-500 mt-2">Créneaux de formation pratique et d'examen blanc — 3 places/heure, 24/jour.</p>
       </div>
 

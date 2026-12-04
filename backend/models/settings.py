@@ -61,6 +61,11 @@ class SettingsIn(BaseModel):
     formateur_doc_reminders_enabled: Optional[bool] = None
     # Emails automatiques à l'équipe coupés (core/emails_equipe.py, 2026-11-30).
     emails_equipe_off: Optional[list] = None
+    # IDs (db.users.id) choisis par l'admin pour recevoir email + push à
+    # chaque nouvelle inscription, en plus du routage habituel par catégorie
+    # (services/staff_notify.py::notify_public_inscription) — demande du
+    # 2026-12-04 : liste explicite, pas basée sur le rôle/la catégorie.
+    inscription_notify_user_ids: Optional[list] = None
     n8n_webhook_inscription: Optional[str] = None
     n8n_webhook_dossier: Optional[str] = None
     n8n_webhook_payment: Optional[str] = None

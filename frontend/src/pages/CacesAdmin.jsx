@@ -130,7 +130,7 @@ export default function CacesAdmin() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="overline">Certification</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">CACES®</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">CACES®</h1>
           <p className="text-gray-500 mt-2">Résultats des épreuves, envoi au candidat et cartes CACES R.489.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -198,7 +198,7 @@ export default function CacesAdmin() {
                       <p className="text-xs text-gray-500">Résultats envoyés le {formatDateFR(a.results_sent_at)}{a.results_sent_by ? ` par ${a.results_sent_by}` : ""}</p>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2 shrink-0">
+                  <div className="flex flex-wrap gap-2 sm:shrink-0">
                     {a.status !== "valide" && (
                       <>
                         <Button size="sm" variant="outline" onClick={() => setResultFor({ attempt: a, epreuve: "theorie" })}>Théorie</Button>
@@ -249,7 +249,7 @@ export default function CacesAdmin() {
                       <p className="text-xs text-amber-600">À compléter avant impression : {[!c.date_naissance && "date de naissance", !c.signataire_name && "signataire"].filter(Boolean).join(", ")}</p>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2 shrink-0">
+                  <div className="flex flex-wrap gap-2 sm:shrink-0">
                     <Button size="sm" variant="outline" onClick={() => setEditCert(c)}><PencilSimple size={14} className="mr-1" /> Modifier</Button>
                     <Button size="sm" variant="outline" onClick={() => copyVerifLink(c)}><LinkIcon size={14} className="mr-1" /> Lien de vérification</Button>
                     <Button size="sm" disabled={busy === c.id} onClick={() => downloadCard(c)} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid={`caces-card-${c.id}`}>

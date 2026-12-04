@@ -200,7 +200,7 @@ export default function Dossiers() {
     <div className="space-y-6" data-testid="dossiers-page">
       <div>
         <p className="overline flex items-center gap-2"><Kanban size={12} /> Synchronisé avec Trello</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Dossiers — Kanban</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Dossiers — Kanban</h1>
         <p className="text-gray-500 mt-2">Glissez-déposez pour faire avancer chaque dossier dans le pipeline ANTS. Les changements de statut notifient l'étudiant par email.</p>
       </div>
 

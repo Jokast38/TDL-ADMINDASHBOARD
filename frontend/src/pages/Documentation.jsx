@@ -154,19 +154,19 @@ export default function Documentation() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <p className="overline">Réservé aux administrateurs</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Documentation technique</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Documentation technique</h1>
         </div>
 
         {html && (
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="relative">
+          <div className="flex items-center gap-2 w-full sm:w-auto sm:shrink-0">
+            <div className="relative flex-1 sm:flex-none">
               <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <Input
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
                 onKeyDown={onKeyDown}
                 placeholder="Rechercher dans la documentation..."
-                className="pl-9 pr-8 w-72"
+                className="pl-9 pr-8 w-full sm:w-72"
                 data-testid="doc-search-input"
               />
               {query && (

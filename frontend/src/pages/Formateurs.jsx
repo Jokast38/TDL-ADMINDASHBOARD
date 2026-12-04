@@ -252,7 +252,7 @@ export default function Formateurs() {
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div>
           <p className="overline">Équipe pédagogique</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Formateurs</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Formateurs</h1>
           <p className="text-gray-500 mt-2">{items.length} formateur(s). Documents, titres et sessions assignées.</p>
         </div>
         <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setForm(emptyForm); }}>

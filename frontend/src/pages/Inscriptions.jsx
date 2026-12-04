@@ -585,7 +585,7 @@ export default function Inscriptions() {
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div>
           <p className="overline">Liste complète</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Inscriptions</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Inscriptions</h1>
           <p className="text-gray-500 mt-2">{items.length} inscription(s) au total.</p>
         </div>
         <Button className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" onClick={openWalkin} data-testid="walkin-btn">
@@ -773,7 +773,7 @@ export default function Inscriptions() {
                 const cancelled = i.status === "annulee";
                 return (
                   <tr key={i.id} className={`border-b border-gray-100 hover:bg-gray-50 ${cancelled ? "opacity-50" : ""}`} data-testid={`inscription-row-${i.id}`}>
-                    <td className="py-3 px-4 text-xs text-gray-500 font-mono">
+                    <td className="py-3 px-4 text-xs text-gray-500 font-mono whitespace-nowrap">
                       {formatDateFR(i.created_at)}
                     </td>
                     <td className="py-3 px-4">
@@ -972,7 +972,7 @@ export default function Inscriptions() {
                         )}
                       </button>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono">{fmtMoney(i.price)}</td>
+                    <td className="py-3 px-4 text-right font-mono whitespace-nowrap">{fmtMoney(i.price)}</td>
                     <td className="py-3 px-4 text-right">
                       <div className="flex justify-end items-center gap-1">
                         <button onClick={() => openEdit(i)} className="p-1.5 text-gray-600 hover:bg-gray-100 rounded" title="Modifier">

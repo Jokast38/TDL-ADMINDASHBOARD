@@ -26,7 +26,7 @@ export default function HelpCenter() {
     <div className="space-y-6" data-testid="help-center-page">
       <div>
         <p className="overline">Centre d'aide</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Comment ça marche ?</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Comment ça marche ?</h1>
         <p className="text-gray-500 mt-2 max-w-2xl">
           Une visite guidée par profil, pensée pour former un nouvel employé sans avoir à repasser derrière lui pour
           chaque fonctionnalité. Choisissez une catégorie ci-dessous et lancez la visite — votre profil apparaît en premier.

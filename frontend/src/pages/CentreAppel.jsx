@@ -244,7 +244,7 @@ export default function CentreAppel() {
     <div className="space-y-6" data-testid="centre-appel-page">
       <div>
         <p className="overline flex items-center gap-2"><Headset size={12} /> Centre d'appel</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Mes prospects</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Mes prospects</h1>
         <p className="text-gray-500 mt-2">Glissez-déposez pour faire avancer chaque prospect dans le pipeline d'appel.</p>
       </div>
 

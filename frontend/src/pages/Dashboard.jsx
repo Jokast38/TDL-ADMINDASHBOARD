@@ -347,10 +347,10 @@ export default function Dashboard() {
     <div className="space-y-8" data-testid="dashboard-page">
 
       {/* Header */}
-      <div className="flex items-end justify-between">
+      <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
           <p className="overline">Vue d'ensemble</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Dashboard</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Dashboard</h1>
           <p className="text-gray-500 mt-2">TDL Formation · KAMI STREET</p>
         </div>
         <button onClick={loadDashboard} className="flex items-center gap-2 px-4 py-2 bg-[#0a0a0a] text-white rounded text-sm">

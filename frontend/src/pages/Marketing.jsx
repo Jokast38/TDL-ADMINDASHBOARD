@@ -70,7 +70,7 @@ export default function Marketing() {
     <div className="space-y-6" data-testid="marketing-page">
       <div>
         <p className="overline">Acquisition & visibilité</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Marketing</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Marketing</h1>
         <p className="text-gray-500 mt-2">SEO, campagnes publicitaires et automatisation marketing.</p>
       </div>
 

@@ -358,7 +358,7 @@ export default function AdminBlog() {
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div>
           <p className="overline">Contenu & SEO</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Blog</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Blog</h1>
           <p className="text-gray-500 mt-2">{items.length} article(s). Attirez du trafic organique grâce au contenu.</p>
         </div>
         <div className="flex gap-2 flex-wrap">

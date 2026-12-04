@@ -1299,7 +1299,7 @@ function LeadsList() {
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div>
           <p className="overline flex items-center gap-2"><UsersThree size={12} /> Prospection commerciale</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Leads</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Leads</h1>
           <p className="text-gray-500 mt-2">
             {filteredItems.length} lead(s) affiché(s) — page {page}/{pages} ({total} au total)
           </p>

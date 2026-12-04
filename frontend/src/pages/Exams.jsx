@@ -67,7 +67,7 @@ export default function Exams() {
     <div className="space-y-6" data-testid="exams-page">
       <div>
         <p className="overline">Suivi</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Examens</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Examens</h1>
         <p className="text-gray-500 mt-2">Vérification de l'examen théorique, jour d'examen et suivi de l'épreuve pratique.</p>
       </div>
 

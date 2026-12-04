@@ -59,7 +59,7 @@ export default function MetaCrmTest() {
     <div className="space-y-6" data-testid="meta-crm-test-page">
       <div>
         <p className="overline">Test — intégration Meta</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Prospects qualifiés (CRM)</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Prospects qualifiés (CRM)</h1>
         <p className="text-gray-500 mt-2">
           Envoie un évènement de test au dataset Meta "Prospects qualifiés" (API Conversions) pour vérifier que
           l'intégration fonctionne avant de la brancher sur les vrais changements de qualification.

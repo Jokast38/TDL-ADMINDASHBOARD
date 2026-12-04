@@ -361,7 +361,7 @@ export default function AnimateurSpace() {
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
           <p className="overline">Espace animateur</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">
             {tab === "sessions" ? "Mes sessions" : tab === "planning" ? "Mon planning" : tab === "dossier" ? "Mon dossier" : tab === "caces" ? "Mes documents CACES" : tab === "revue" ? "Validation des questions" : "Ma signature"}
           </h1>
           <p className="text-gray-500 mt-2">Bienvenue {user?.name}. {stages.length} session(s) attribuée(s).</p>

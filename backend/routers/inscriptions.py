@@ -20,7 +20,7 @@ from services.n8n import trigger_n8n
 from services.email import send_email
 from services.email_template import render_branded_email
 from core.notification_rules import is_public_inscription
-from services.staff_notify import notify_public_inscription, check_dossier_milestone
+from services.staff_notify import notify_public_inscription, notify_custom_inscription_recipients, check_dossier_milestone
 from services.activity import log_action
 from services.meta_capi import send_capi_event
 from services.password_reset import create_reset_token
@@ -262,6 +262,12 @@ async def create_inscription(payload: InscriptionIn, request: Request):
     # demande pas d'alerte : le dossier reste dans le récap du matin.
     if is_public_inscription(inscription):
         await notify_public_inscription(inscription)
+
+    # Destinataires choisis par l'admin (Paramètres → Email) : à TOUTE
+    # nouvelle inscription, y compris celles saisies par l'équipe elle-même
+    # (contrairement à notify_public_inscription ci-dessus) — demande du
+    # 2026-12-04.
+    await notify_custom_inscription_recipients(inscription)
 
     # Signal "nouveau prospect" pour Meta (Pixel côté navigateur + CAPI ici,
     # dédupliqués via le même event_id) — avant cet ajout, seul le formulaire

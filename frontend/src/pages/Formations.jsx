@@ -71,7 +71,7 @@ export default function Formations() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <p className="overline">Catalogue</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Formations</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Formations</h1>
           <p className="text-gray-500 mt-2">Gérez votre catalogue multi-domaines.</p>
         </div>
         <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setForm(empty); setEditId(null); } }}>

@@ -190,7 +190,7 @@ export default function Agenda() {
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div>
           <p className="overline">Calendrier pédagogique</p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Agenda</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Agenda</h1>
           <p className="text-gray-500 mt-2">Modules planifiés par jour, toutes sessions confondues.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

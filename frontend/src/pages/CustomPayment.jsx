@@ -150,7 +150,7 @@ export default function CustomPayment() {
     <div className="space-y-6" data-testid="custom-payment-page">
       <div>
         <p className="overline flex items-center gap-2"><CreditCard size={12} /> Paiement par lien Stripe</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Paiement personnalisé</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Paiement personnalisé</h1>
         <p className="text-gray-500 mt-2">Envoyez un lien de paiement Stripe à prix libre — solde, frais additionnels, ou tout autre paiement hors tunnel d'inscription standard.</p>
       </div>
 

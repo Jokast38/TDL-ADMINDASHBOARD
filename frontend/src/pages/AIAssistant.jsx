@@ -78,7 +78,7 @@ export default function AIAssistant() {
     <div className="space-y-6" data-testid="ai-page">
       <div>
         <p className="overline flex items-center gap-2"><Lightning size={12} weight="fill" /> Gemma 4</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Assistant IA</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Assistant IA</h1>
         <p className="text-gray-500 mt-2">Assistance client, vérification documents, propositions de prix, marketing.</p>
       </div>
 

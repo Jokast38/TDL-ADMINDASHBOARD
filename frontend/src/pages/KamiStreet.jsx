@@ -132,7 +132,7 @@ export default function KamiStreet() {
           <p className="overline flex items-center gap-2" style={{ color: "#d4af37" }}>
             <Lightning size={12} weight="fill" /> KAMI STREET · <a href="https://kamistreet.fr/" target="_blank" rel="noreferrer" className="underline hover:opacity-80">kamistreet.fr ↗</a>
           </p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Stock & catalogue interne</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Stock & catalogue interne</h1>
           <p className="text-gray-500 mt-2">Gérez le stock et les produits WooCommerce depuis votre dashboard.</p>
         </div>
         <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setForm(empty); setEditId(null); } }}>

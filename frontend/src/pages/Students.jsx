@@ -526,7 +526,7 @@ export default function Students() {
     <div className="space-y-6" data-testid="students-page">
       <div>
         <p className="overline">Vue d'ensemble</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mt-1">Apprenants</h1>
+        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Apprenants</h1>
         <p className="text-gray-500 mt-2">{items.length} apprenant(s) au total.</p>
       </div>
 
@@ -801,7 +801,7 @@ export default function Students() {
                       </Badge>
                     ) : <span className="text-xs text-gray-300">—</span>}
                   </td>
-                  <td className="py-3 px-4 text-xs text-gray-500 font-mono">
+                  <td className="py-3 px-4 text-xs text-gray-500 font-mono whitespace-nowrap">
                     {s.last_inscription_at ? formatDateFR(s.last_inscription_at) : "—"}
                   </td>
                   <td className="py-3 px-4 text-right">
