@@ -196,7 +196,20 @@ export default function Settings() {
             <p className="text-xs text-gray-400 mt-2">Pensez à cliquer sur « Enregistrer » en bas de page.</p>
           </Card>
           <EmailsEquipeCard settings={s} update={update} />
-          <InscriptionNotifyCard settings={s} update={update} />
+          <InscriptionNotifyCard
+            settings={s} update={update}
+            settingsKey="inscription_notify_user_ids"
+            title="Notifications — nouvelle inscription (formations CRM)"
+            description="Les personnes cochées reçoivent un email et une notification push à chaque nouvelle inscription à une formation (CACES, permis à points, VTC/Taxi...), quelle que soit sa catégorie ou qui l'a saisie."
+            testId="inscription-notify-card"
+          />
+          <InscriptionNotifyCard
+            settings={s} update={update}
+            settingsKey="elearning_notify_user_ids"
+            title="Notifications — nouveau candidat e-learning"
+            description="Les personnes cochées reçoivent un email et une notification push à chaque nouveau candidat e-learning sur TDL Brain (site public, Uber, import...), avec son origine."
+            testId="elearning-notify-card"
+          />
         </TabsContent>
 
         <TabsContent value="sms">
