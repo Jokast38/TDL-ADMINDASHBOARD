@@ -22,6 +22,7 @@ from services.email import send_email
 from services.email_template import render_staff_notification
 from services.push import send_push_to_user, send_push_to_users
 from services.convention import regenerate_convention_pdf
+from services import session_bilan as bilan
 
 # Alerte « Session complète » : agents et admins seulement. Les formateurs
 # n'ont aucune inscription à gérer, l'alerte leur était inutile (demande du
@@ -86,7 +87,7 @@ async def list_public_available_stages(formation_id: str):
     ).sort("date_debut", 1).to_list(500)
     result = []
     for s in stages:
-        nb_inscrits = await db.inscriptions.count_documents({"stage_id": s["id"], "status": "active"})
+        nb_inscrits = await bilan.places_prises(s["id"])  # réglés seulement (2026-12-07)
         remaining = max(0, (s.get("capacite_max") or 0) - nb_inscrits - (s.get("external_reserved") or 0))
         if remaining <= 0:
             continue
@@ -118,14 +119,20 @@ async def list_stages(
     # ne l'incrémente) — on le recalcule ici à partir des inscriptions
     # réellement affectées (voir PUT /inscriptions/{iid}/stage), seule source
     # de vérité, pour ne jamais afficher un compteur figé à 0.
+    # Depuis le 2026-12-07 : nb_inscrits = inscrits RÉGLÉS (Payé / CPF validé),
+    # seuls à prendre une place ; les autres sont comptés à part (en attente).
     if stages:
         counts = await db.inscriptions.aggregate([
             {"$match": {"stage_id": {"$in": [s["id"] for s in stages]}, "status": "active"}},
-            {"$group": {"_id": "$stage_id", "n": {"$sum": 1}}},
-        ]).to_list(500)
-        counts_by_stage = {c["_id"]: c["n"] for c in counts}
+            {"$group": {"_id": {"s": "$stage_id", "p": "$payment_status"}, "n": {"$sum": 1}}},
+        ]).to_list(5000)
+        regles, attente = {}, {}
+        for c in counts:
+            cible = regles if c["_id"].get("p") in bilan.STATUTS_REGLES else attente
+            cible[c["_id"]["s"]] = cible.get(c["_id"]["s"], 0) + c["n"]
         for s in stages:
-            s["nb_inscrits"] = counts_by_stage.get(s["id"], 0)
+            s["nb_inscrits"] = regles.get(s["id"], 0)
+            s["nb_en_attente"] = attente.get(s["id"], 0)
             s["places_restantes"] = max(0, (s.get("capacite_max") or 0) - s["nb_inscrits"] - (s.get("external_reserved") or 0))
             s["acces_formateur"] = access_status(s)
     return stages
@@ -226,6 +233,89 @@ async def _formateurs_options(stage: dict) -> dict:
     } for u in users]
     return {"category": category, "places": list(places_of_category(category)),
             "animateur_ids": _stage_animateur_ids(stage), "formateurs": formateurs}
+
+
+ROLES_BILAN = ("admin", "employe", "responsable_admission", "agent_admin", "agent_telephonique")
+
+
+@router.get("/bilan")
+async def bilan_sessions(
+    date_from: Optional[str] = None, date_to: Optional[str] = None, formation_id: Optional[str] = None,
+    ville: Optional[str] = None, creneau: Optional[str] = None, category: Optional[str] = None,
+    user: dict = Depends(require_role(*ROLES_BILAN)),
+):
+    """Bilan de toutes les sessions d'une période (2026-12-07) : par session,
+    inscrits réglés / en attente / CMA / places, et totaux."""
+    q: dict = {"is_test": {"$ne": True}, "statut": {"$ne": "annule"}}
+    if formation_id:
+        q["formation_id"] = formation_id
+    if date_from or date_to:
+        q["date_debut"] = {**({"$gte": date_from} if date_from else {}), **({"$lte": date_to} if date_to else {})}
+    stages = await db.stages.find(q, {"_id": 0, "modules": 0}).sort("date_debut", 1).to_list(3000)
+    if category:
+        ids = {f["id"] for f in await db.formations.find({"category": category}, {"_id": 0, "id": 1}).to_list(500)}
+        stages = [s for s in stages if s.get("formation_id") in ids]
+    if ville:
+        v = bilan._sans_accents(ville)
+        stages = [s for s in stages if v in bilan._sans_accents(s.get("lieu_ville"))]
+    if creneau:
+        stages = [s for s in stages if _creneau_de(s) == creneau.upper()]
+    par_session = await bilan.inscriptions_des_sessions([s["id"] for s in stages])
+    lignes = []
+    for s in stages:
+        k = bilan.avec_places(s, bilan.compter(par_session.get(s["id"], [])))
+        lignes.append({
+            "id": s["id"], "formation_id": s.get("formation_id"), "formation_titre": s.get("formation_titre"),
+            "date_debut": s.get("date_debut"), "date_fin": s.get("date_fin"), "lieu_ville": s.get("lieu_ville"),
+            "creneau": _creneau_de(s), "statut": s.get("statut"), **k,
+        })
+    cles = ("total", "confirmes", "en_attente", "cpf_attente", "besoin_cma", "cma_ok", "cma_a_regulariser", "prets",
+            "encaisse", "a_encaisser", "capacite", "reserve_ailleurs", "places_restantes", "surreservation")
+    totaux = {c: sum(lg[c] for lg in lignes) for c in cles}
+    totaux["sessions"] = len(lignes)
+    totaux["remplissage"] = round(100 * (totaux["confirmes"] + totaux["reserve_ailleurs"]) / totaux["capacite"]) if totaux["capacite"] else 0
+    return {"sessions": lignes, "totaux": totaux}
+
+
+def _creneau_de(s: dict) -> str:
+    c = (s.get("creneau") or "").upper()
+    if c in ("JOUR", "SOIR"):
+        return c
+    return "SOIR" if (s.get("heure_debut") or "") >= "17" else "JOUR"
+
+
+@router.get("/{sid}/bilan")
+async def bilan_session(sid: str, user: dict = Depends(require_role(*ROLES_BILAN))):
+    """Compte rendu d'une session : KPI + liste détaillée des inscrits
+    (réglés / en attente, CMA, dossier, traité par)."""
+    stage = await db.stages.find_one({"id": sid}, {"_id": 0})
+    if not stage:
+        raise HTTPException(status_code=404, detail="Session introuvable")
+    inscrits = (await bilan.inscriptions_des_sessions([sid])).get(sid, [])
+    from services.reservations_non_payees import reservation_non_payee
+    resas = await db.inscriptions.find({"stage_choisi_id": sid, "status": "active"}, bilan.CHAMPS_INSCRIT).to_list(500)
+    resas = [r for r in resas if reservation_non_payee(r)]
+    tous = inscrits + resas
+    ids = [i["id"] for i in tous]
+    dossiers = {d["inscription_id"]: d for d in await db.dossiers.find(
+        {"inscription_id": {"$in": ids}}, {"_id": 0, "id": 1, "inscription_id": 1, "status": 1}).to_list(len(ids) + 1)} if ids else {}
+    staff_ids = list({i["processed_by"] for i in tous if i.get("processed_by")})
+    staff = {u["id"]: u.get("name") for u in await db.users.find(
+        {"id": {"$in": staff_ids}}, {"_id": 0, "id": 1, "name": 1}).to_list(len(staff_ids) + 1)} if staff_ids else {}
+    resa_ids = {r["id"] for r in resas}
+    for i in tous:
+        d = dossiers.get(i["id"])
+        i["dossier_id"], i["dossier_status"] = (d["id"], d["status"]) if d else (None, None)
+        i["processed_by_name"] = staff.get(i.get("processed_by"))
+        i["reservation_non_payee"] = i["id"] in resa_ids
+        i["place_prise"] = bilan.place_prise(i) and not i["reservation_non_payee"]
+        i["besoin_cma"] = bilan.besoin_cma(i.get("category"))
+        i["cma_etat"] = bilan.cma_etat(i.get("cma")) if i["besoin_cma"] else None
+        i["pret"] = bilan.pret(i) and not i["reservation_non_payee"]
+    kpi = bilan.avec_places(stage, bilan.compter(inscrits))
+    kpi["reservations_non_payees"] = len(resas)
+    tous.sort(key=lambda i: (not i["place_prise"], (i.get("student_name") or "").lower()))
+    return {"stage": {**stage, "creneau": _creneau_de(stage)}, "kpi": kpi, "inscrits": tous}
 
 
 @router.get("/{sid}/formateurs")

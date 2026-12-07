@@ -139,7 +139,10 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         # ("complet") ni déjà à son quota (capacite_max).
         if stage.get("statut") == "complet":
             raise HTTPException(status_code=409, detail="Cette session est complète.")
-        nb_inscrits = await db.inscriptions.count_documents({"stage_id": payload.stage_id, "status": "active"})
+        # Seuls les inscrits réglés (Payé / CPF validé) prennent une place
+        # (2026-12-07, services/session_bilan.py).
+        from services.session_bilan import places_prises
+        nb_inscrits = await places_prises(payload.stage_id)
         if nb_inscrits + (stage.get("external_reserved") or 0) >= await _capacite(stage):
             raise HTTPException(status_code=409, detail="Cette session est complète.")
 
@@ -822,10 +825,13 @@ async def assign_inscription_stage(iid: str, payload: StageAssignIn, user: dict 
         # Même garde-fou de capacité que la création publique — sauf si
         # l'inscription est déjà sur CETTE session (simple ré-enregistrement,
         # ne doit jamais être bloqué par son propre compte).
-        if inscription.get("stage_id") != payload.stage_id:
+        # Un inscrit pas encore réglé ne prend pas de place (2026-12-07) : il
+        # peut rejoindre une session pleine, en attente, sans la bloquer.
+        from services.session_bilan import place_prise, places_prises
+        if inscription.get("stage_id") != payload.stage_id and place_prise(inscription):
             if stage.get("statut") == "complet":
                 raise HTTPException(status_code=409, detail="Cette session est complète — déverrouillez-la d'abord si vous voulez vraiment y affecter ce candidat.")
-            nb_inscrits = await db.inscriptions.count_documents({"stage_id": payload.stage_id, "status": "active"})
+            nb_inscrits = await places_prises(payload.stage_id, sauf_inscription=iid)
             if nb_inscrits + (stage.get("external_reserved") or 0) >= await _capacite(stage):
                 raise HTTPException(status_code=409, detail=f"Cette session est à son quota ({await _capacite(stage)} places, dont {stage.get('external_reserved') or 0} réservée(s) ailleurs) — augmentez la capacité ou choisissez une autre session.")
 

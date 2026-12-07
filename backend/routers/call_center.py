@@ -21,7 +21,7 @@ from core.config import ROLES_LEADS, ROLES_TEAM_MGMT, effective_assigned_categor
 from core.utils import now_iso
 from models.commercial_call import CallLogIn, CallScriptIn, CallScriptUpdate
 from models.call_appointment import (
-    CallAppointmentIn, CallAppointmentUpdate, RdvResultatIn, RdvNoteIn, RdvQualificationIn,
+    CallAppointmentIn, CallAppointmentUpdate, RdvResultatIn, RdvNoteIn, RdvQualificationIn, RdvReplanifierIn,
     NouveauContactIn, RappelIn, RappelTentativeIn, RappelUpdate,
 )
 from services.activity import log_action
@@ -735,6 +735,86 @@ async def update_call_appointment(
         await confirm_to_prospect(appt, "modification")
         appt = await db.call_appointments.find_one({"id": appointment_id}, {"_id": 0})
     return appt
+
+
+# Statuts d'où un RDV peut être replanifié : planifié (y compris « sans
+# retour »), lead absent, annulé. Un RDV effectué se suit par un nouveau RDV.
+_REPLANIFIABLES = ("planifie", "absent", "annule")
+
+
+@router.post("/appointments/{appointment_id}/replanifier")
+async def replanifier_rendez_vous(appointment_id: str, payload: RdvReplanifierIn, user: dict = Depends(require_role(*ROLES_LEADS))):
+    """Bouton « Replanifier » de l'onglet Rendez-vous (demande du 2026-12-07) :
+    la personne appelle en avance (ou après une absence) et demande un autre
+    créneau. Le même RDV est déplacé : nouvelle date (et éventuellement autre
+    personne assignée), statut repassé « planifié », rappels réarmés,
+    historique des replanifications et note sur le RDV et le prospect ; le
+    prospect reçoit la nouvelle date (email + SMS) sauf si `prevenir` est faux."""
+    appt = await db.call_appointments.find_one({"id": appointment_id}, {"_id": 0})
+    if not appt:
+        raise HTTPException(status_code=404, detail="Rendez-vous introuvable")
+    if appt.get("status") not in _REPLANIFIABLES:
+        raise HTTPException(status_code=400, detail="Ce rendez-vous est déjà effectué : prenez un nouveau rendez-vous")
+    nouveau = rdv_suivi.parse(payload.scheduled_at)
+    if not nouveau:
+        raise HTTPException(status_code=400, detail="Date invalide")
+    if nouveau <= datetime.now(PARIS):
+        raise HTTPException(status_code=400, detail="Choisissez un créneau à venir")
+    commercial_id = payload.commercial_id or appt.get("commercial_id") or user["id"]
+    commercial = await db.users.find_one({"id": commercial_id}, {"_id": 0, "id": 1, "name": 1})
+    if not commercial:
+        raise HTTPException(status_code=404, detail="Agent introuvable")
+    await _check_creneau_libre(commercial_id, payload.scheduled_at, appointment_id)
+
+    from services.appointment_notify import format_rdv
+    motif = (payload.motif or "").strip()
+    entry = {
+        "de": appt.get("scheduled_at"), "vers": payload.scheduled_at, "ancien_statut": appt.get("status"),
+        "ancien_commercial_name": appt.get("commercial_name"), "commercial_name": commercial.get("name", ""),
+        "motif": motif or None, "at": now_iso(), "by_id": user["id"], "by_name": user.get("name", ""),
+    }
+    texte = f"🔁 Replanifié du {format_rdv(appt.get('scheduled_at'))} au {format_rdv(payload.scheduled_at)}"
+    if commercial_id != appt.get("commercial_id"):
+        texte += f" (avec {commercial.get('name', '')})"
+    if motif:
+        texte += f" — {motif}"
+    note = {"text": texte, "at": entry["at"], "by_id": user["id"], "by_name": user.get("name", "")}
+    await db.call_appointments.update_one({"id": appointment_id}, {
+        "$set": {
+            "scheduled_at": payload.scheduled_at, "commercial_id": commercial_id,
+            "commercial_name": commercial.get("name", ""), "status": "planifie",
+            "reminder_sent": False, "sans_retour_notified_at": None,
+            "resultat_commentaire": None, "resultat_at": None, "resultat_by": None, "resultat_by_name": None,
+            "replanifie_le": entry["at"], "replanifie_par_name": user.get("name", ""),
+            "nb_replanifications": int(appt.get("nb_replanifications") or 0) + 1,
+            "updated_at": now_iso(),
+        },
+        "$push": {"replanifications": entry, "notes_history": note},
+    })
+    lead_note = {**note, "rdv_id": appointment_id}
+    for coll in (db.leads, db.meta_lead_imports):
+        res = await coll.update_one({"id": appt.get("lead_id")}, {
+            "$push": {"notes_history": {"$each": [lead_note], "$slice": -20}},
+            "$set": {"notes": texte, "notes_updated_at": note["at"], "notes_updated_by": user["id"],
+                     "notes_updated_by_name": user.get("name", ""), "updated_at": now_iso()},
+        })
+        if getattr(res, "matched_count", 0):
+            if coll is db.leads:
+                from routers.leads import _leads_cache_clear
+                _leads_cache_clear()
+            break
+    await log_action(user, "rdv_replanifie", "lead", appt.get("lead_id"), {
+        "lead_name": appt.get("lead_name"), "de": appt.get("scheduled_at"), "vers": payload.scheduled_at,
+        "commercial_name": commercial.get("name", ""), "motif": motif or None})
+    updated = await db.call_appointments.find_one({"id": appointment_id}, {"_id": 0})
+    if payload.prevenir:
+        await confirm_to_prospect(updated, "modification")
+        updated = await db.call_appointments.find_one({"id": appointment_id}, {"_id": 0}) or updated
+    d = rdv_suivi.parse(updated.get("scheduled_at"))
+    updated["statut_suivi"] = rdv_suivi.statut_suivi(updated, datetime.now(PARIS))
+    if d:
+        updated["date_paris"], updated["heure_paris"] = d.date().isoformat(), d.strftime("%H:%M")
+    return updated
 
 
 @router.delete("/appointments/{appointment_id}")

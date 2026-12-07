@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CheckCircle, UserMinus, XCircle, Phone, MapPin, NotePencil, Plus } from "@phosphor-icons/react";
+import { CheckCircle, UserMinus, XCircle, Phone, MapPin, NotePencil, Plus, ArrowsClockwise } from "@phosphor-icons/react";
 import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import { formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
@@ -66,6 +66,7 @@ export default function RendezVous() {
   const [qualifFilter, setQualifFilter] = useState("all");
   const [categorie, setCategorie] = useState("all");
   const [newOpen, setNewOpen] = useState(false);
+  const [replanFor, setReplanFor] = useState(null); // RDV à replanifier
 
   // Lien « Renseigner le rendez-vous » de la notification : on ouvre la
   // bonne journée et la bonne vue pour que la ligne soit visible.
@@ -232,6 +233,9 @@ export default function RendezVous() {
               {items.map((a) => {
                 const ouvert = ["planifie", "retour_a_renseigner"].includes(a.statut_suivi);
                 const peutSaisir = ouvert && (a.commercial_id === user?.id || MANAGERS.includes(user?.role));
+                // Replanifier (2026-12-07) : la personne rappelle en avance ou
+                // après une absence — ouvert à toute l'équipe qui prend l'appel.
+                const replanifiable = ["planifie", "retour_a_renseigner", "absent", "annule"].includes(a.statut_suivi);
                 return (
                   <tr key={a.id} className={`border-b border-gray-100 align-top ${a.id === highlight ? "bg-[#fff8dc]" : ""}`} data-testid={`rdv-row-${a.id}`}>
                     <td className="py-2.5 px-4">
@@ -262,6 +266,13 @@ export default function RendezVous() {
                         {data.statuts?.[a.statut_suivi] || a.statut_suivi}
                       </Badge>
                       {a.resultat_by_name && <p className="text-[11px] text-gray-400 mt-1">par {a.resultat_by_name}</p>}
+                      {a.nb_replanifications > 0 && (
+                        <p className="text-[11px] text-indigo-600 mt-1" data-testid={`rdv-replanifie-${a.id}`}
+                          title={(a.replanifications || []).map((r) => `${formatDateTimeFR(r.de)} → ${formatDateTimeFR(r.vers)} par ${r.by_name}${r.motif ? ` (${r.motif})` : ""}`).join("\n")}>
+                          Replanifié{a.nb_replanifications > 1 ? ` ${a.nb_replanifications} fois` : ""}
+                          {a.replanifie_par_name ? ` par ${a.replanifie_par_name}` : ""}
+                        </p>
+                      )}
                     </td>
                     <td className="py-2.5 px-4">
                       {/* Toujours la liste déroulante, comme dans Leads / Meta / Cosmosia :
@@ -296,8 +307,14 @@ export default function RendezVous() {
                       })()}
                     </td>
                     <td className="py-2.5 px-4 text-right">
-                      {peutSaisir ? (
+                      {peutSaisir || replanifiable ? (
                         <div className="flex justify-end flex-wrap gap-1">
+                          {replanifiable && (
+                            <Button size="sm" variant="outline" disabled={busy === a.id} onClick={() => setReplanFor(a)} className="text-indigo-700" data-testid={`rdv-replanifier-${a.id}`}>
+                              <ArrowsClockwise size={14} className="mr-1" /> Replanifier
+                            </Button>
+                          )}
+                          {peutSaisir && (<>
                           <Button size="sm" variant="outline" disabled={busy === a.id} onClick={() => setResult(a, "effectue")} className="text-green-700" data-testid={`rdv-effectue-${a.id}`}>
                             <CheckCircle size={14} className="mr-1" /> Effectué
                           </Button>
@@ -309,6 +326,7 @@ export default function RendezVous() {
                               <XCircle size={14} />
                             </Button>
                           )}
+                          </>)}
                         </div>
                       ) : <span className="text-xs text-gray-300">—</span>}
                     </td>
@@ -320,8 +338,138 @@ export default function RendezVous() {
         </div>
       </Card>
       <BookAppointmentDialog open={newOpen} onOpenChange={setNewOpen} onCreated={load} defaultMode="nouveau" />
+      <RdvReplanifierDialog appt={replanFor} assignees={assignees} onClose={() => setReplanFor(null)}
+        onDone={(updated) => {
+          setReplanFor(null);
+          toast.success(`Rendez-vous de ${updated.lead_name || "la personne"} déplacé au ${formatDateFR(updated.date_paris)} à ${updated.heure_paris}`);
+          load();
+        }} />
       <RdvNotesDialog appt={notesFor} onClose={() => setNotesFor(null)} onSaved={(updated) => { setNotesFor((cur) => ({ ...cur, ...updated })); load(); }} />
     </div>
+  );
+}
+
+// Replanifier un rendez-vous (2026-12-07) : nouveau créneau libre de la
+// personne assignée (ou d'une autre), motif, et prospect prévenu de la
+// nouvelle date (email + SMS) — coché par défaut.
+function RdvReplanifierDialog({ appt, assignees, onClose, onDone }) {
+  const [commercialId, setCommercialId] = useState("");
+  const [date, setDate] = useState(today());
+  const [time, setTime] = useState("");
+  const [slots, setSlots] = useState([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [motif, setMotif] = useState("");
+  const [prevenir, setPrevenir] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!appt) return;
+    setCommercialId(appt.commercial_id || ""); setDate(today()); setTime("");
+    setMotif(appt.statut_suivi === "absent" ? "Absent au rendez-vous, a rappelé" : "A rappelé en avance");
+    setPrevenir(true);
+  }, [appt?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadSlots = () => {
+    if (!appt || !commercialId || !date) { setSlots([]); return; }
+    setLoadingSlots(true);
+    api.get("/call-center/availability", { params: { commercial_id: commercialId, date } })
+      .then((r) => {
+        // Le créneau actuel du RDV est libéré par la replanification.
+        const cs = (r.data.creneaux || []).map((c) => (commercialId === appt.commercial_id && appt.date_paris === date && c.heure === appt.heure_paris && !c.passe
+          ? { ...c, disponible: true, pris: false, actuel: true } : c));
+        setSlots(cs);
+        setTime((t) => (cs.some((c) => c.heure === t && c.disponible) ? t : ""));
+      })
+      .catch(() => setSlots([]))
+      .finally(() => setLoadingSlots(false));
+  };
+  useEffect(loadSlots, [appt?.id, commercialId, date]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!appt) return null;
+  const autres = assignees.some((u) => u.id === appt.commercial_id) ? assignees
+    : [{ id: appt.commercial_id, name: appt.commercial_name || "Personne actuelle" }, ...assignees];
+
+  const save = async () => {
+    if (!date || !time) return toast.error("Choisissez un créneau libre");
+    setSaving(true);
+    try {
+      const { data } = await api.post(`/call-center/appointments/${appt.id}/replanifier`, {
+        scheduled_at: new Date(`${date}T${time}:00`).toISOString(),
+        commercial_id: commercialId || undefined,
+        motif: motif.trim() || undefined,
+        prevenir,
+      });
+      onDone(data);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Replanification impossible");
+      if (e.response?.status === 409) { setTime(""); loadSlots(); }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-lg max-h-[92vh] overflow-y-auto" data-testid="rdv-replanifier-dialog">
+        <DialogHeader>
+          <DialogTitle className="font-display">Replanifier — {appt.lead_name}</DialogTitle>
+        </DialogHeader>
+        <p className="text-xs text-gray-500">
+          Rendez-vous actuel : {formatDateFR(appt.date_paris)} à {appt.heure_paris} · {appt.commercial_name || "non attribué"}
+          {appt.kind === "physique" ? ` · ${appt.location || "physique"}` : " · appel"}
+        </p>
+        <div className="space-y-3">
+          <div>
+            <label className="text-sm font-medium">Personne qui assurera le rendez-vous</label>
+            <Select value={commercialId} onValueChange={setCommercialId}>
+              <SelectTrigger data-testid="rdv-replanifier-assignee"><SelectValue placeholder="Choisir" /></SelectTrigger>
+              <SelectContent>
+                {autres.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}{u.id === appt.commercial_id ? " (actuelle)" : ""}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="text-sm font-medium">Nouvelle date</label>
+            <Input type="date" value={date} min={today()} onChange={(e) => setDate(e.target.value)} data-testid="rdv-replanifier-date" />
+          </div>
+          <div>
+            <label className="text-sm font-medium">Créneau libre</label>
+            {loadingSlots ? (
+              <p className="text-xs text-gray-400 mt-1">Chargement de l'agenda...</p>
+            ) : !slots.length ? (
+              <p className="text-xs text-gray-500 mt-1">Pas de créneau ce jour-là (rendez-vous du lundi au samedi, 9h-18h).</p>
+            ) : (
+              <div className="grid grid-cols-6 gap-1 mt-1" data-testid="rdv-replanifier-slots">
+                {slots.map((c) => (
+                  <button key={c.heure} type="button" disabled={!c.disponible} onClick={() => setTime(c.heure)}
+                    title={c.actuel ? "Créneau actuel" : c.pris ? "Déjà pris" : c.passe ? "Passé" : "Libre"}
+                    className={`text-xs py-1.5 rounded border ${time === c.heure ? "bg-[#0a0a0a] text-white border-[#0a0a0a]"
+                      : c.actuel ? "border-indigo-300 text-indigo-700"
+                      : c.disponible ? "border-gray-200 hover:bg-gray-50" : "border-gray-100 text-gray-300 line-through cursor-not-allowed"}`}>
+                    {c.heure}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div>
+            <label className="text-sm font-medium">Motif</label>
+            <Input value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="A rappelé en avance, empêchement..." data-testid="rdv-replanifier-motif" />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} data-testid="rdv-replanifier-prevenir" />
+            Envoyer la nouvelle date au prospect (email + SMS)
+          </label>
+        </div>
+        <div className="flex justify-end gap-2 mt-2">
+          <Button variant="outline" onClick={onClose} disabled={saving}>Fermer</Button>
+          <Button onClick={save} disabled={saving || !time} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="rdv-replanifier-save">
+            {saving ? "..." : "Replanifier"}
+          </Button>
+        </div>
+        <p className="text-[11px] text-gray-400">Le changement est noté sur le rendez-vous et dans l'historique du prospect.</p>
+      </DialogContent>
+    </Dialog>
   );
 }
 

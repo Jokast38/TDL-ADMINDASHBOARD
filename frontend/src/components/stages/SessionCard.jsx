@@ -57,7 +57,7 @@ export default function SessionCard({ s, color, showFormation, animateurs, onOpe
       <p className="flex items-center gap-1 text-xs text-gray-500 mt-2"><MapPin size={12} /> {s.lieu_ville || "Lieu non précisé"}</p>
 
       <div className="mt-3">
-        <FillGauge inscrits={s.nb_inscrits || 0} capacite={s.capacite_max || 0} ratio={ratio} />
+        <FillGauge inscrits={s.nb_inscrits || 0} capacite={s.capacite_max || 0} ratio={ratio} enAttente={s.nb_en_attente || 0} />
       </div>
 
       <div className="flex items-center flex-wrap gap-1.5 mt-3">

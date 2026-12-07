@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -12,63 +11,16 @@ import FillGauge from "./FillGauge";
 import EmargementPanel from "./EmargementPanel";
 import FormateursDialog from "./FormateursDialog";
 import { extractCreneau, placesRestantes, fillRatio, displayStatus } from "./stageHelpers";
-import { paymentLabel, paymentBadgeClass } from "@/lib/paymentStatus";
+import SessionBilan from "./SessionBilan";
 
 const STATUT_LABELS = { planifie: "Planifié", en_cours: "En cours", complet: "Complet", termine: "Terminé", annule: "Annulé" };
 
-// Même code couleur que les colonnes du Kanban dossiers (voir
-// frontend/src/pages/Dossiers.jsx::COLUMNS) — demande du 2026-10-23 :
-// repérer d'un coup d'œil, depuis la liste des inscrits d'une session, où en
-// est le dossier de chacun (vert = terminé).
-const DOSSIER_STATUS_LABELS = {
-  nouveau: "Nouveau", en_verification: "En vérification", complet: "Complet",
-  soumis_ants: "Soumis ANTS", termine: "Terminé", rejete: "Rejeté",
-};
-const DOSSIER_STATUS_STYLE = {
-  nouveau: "bg-gray-50 border-gray-300",
-  en_verification: "bg-amber-50 border-amber-300",
-  complet: "bg-blue-50 border-blue-300",
-  soumis_ants: "bg-gray-200 border-gray-400",
-  termine: "bg-green-50 border-green-400",
-  rejete: "bg-red-50 border-red-300",
-};
-const DOSSIER_STATUS_BADGE = {
-  nouveau: "border-gray-300 text-gray-600",
-  en_verification: "border-amber-400 text-amber-700",
-  complet: "border-blue-400 text-blue-700",
-  soumis_ants: "border-gray-500 text-gray-700",
-  termine: "border-green-500 text-green-700",
-  rejete: "border-red-400 text-red-700",
-};
 
-// État du compte CMA (2026-12-07) — seulement pour les formations qui en
-// demandent un (VTC / Taxi), ou si l'équipe l'a déjà renseigné. Mêmes
-// valeurs que la colonne CMA de la page Inscriptions.
-const CMA_BADGE = {
-  OUI: ["CMA OK", "bg-green-50 text-green-700 border-green-200"],
-  NON: ["Pas de CMA", "bg-red-50 text-red-700 border-red-200"],
-  "En vérification": ["CMA en vérif.", "bg-amber-50 text-amber-700 border-amber-200"],
-  "A payer": ["CMA à payer", "bg-amber-50 text-amber-700 border-amber-200"],
-  "Pièces refusées": ["CMA pièces refusées", "bg-red-50 text-red-700 border-red-200"],
-};
-function CmaBadge({ r }) {
-  const besoin = /VTC|TAXI/i.test(r.category || "") || r.cma;
-  if (!besoin) return null;
-  const [label, cls] = CMA_BADGE[r.cma] || (r.cma ? [`CMA : ${r.cma}`, "bg-gray-50 text-gray-700 border-gray-200"] : ["CMA à renseigner", "bg-gray-50 text-gray-500 border-gray-200"]);
-  return (
-    <Badge variant="outline" className={`text-[10px] ${cls}`} title={r.cma_dossier_number ? `N° dossier CMA : ${r.cma_dossier_number}` : "Compte CMA"}>
-      {label}
-    </Badge>
-  );
-}
-
-// Panneau latéral de détail d'une session — récap, jauge, inscrits, actions.
+// Panneau de détail d'une session, presque plein écran depuis le 2026-12-07 :
+// infos + actions à gauche, compte rendu des inscrits (SessionBilan) à droite.
 // Le bouton "Modifier" délègue au formulaire existant (onEdit), qui reste la
 // même Dialog qu'avant (aucune logique métier réécrite).
 export default function SessionDrawer({ stage, onClose, animateurs, onEdit, onToggleLock, onDelete, onDuplicate, onDownloadAnts, onStageUpdated }) {
-  const navigate = useNavigate();
-  const [roster, setRoster] = useState([]);
-  const [loadingRoster, setLoadingRoster] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [acces, setAcces] = useState(null);
   const [savingAcces, setSavingAcces] = useState(false);
@@ -93,15 +45,6 @@ export default function SessionDrawer({ stage, onClose, animateurs, onEdit, onTo
     }
   };
 
-  useEffect(() => {
-    if (!stage) return;
-    setLoadingRoster(true);
-    api.get(`/stages/${stage.id}/roster`)
-      .then((r) => setRoster(r.data))
-      .catch(() => { toast.error("Erreur de chargement des inscrits"); setRoster([]); })
-      .finally(() => setLoadingRoster(false));
-  }, [stage]);
-
   if (!stage) return null;
   const s = stage;
   const creneau = s.creneau || extractCreneau(s.notes);
@@ -116,12 +59,13 @@ export default function SessionDrawer({ stage, onClose, animateurs, onEdit, onTo
 
   return (
     <Sheet open={!!stage} onOpenChange={(v) => !v && onClose()}>
-      <SheetContent className="w-full sm:max-w-md overflow-y-auto" data-testid="stage-drawer">
+      <SheetContent className="w-full sm:max-w-[min(1280px,96vw)] overflow-y-auto" data-testid="stage-drawer">
         <SheetHeader>
           <SheetTitle className="pr-6">{s.formation_titre}</SheetTitle>
         </SheetHeader>
 
-        <div className="space-y-4 mt-4 text-sm">
+        <div className="grid lg:grid-cols-[300px_minmax(0,1fr)] gap-6 mt-4">
+          <div className="space-y-4 text-sm print:hidden">
           <div className="flex items-center flex-wrap gap-1.5">
             <Badge variant="outline">{STATUT_LABELS[status] || status}</Badge>
             {creneau && <Badge variant="outline">{creneau === "JOUR" ? "☀️ Jour" : "🌙 Soir"} {s.heure_debut}–{s.heure_fin}</Badge>}
@@ -130,7 +74,7 @@ export default function SessionDrawer({ stage, onClose, animateurs, onEdit, onTo
           <p className="flex items-center gap-1.5 text-gray-600"><Calendar size={14} /> {s.date_debut} → {s.date_fin}</p>
           <p className="flex items-center gap-1.5 text-gray-600"><MapPin size={14} /> {s.lieu_ville || "Lieu non précisé"}</p>
 
-          <FillGauge inscrits={s.nb_inscrits || 0} capacite={s.capacite_max || 0} ratio={ratio} />
+          <FillGauge inscrits={s.nb_inscrits || 0} capacite={s.capacite_max || 0} ratio={ratio} enAttente={s.nb_en_attente || 0} />
           <p className="text-xs text-gray-500">{rest} place(s) restante(s){s.external_reserved ? ` (${s.external_reserved} réservée(s) ailleurs)` : ""}</p>
 
           <div className="flex items-center justify-between gap-2">
@@ -207,45 +151,11 @@ export default function SessionDrawer({ stage, onClose, animateurs, onEdit, onTo
             </AlertDialog>
           </div>
 
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 mb-2"><Users size={13} /> Inscrits ({roster.filter((r) => !r.reservation_non_payee).length})
-              {roster.some((r) => r.reservation_non_payee) && (
-                <span className="font-normal text-amber-700"> · {roster.filter((r) => r.reservation_non_payee).length} réservation(s) non payée(s), hors session</span>
-              )}</p>
-            <div className="space-y-1 max-h-72 overflow-y-auto border border-gray-100 rounded-md p-2">
-              {loadingRoster ? (
-                <p className="text-xs text-gray-400 text-center py-4">Chargement...</p>
-              ) : roster.length ? (
-                roster.map((r) => (
-                  <div
-                    key={r.id}
-                    className={`flex items-center justify-between text-xs border rounded-md px-2.5 py-1.5 ${DOSSIER_STATUS_STYLE[r.dossier_status] || "bg-gray-50 border-gray-200"} ${r.dossier_id ? "cursor-pointer hover:brightness-95 transition-[filter]" : ""}`}
-                    onClick={() => r.dossier_id && navigate("/admin/dossiers", { state: { openDossierId: r.dossier_id } })}
-                    title={r.dossier_id ? "Ouvrir son dossier" : "Aucun dossier lié"}
-                    data-testid={`stage-roster-row-${r.id}`}
-                  >
-                    <div className="min-w-0">
-                      <p className="font-medium truncate">{r.student_name}</p>
-                      <p className="text-gray-400 truncate">{r.student_email}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0 ml-2 flex-wrap justify-end">
-                      <CmaBadge r={r} />
-                      {r.dossier_status && (
-                        <Badge variant="outline" className={`text-[10px] ${DOSSIER_STATUS_BADGE[r.dossier_status] || ""}`}>
-                          {DOSSIER_STATUS_LABELS[r.dossier_status] || r.dossier_status}
-                        </Badge>
-                      )}
-                      <Badge variant="outline" className={`text-[10px] ${paymentBadgeClass(r.payment_status)}`}
-                        title={r.reservation_non_payee ? "Réservé sur le site sans payer : pas dans la session tant que le paiement n'est pas « Payé »" : undefined}>
-                        {r.reservation_non_payee ? "Réservation non payée" : paymentLabel(r.payment_status)}
-                      </Badge>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="text-xs text-gray-400 text-center py-4">Aucun candidat affecté pour l'instant.</p>
-              )}
-            </div>
+          </div>
+
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-sm font-semibold mb-3"><Users size={15} /> Compte rendu des inscrits</p>
+            <SessionBilan stage={s} refreshKey={`${s.nb_inscrits}-${s.capacite_max}-${s.statut}`} />
           </div>
         </div>
       </SheetContent>

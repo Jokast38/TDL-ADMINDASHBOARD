@@ -45,6 +45,15 @@ class CallAppointmentUpdate(BaseModel):
     formation_titre: Optional[str] = None
 
 
+class RdvReplanifierIn(BaseModel):
+    """Replanification d'un RDV (2026-12-07) : la personne rappelle avant
+    l'heure, ou était absente, et demande un autre créneau."""
+    scheduled_at: str
+    commercial_id: Optional[str] = None
+    motif: Optional[str] = None
+    prevenir: bool = True
+
+
 class RdvResultatIn(BaseModel):
     """Résultat d'un RDV saisi par la personne assignée : "effectue" (le RDV
     a eu lieu) ou "absent" (le lead ne s'est pas présenté)."""

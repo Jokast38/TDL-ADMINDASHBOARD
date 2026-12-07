@@ -1047,7 +1047,8 @@ async def send_understaffed_session_alerts() -> int:
 
     notified = 0
     for stage in stages:
-        nb_inscrits = await db.inscriptions.count_documents({"stage_id": stage["id"], "status": "active"})
+        from services.session_bilan import places_prises
+        nb_inscrits = await places_prises(stage["id"])  # réglés seulement (2026-12-07)
         # Toujours marquer la session comme vérifiée, même si elle est pleine
         # — sans ça, une session qui franchit le seuil des 10 jours sans être
         # sous-effectif serait réévaluée indéfiniment à chaque passage de la

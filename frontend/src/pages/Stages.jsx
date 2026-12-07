@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Trash, UploadSimple, Books, MagnifyingGlass, SquaresFour, ListBullets, FunnelSimple, CalendarPlus } from "@phosphor-icons/react";
+import { Plus, Trash, UploadSimple, Books, MagnifyingGlass, SquaresFour, ListBullets, FunnelSimple, CalendarPlus, ChartBar } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { normalizeLocation } from "@/lib/normalizeLocation";
@@ -17,6 +17,7 @@ import LocationFilter from "@/components/stages/LocationFilter";
 import MonthNavigator from "@/components/stages/MonthNavigator";
 import SessionCard from "@/components/stages/SessionCard";
 import SessionDrawer from "@/components/stages/SessionDrawer";
+import SessionsBilan from "@/components/stages/SessionsBilan";
 import GenerationRecupDialog from "@/components/stages/GenerationRecupDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import CalendarView from "@/components/stages/CalendarView";
@@ -465,6 +466,7 @@ export default function Stages() {
         <div className="flex border border-gray-200 rounded-md overflow-hidden shrink-0 ml-auto">
           <button className={`p-1.5 ${view === "list" ? "bg-[#0a0a0a] text-white" : "bg-white text-gray-500"}`} onClick={() => setParam("vue", null)} title="Vue liste"><ListBullets size={15} /></button>
           <button className={`p-1.5 ${view === "calendar" ? "bg-[#0a0a0a] text-white" : "bg-white text-gray-500"}`} onClick={() => setParam("vue", "calendar")} title="Vue calendrier"><SquaresFour size={15} /></button>
+          <button className={`px-2 py-1.5 flex items-center gap-1 text-xs font-medium ${view === "bilan" ? "bg-[#0a0a0a] text-white" : "bg-white text-gray-600"}`} onClick={() => setParam("vue", "bilan")} title="Bilan et comptes rendus" data-testid="stages-view-bilan"><ChartBar size={15} /> Bilan</button>
         </div>
         {hasActiveFilters && (
           <button className="text-xs text-gray-400 hover:text-red-600 underline shrink-0" onClick={resetFilters}>Réinitialiser</button>
@@ -491,7 +493,18 @@ export default function Stages() {
         )}
       </div>
 
-      {!periodList.length && (
+      {view === "bilan" && (
+        <SessionsBilan
+          formations={formations}
+          initialFormation={activeFormation}
+          onOpen={(id) => {
+            const target = items.find((x) => x.id === id);
+            if (target) setDrawerStage(target);
+          }}
+        />
+      )}
+
+      {!periodList.length && view !== "bilan" && (
         <Card className="p-12 text-center border-dashed">
           <p className="text-gray-500 mb-3">
             Aucune session{activeFormation !== "all" ? "" : ""}{selectedLocations.length ? ` à ${selectedLocations.join(", ")}` : ""}.
