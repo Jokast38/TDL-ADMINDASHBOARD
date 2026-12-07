@@ -150,3 +150,19 @@ export async function toutesLesPages(url, params, taillePage = 200) {
   }
   return items;
 }
+
+// Jour (AAAA-MM-JJ, heure de Paris) d'une date ISO ou Meta (« …+0000 »).
+export function jourParis(valeur) {
+  if (!valeur) return "";
+  const s = String(valeur).replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? s.slice(0, 10) : d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+}
+
+// Filtre « Du / Au » côté écran (bornes incluses, vides = pas de limite).
+export function dansPeriode(valeur, du, au) {
+  if (!du && !au) return true;
+  const j = jourParis(valeur);
+  if (!j) return false;
+  return (!du || j >= du) && (!au || j <= au);
+}

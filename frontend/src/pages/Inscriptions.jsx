@@ -21,7 +21,7 @@ import {
 import { NotePencil } from "@phosphor-icons/react";
 import { MagnifyingGlass, PencilSimple, XCircle, ArrowCounterClockwise, PhoneCall, Check, Trash, GraduationCap, Hourglass, CaretRight, CaretDown, Plus, CreditCard, CalendarCheck, ArrowsClockwise, DownloadSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { telechargerCsv } from "@/lib/exportCsv";
+import { telechargerCsv, dansPeriode } from "@/lib/exportCsv";
 
 const fmtMoney = (n) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n || 0);
 
@@ -220,6 +220,9 @@ export default function Inscriptions() {
   const [originFilter, setOriginFilter] = useState("all"); // all | website | walkin | imported
   const [monthFilter, setMonthFilter] = useState("all"); // all | "YYYY-MM" (mois de la session de formation)
   const [lieuFilter, setLieuFilter] = useState("all"); // all | lieu_ville exact
+  // Période sur la date d'inscription (2026-12-07) — sert aussi à l'export CSV.
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
 
   // Section "Demandes de rappel" : repliée par défaut pour laisser la place à
@@ -478,10 +481,11 @@ export default function Inscriptions() {
     const matchesOrigin = originFilter === "all" ? true : getOrigin(i) === originFilter;
     const matchesMonth = monthFilter === "all" ? true : i.session_month === monthFilter;
     const matchesLieu = lieuFilter === "all" ? true : i.lieu_ville === lieuFilter;
-    return matchesQuery && matchesPayment && matchesTraitement && matchesStatus && matchesContact && matchesFormation && matchesOrigin && matchesMonth && matchesLieu;
-  }), [items, q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter]);
+    const matchesDate = dansPeriode(i.created_at, dateFrom, dateTo);
+    return matchesQuery && matchesPayment && matchesTraitement && matchesStatus && matchesContact && matchesFormation && matchesOrigin && matchesMonth && matchesLieu && matchesDate;
+  }), [items, q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, dateFrom, dateTo]);
 
-  useEffect(() => { setPage(1); }, [q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter]);
+  useEffect(() => { setPage(1); }, [q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, dateFrom, dateTo]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -600,7 +604,7 @@ export default function Inscriptions() {
             }}
             data-testid="inscriptions-export-csv"
           >
-            <DownloadSimple size={16} className="mr-1" /> Exporter en CSV
+            <DownloadSimple size={16} className="mr-1" /> Exporter en CSV ({filtered.length})
           </Button>
           <Button className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" onClick={openWalkin} data-testid="walkin-btn">
             <Plus size={16} className="mr-1" /> Inscrire sur place
@@ -747,6 +751,13 @@ export default function Inscriptions() {
             {lieuOptions.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
           </SelectContent>
         </Select>
+        <label className="text-xs text-gray-600 flex items-center gap-1" title="Date d'inscription">
+          Inscrit du <Input type="date" className="w-36 h-9" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} data-testid="filter-date-from" />
+        </label>
+        <label className="text-xs text-gray-600 flex items-center gap-1">
+          au <Input type="date" className="w-36 h-9" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} data-testid="filter-date-to" />
+        </label>
+        {(dateFrom || dateTo) && <Button variant="ghost" size="sm" onClick={() => { setDateFrom(""); setDateTo(""); }}>Toutes les dates</Button>}
       </div>
 
       {byAgent.length > 0 && (

@@ -28,7 +28,7 @@ import {
   LinkSimple, UploadSimple, Tag, CalendarPlus, CreditCard, CheckCircle, PhoneOutgoing, DownloadSimple,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { telechargerCsv, toutesLesPages } from "@/lib/exportCsv";
+import { telechargerCsv, toutesLesPages, dansPeriode } from "@/lib/exportCsv";
 import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import ScheduleCallbackDialog from "@/components/ScheduleCallbackDialog";
 import { TraiteParCell } from "@/components/SuiviProspect";
@@ -651,6 +651,8 @@ function CosmosiaTab() {
   const [campaignOptions, setCampaignOptions] = useState([]);
   const [villeFilter, setVilleFilter] = useState("");
   const [sortBy, setSortBy] = useState("demande"); // demande | import
+  const [cosmoDateFrom, setCosmoDateFrom] = useState("");
+  const [cosmoDateTo, setCosmoDateTo] = useState("");
   const [villeOptions, setVilleOptions] = useState([]);
   const [interestFilter, setInterestFilter] = useState("all");
   const [allInterests, setAllInterests] = useState([]);
@@ -688,6 +690,10 @@ function CosmosiaTab() {
   const requestSeq = useRef(0);
   const filterParams = () => {
     const params = { source: "cosmosia", sort: sortBy === "demande" ? "demande" : undefined };
+    // Période (2026-12-07) : sur la date de demande ou d'import, selon le tri.
+    if (cosmoDateFrom) params.date_from = cosmoDateFrom;
+    if (cosmoDateTo) params.date_to = cosmoDateTo;
+    if ((cosmoDateFrom || cosmoDateTo) && sortBy === "demande") params.date_champ = "demande";
     if (search.trim()) params.q = search.trim();
     if (campaignFilter) params.campaign = campaignFilter;
     if (villeFilter) params.ville = villeFilter;
@@ -730,7 +736,7 @@ function CosmosiaTab() {
   useEffect(() => {
     if (isFirstCosmosiaFilterRun.current) { isFirstCosmosiaFilterRun.current = false; return; }
     if (page === 1) load(1); else setPage(1);
-  }, [search, campaignFilter, villeFilter, qualifFilter, statutQuickFilter, interestFilter, sortBy]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [search, campaignFilter, villeFilter, qualifFilter, statutQuickFilter, interestFilter, sortBy, cosmoDateFrom, cosmoDateTo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     api.get("/leads/campaigns", { params: { source: "cosmosia" } }).then(({ data }) => setCampaignOptions(data)).catch(() => {});
     api.get("/leads/villes").then(({ data }) => setVilleOptions(data)).catch(() => {});
@@ -911,6 +917,13 @@ function CosmosiaTab() {
             <SelectItem value="import">Trier par date d'import</SelectItem>
           </SelectContent>
         </Select>
+        <label className="text-xs text-gray-600 flex items-center gap-1" title={sortBy === "demande" ? "Date de la demande Cosmosia" : "Date d'import"}>
+          Du <Input type="date" className="w-36 h-9" value={cosmoDateFrom} onChange={(e) => setCosmoDateFrom(e.target.value)} data-testid="cosmosia-date-from" />
+        </label>
+        <label className="text-xs text-gray-600 flex items-center gap-1">
+          Au <Input type="date" className="w-36 h-9" value={cosmoDateTo} min={cosmoDateFrom || undefined} onChange={(e) => setCosmoDateTo(e.target.value)} data-testid="cosmosia-date-to" />
+        </label>
+        {(cosmoDateFrom || cosmoDateTo) && <Button variant="ghost" size="sm" onClick={() => { setCosmoDateFrom(""); setCosmoDateTo(""); }}>Toutes les dates</Button>}
       </div>
 
       {/* Onglets par formation d'intérêt — même logique que la page Prospects
@@ -1133,6 +1146,9 @@ function MetaEventsTab() {
   const metaVille = (l) => l.ville || null;
   const [interestFilter, setInterestFilter] = useState("all");
   const [villeFilter, setVilleFilter] = useState("all");
+  // Période sur la date de la demande Meta (2026-12-07) — sert aussi à l'export.
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const uniqueInterests = useMemo(() => {
     const s = new Set(items.map((l) => canonicalizeInterest(l.form_name || l.campaign_name)));
     const sorted = Array.from(s).filter((v) => v !== "Inconnus").sort();
@@ -1144,9 +1160,10 @@ function MetaEventsTab() {
   }, [items]);
   const filteredItems = useMemo(() => items.filter((l) =>
     (interestFilter === "all" || canonicalizeInterest(l.form_name || l.campaign_name) === interestFilter) &&
-    (villeFilter === "all" || metaVille(l) === villeFilter)
-  ), [items, interestFilter, villeFilter]);
-  useEffect(() => { setPage(1); }, [interestFilter, villeFilter]);
+    (villeFilter === "all" || metaVille(l) === villeFilter) &&
+    dansPeriode(l.created_time || l.created_at, dateFrom, dateTo)
+  ), [items, interestFilter, villeFilter, dateFrom, dateTo]);
+  useEffect(() => { setPage(1); }, [interestFilter, villeFilter, dateFrom, dateTo]);
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / META_LEADS_PAGE_SIZE));
   const pagedItems = filteredItems.slice((page - 1) * META_LEADS_PAGE_SIZE, page * META_LEADS_PAGE_SIZE);
@@ -1250,15 +1267,18 @@ function MetaEventsTab() {
         <div className="flex flex-wrap gap-2 shrink-0">
         <Button
           variant="outline"
-          disabled={!items.length}
+          disabled={!filteredItems.length}
+          title="Exporte les lignes correspondant aux filtres en cours (toutes pages)"
           onClick={() => {
-            telechargerCsv("prospects-meta", items, ["name", "email", "phone", "ville", "qualification", "meta_account", "campaign_name",
+            // Lignes affichées avec TOUS les filtres (formation, ville, dates,
+            // qualification, compte, campagne, recherche) — 2026-12-07.
+            telechargerCsv("prospects-meta", filteredItems, ["name", "email", "phone", "ville", "qualification", "meta_account", "campaign_name",
               "created_time", "created_at"]);
-            toast.success(`${items.length} prospect(s) Meta exporté(s)`);
+            toast.success(`${filteredItems.length} prospect(s) Meta exporté(s)`);
           }}
           data-testid="meta-export-csv"
         >
-          <DownloadSimple size={14} className="mr-1" /> Exporter en CSV ({items.length})
+          <DownloadSimple size={14} className="mr-1" /> Exporter en CSV ({filteredItems.length})
         </Button>
         <Dialog open={!!pendingImportFile} onOpenChange={(open) => !open && setPendingImportFile(null)}>
           <DialogTrigger asChild>
@@ -1321,6 +1341,13 @@ function MetaEventsTab() {
             {uniqueVilles.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
           </SelectContent>
         </Select>
+        <label className="text-xs text-gray-600 flex items-center gap-1">
+          Du <Input type="date" className="w-36 h-9" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} data-testid="meta-leads-date-from" />
+        </label>
+        <label className="text-xs text-gray-600 flex items-center gap-1">
+          Au <Input type="date" className="w-36 h-9" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} data-testid="meta-leads-date-to" />
+        </label>
+        {(dateFrom || dateTo) && <Button variant="ghost" size="sm" onClick={() => { setDateFrom(""); setDateTo(""); }}>Toutes les dates</Button>}
       </div>
 
       {/* Onglets par formation — déduits du nom du formulaire/de la campagne

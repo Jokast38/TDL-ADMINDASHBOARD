@@ -497,6 +497,9 @@ async def list_leads(
     interest_in: Optional[str] = None,
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
+    # « demande » : période sur la date de la demande Cosmosia
+    # (cosmosia_created_at) au lieu de la date d'import — 2026-12-07.
+    date_champ: Optional[str] = None,
     source: Optional[str] = None,
     campaign: Optional[str] = None,
     ville: Optional[str] = None,
@@ -594,7 +597,7 @@ async def list_leads(
             date_range["$gte"] = date_from
         if date_to:
             date_range["$lte"] = f"{date_to}T23:59:59.999999"
-        query["created_at"] = date_range
+        query["cosmosia_created_at" if date_champ == "demande" else "created_at"] = date_range
 
     # Un commercial/responsable commercial avec des catégories assignées ne voit
     # que ses leads (+ ceux sans catégorie déduite, pour ne jamais en perdre) —
@@ -613,7 +616,7 @@ async def list_leads(
             {"$or": [{"category": {"$in": assigned}}, {"category": None}, {"category": {"$exists": False}}]}
         ]
 
-    cache_key = ("list", tag, status, contacted, has_email, has_phone, q, interest_in, date_from, date_to, source, campaign, ville, qualification,
+    cache_key = ("list", tag, status, contacted, has_email, has_phone, q, interest_in, date_from, date_to, date_champ, source, campaign, ville, qualification,
                  statut, pipeline_status, assigned_to, origin, category, page, page_size,
                  tuple(sorted(assigned)) if scoped else None, sort, sms_qualif)
     cached = _leads_cache_get(cache_key)
