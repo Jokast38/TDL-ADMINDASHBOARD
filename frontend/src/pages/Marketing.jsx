@@ -25,9 +25,10 @@ import {
   ChartLineUp, MagnifyingGlass, Megaphone, EnvelopeSimple, ShareNetwork, Sparkle,
   EnvelopeOpen, Cursor, PaperPlaneTilt, WarningCircle, Paperclip, X as XIcon, PencilSimple,
   Browser, ArrowSquareOut, Robot, PhoneCall, LinkedinLogo, Phone, Headset, NotePencil,
-  LinkSimple, UploadSimple, Tag, CalendarPlus, CreditCard, CheckCircle, PhoneOutgoing,
+  LinkSimple, UploadSimple, Tag, CalendarPlus, CreditCard, CheckCircle, PhoneOutgoing, DownloadSimple,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { telechargerCsv, toutesLesPages } from "@/lib/exportCsv";
 import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import ScheduleCallbackDialog from "@/components/ScheduleCallbackDialog";
 import { TraiteParCell } from "@/components/SuiviProspect";
@@ -685,10 +686,8 @@ function CosmosiaTab() {
   // pouvait laisser la pagination figée si les réponses arrivaient dans le
   // désordre).
   const requestSeq = useRef(0);
-  const load = (pageOverride) => {
-    const myRequestId = ++requestSeq.current;
-    setLoading(true);
-    const params = { source: "cosmosia", page: pageOverride ?? page, page_size: COSMOSIA_PAGE_SIZE, sort: sortBy === "demande" ? "demande" : undefined };
+  const filterParams = () => {
+    const params = { source: "cosmosia", sort: sortBy === "demande" ? "demande" : undefined };
     if (search.trim()) params.q = search.trim();
     if (campaignFilter) params.campaign = campaignFilter;
     if (villeFilter) params.ville = villeFilter;
@@ -698,6 +697,26 @@ function CosmosiaTab() {
       const rawValues = allInterests.filter((raw) => canonicalizeInterest(raw) === interestFilter);
       params.interest_in = (rawValues.length ? rawValues : [interestFilter]).join("|");
     }
+    return params;
+  };
+  const [exporting, setExporting] = useState(false);
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const rows = await toutesLesPages("/leads", filterParams());
+      telechargerCsv("prospects-cosmosia", rows, ["name", "email", "phone", "ville", "interest", "campaign", "statut", "qualification",
+        "cosmosia_created_at", "created_at"]);
+      toast.success(`${rows.length} prospect(s) Cosmosia exporté(s)`);
+    } catch {
+      toast.error("Export impossible, réessayez");
+    } finally {
+      setExporting(false);
+    }
+  };
+  const load = (pageOverride) => {
+    const myRequestId = ++requestSeq.current;
+    setLoading(true);
+    const params = { ...filterParams(), page: pageOverride ?? page, page_size: COSMOSIA_PAGE_SIZE };
     api.get("/leads", { params })
       .then(({ data }) => {
         if (myRequestId !== requestSeq.current) return;
@@ -813,10 +832,15 @@ function CosmosiaTab() {
             doublons automatiquement écartés.
           </p>
         </div>
-        <label className="inline-flex items-center gap-2 text-sm cursor-pointer px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 shrink-0">
-          <UploadSimple size={14} /> {importing ? "Import..." : "Importer un export CSV"}
-          <input type="file" accept=".csv" className="hidden" onChange={pickImportFile} disabled={importing} data-testid="cosmosia-import-input" />
-        </label>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <Button variant="outline" onClick={exportCsv} disabled={exporting || !total} data-testid="cosmosia-export-csv">
+            <DownloadSimple size={14} className="mr-1" /> {exporting ? "Export…" : `Exporter en CSV (${total})`}
+          </Button>
+          <label className="inline-flex items-center gap-2 text-sm cursor-pointer px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 shrink-0">
+            <UploadSimple size={14} /> {importing ? "Import..." : "Importer un export CSV"}
+            <input type="file" accept=".csv" className="hidden" onChange={pickImportFile} disabled={importing} data-testid="cosmosia-import-input" />
+          </label>
+        </div>
       </div>
 
       {/* ── Cartes KPI + CA potentiel (même maquette que Leads.jsx) ── */}
@@ -1223,6 +1247,19 @@ function MetaEventsTab() {
           </p>
         </div>
 
+        <div className="flex flex-wrap gap-2 shrink-0">
+        <Button
+          variant="outline"
+          disabled={!items.length}
+          onClick={() => {
+            telechargerCsv("prospects-meta", items, ["name", "email", "phone", "ville", "qualification", "meta_account", "campaign_name",
+              "created_time", "created_at"]);
+            toast.success(`${items.length} prospect(s) Meta exporté(s)`);
+          }}
+          data-testid="meta-export-csv"
+        >
+          <DownloadSimple size={14} className="mr-1" /> Exporter en CSV ({items.length})
+        </Button>
         <Dialog open={!!pendingImportFile} onOpenChange={(open) => !open && setPendingImportFile(null)}>
           <DialogTrigger asChild>
             <label className="inline-flex items-center gap-2 text-sm cursor-pointer px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 shrink-0">
@@ -1247,6 +1284,7 @@ function MetaEventsTab() {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">

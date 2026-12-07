@@ -23,9 +23,10 @@ import { formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
 import {
   Plus, UploadSimple, FileXls, FileCode, MagnifyingGlass, Trash, Phone,
   EnvelopeSimple, PaperPlaneTilt, Warning, X, UsersThree, PencilSimple, GraduationCap,
-  EnvelopeOpen, Eye, Megaphone, ArrowsClockwise, CalendarPlus, NotePencil, CreditCard, PhoneOutgoing,
+  EnvelopeOpen, Eye, Megaphone, ArrowsClockwise, CalendarPlus, NotePencil, CreditCard, PhoneOutgoing, DownloadSimple,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { telechargerCsv, toutesLesPages } from "@/lib/exportCsv";
 import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import SendPaymentLinkDialog from "@/components/SendPaymentLinkDialog";
 import SmsCampaignDialog from "@/components/SmsCampaignDialog";
@@ -685,27 +686,45 @@ function LeadsList() {
   // requête plus récente a déjà été lancée (filtre changé, page changée) est
   // ignorée, même si le réseau la fait arriver en dernier ("race condition").
   const requestSeq = useRef(0);
+  // Filtres en cours, partagés par la liste et l'export CSV.
+  const filterParams = () => {
+    const params = {};
+    if (q) params.q = q;
+    if (statutQuickFilter) params.statut = statutQuickFilter;
+    if (contactedFilter !== "all") params.contacted = contactedFilter === "yes";
+    if (callOnlyFilter) params.has_email = false;
+    if (dateFrom) params.date_from = dateFrom;
+    if (dateTo) params.date_to = dateTo;
+    if (villeFilter !== "all") params.ville = villeFilter;
+    if (originFilter !== "all") params.origin = originFilter;
+    if (smsQualifFilter !== "all") params.sms_qualif = smsQualifFilter;
+    if (interestFilter !== "all") {
+      // Le regroupement (VTC, Taxi, ...) est calculé côté client via
+      // canonicalizeInterest() ; on envoie au backend les valeurs brutes
+      // correspondantes pour filtrer sur TOUTE la base, pas juste la page.
+      const rawValues = allInterests.filter((raw) => canonicalizeInterest(raw) === interestFilter);
+      params.interest_in = (rawValues.length ? rawValues : [interestFilter]).join("|");
+    }
+    return params;
+  };
+  const [exporting, setExporting] = useState(false);
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const rows = await toutesLesPages("/leads", filterParams());
+      telechargerCsv("prospects", rows, ["name", "email", "phone", "ville", "interest", "statut", "qualification", "source", "campaign", "contacted", "relance_count", "created_at"]);
+      toast.success(`${rows.length} prospect(s) exporté(s)`);
+    } catch {
+      toast.error("Export impossible, réessayez");
+    } finally {
+      setExporting(false);
+    }
+  };
   const load = async (pageOverride) => {
     const myRequestId = ++requestSeq.current;
     setLoading(true);
     try {
-      const params = { page: pageOverride ?? page, page_size: PAGE_SIZE };
-      if (q) params.q = q;
-      if (statutQuickFilter) params.statut = statutQuickFilter;
-      if (contactedFilter !== "all") params.contacted = contactedFilter === "yes";
-      if (callOnlyFilter) params.has_email = false;
-      if (dateFrom) params.date_from = dateFrom;
-      if (dateTo) params.date_to = dateTo;
-      if (villeFilter !== "all") params.ville = villeFilter;
-      if (originFilter !== "all") params.origin = originFilter;
-      if (smsQualifFilter !== "all") params.sms_qualif = smsQualifFilter;
-      if (interestFilter !== "all") {
-        // Le regroupement (VTC, Taxi, ...) est calculé côté client via
-        // canonicalizeInterest() ; on envoie au backend les valeurs brutes
-        // correspondantes pour filtrer sur TOUTE la base, pas juste la page.
-        const rawValues = allInterests.filter((raw) => canonicalizeInterest(raw) === interestFilter);
-        params.interest_in = (rawValues.length ? rawValues : [interestFilter]).join("|");
-      }
+      const params = { ...filterParams(), page: pageOverride ?? page, page_size: PAGE_SIZE };
       const { data } = await api.get("/leads", { params });
       if (myRequestId !== requestSeq.current) return; // réponse obsolète, une requête plus récente est déjà en cours
       setItems(data.items);
@@ -1305,6 +1324,9 @@ function LeadsList() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={exportCsv} disabled={exporting || !total} data-testid="leads-export-csv">
+            <DownloadSimple size={16} className="mr-1" /> {exporting ? "Export…" : `Exporter en CSV (${total})`}
+          </Button>
 
           {/* Importer */}
           <Dialog open={importOpen} onOpenChange={setImportOpen}>

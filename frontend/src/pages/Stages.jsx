@@ -249,7 +249,13 @@ export default function Stages() {
       const { data } = await api.post("/vtc-import/vtc-taxi-sessions", fd, { headers: { "Content-Type": "multipart/form-data" }, timeout: 120000 });
       const warn = Object.keys(data.unmatched_metiers || {}).length ? ` · ${Object.keys(data.unmatched_metiers).length} métier(s) non reconnu(s), voir console` : "";
       if (warn) console.warn("Métiers non reconnus lors de l'import :", data.unmatched_metiers);
-      toast.success(`${data.sessions_created} session(s) créée(s), ${data.inscriptions_created} inscription(s) importée(s)${warn}`);
+      if (data.sessions?.length) console.info("Sessions utilisées par l'import :", data.sessions);
+      toast.success(
+        `${data.inscriptions_created} inscription(s) importée(s) · ${data.sessions_already_existing} session(s) existante(s) réutilisée(s)`
+        + ` · ${data.sessions_created} créée(s)${data.sessions_created ? " (dates à vérifier)" : ""}`
+        + ` · ${data.inscriptions_already_existing} déjà inscrit(s), ignoré(s)${warn}`,
+        { duration: 10000 },
+      );
       load();
     } catch (err) {
       toast.error(err.response?.data?.detail || "Erreur lors de l'import du fichier Excel");

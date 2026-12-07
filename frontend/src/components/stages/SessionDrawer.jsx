@@ -41,6 +41,27 @@ const DOSSIER_STATUS_BADGE = {
   rejete: "border-red-400 text-red-700",
 };
 
+// État du compte CMA (2026-12-07) — seulement pour les formations qui en
+// demandent un (VTC / Taxi), ou si l'équipe l'a déjà renseigné. Mêmes
+// valeurs que la colonne CMA de la page Inscriptions.
+const CMA_BADGE = {
+  OUI: ["CMA OK", "bg-green-50 text-green-700 border-green-200"],
+  NON: ["Pas de CMA", "bg-red-50 text-red-700 border-red-200"],
+  "En vérification": ["CMA en vérif.", "bg-amber-50 text-amber-700 border-amber-200"],
+  "A payer": ["CMA à payer", "bg-amber-50 text-amber-700 border-amber-200"],
+  "Pièces refusées": ["CMA pièces refusées", "bg-red-50 text-red-700 border-red-200"],
+};
+function CmaBadge({ r }) {
+  const besoin = /VTC|TAXI/i.test(r.category || "") || r.cma;
+  if (!besoin) return null;
+  const [label, cls] = CMA_BADGE[r.cma] || (r.cma ? [`CMA : ${r.cma}`, "bg-gray-50 text-gray-700 border-gray-200"] : ["CMA à renseigner", "bg-gray-50 text-gray-500 border-gray-200"]);
+  return (
+    <Badge variant="outline" className={`text-[10px] ${cls}`} title={r.cma_dossier_number ? `N° dossier CMA : ${r.cma_dossier_number}` : "Compte CMA"}>
+      {label}
+    </Badge>
+  );
+}
+
 // Panneau latéral de détail d'une session — récap, jauge, inscrits, actions.
 // Le bouton "Modifier" délègue au formulaire existant (onEdit), qui reste la
 // même Dialog qu'avant (aucune logique métier réécrite).
@@ -207,7 +228,8 @@ export default function SessionDrawer({ stage, onClose, animateurs, onEdit, onTo
                       <p className="font-medium truncate">{r.student_name}</p>
                       <p className="text-gray-400 truncate">{r.student_email}</p>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                    <div className="flex items-center gap-1.5 shrink-0 ml-2 flex-wrap justify-end">
+                      <CmaBadge r={r} />
                       {r.dossier_status && (
                         <Badge variant="outline" className={`text-[10px] ${DOSSIER_STATUS_BADGE[r.dossier_status] || ""}`}>
                           {DOSSIER_STATUS_LABELS[r.dossier_status] || r.dossier_status}

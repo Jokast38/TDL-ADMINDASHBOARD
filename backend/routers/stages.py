@@ -292,7 +292,7 @@ async def stage_roster(sid: str, user: dict = Depends(require_role(*ROLES_ALL_ST
     roster = await db.inscriptions.find(
         {"stage_id": sid, "status": "active"},
         {"_id": 0, "id": 1, "student_name": 1, "student_email": 1, "student_phone": 1, "payment_status": 1, "contact_status": 1,
-         "category": 1, "source": 1, "created_by": 1, "status": 1},
+         "category": 1, "source": 1, "created_by": 1, "status": 1, "cma": 1, "cma_dossier_number": 1},
     ).sort("student_name", 1).to_list(200)
     # Réservations du site non payées (2026-11-27) : pas encore dans la
     # session pour le formateur ; signalées à l'équipe.
@@ -305,7 +305,7 @@ async def stage_roster(sid: str, user: dict = Depends(require_role(*ROLES_ALL_ST
         resas = await db.inscriptions.find(
             {"stage_choisi_id": sid, "status": "active"},
             {"_id": 0, "id": 1, "student_name": 1, "student_email": 1, "student_phone": 1, "payment_status": 1, "contact_status": 1,
-             "category": 1, "source": 1, "created_by": 1, "status": 1},
+             "category": 1, "source": 1, "created_by": 1, "status": 1, "cma": 1, "cma_dossier_number": 1},
         ).sort("student_name", 1).to_list(200)
         roster += [{**r, "reservation_non_payee": True} for r in resas if reservation_non_payee(r)]
     # Jointure vers le dossier correspondant — pour pouvoir, depuis le panneau

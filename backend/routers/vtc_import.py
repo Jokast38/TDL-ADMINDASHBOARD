@@ -87,6 +87,36 @@ _CENTRE_ADRESSE = {
     "EPINAY-SUR-SEINE": "59 avenue Joffre",
     "CREIL": "27 Place Saint-Médard",
 }
+_HEURES = {"JOUR": ("09:00", "17:00"), "SOIR": ("18:00", "22:00")}
+
+
+def _norm_ville(v: str) -> str:
+    import unicodedata
+    v = unicodedata.normalize("NFKD", v or "").encode("ascii", "ignore").decode().upper()
+    return "CREIL" if "CREIL" in v else ("EPINAY-SUR-SEINE" if "EPINAY" in v else v.strip())
+
+
+def _creneau_session(s: dict) -> str:
+    c = (s.get("creneau") or "").upper()
+    if c in ("JOUR", "SOIR"):
+        return c
+    return "SOIR" if (s.get("heure_debut") or "") >= "17" else "JOUR"
+
+
+async def session_existante(formation_id: str, year: int, month: int, centre_key: str, creneau: str):
+    """Session déjà planifiée pour cette formation, ce mois, ce centre et ce
+    créneau (2026-12-07) : avant, l'import ne reconnaissait que les sessions
+    qu'il avait lui-même créées et en recréait une au 2e lundi du mois, sans
+    horaires ni formateur, à côté de la vraie. Les sessions créées à la main
+    passent en premier, puis la plus tôt dans le mois."""
+    prefixe = f"{year}-{month:02d}"
+    stages = await db.stages.find(
+        {"formation_id": formation_id, "date_debut": {"$regex": f"^{prefixe}"}, "statut": {"$ne": "annule"}},
+        {"_id": 0},
+    ).to_list(100)
+    ok = [s for s in stages if _norm_ville(s.get("lieu_ville")) == centre_key and _creneau_session(s) == creneau]
+    ok.sort(key=lambda s: (bool(s.get("import_key")), s.get("date_debut") or ""))
+    return ok[0] if ok else None
 
 
 @router.post("/vtc-taxi-sessions")
@@ -126,6 +156,7 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
 
     sessions_created = 0
     sessions_existing = 0
+    sessions_utilisees = {}  # id -> libellé, pour le compte rendu
     inscriptions_created = 0
     inscriptions_skipped = 0
     rows_skipped_no_email = 0
@@ -201,17 +232,21 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
             stage_id = session_cache.get(session_key)
             if not stage_id:
                 marker = f"vtc_import_{year}-{month:02d}_{centre_key}_{formation['id']}_{creneau}"
-                existing_stage = await db.stages.find_one({"import_key": marker}, {"_id": 0, "id": 1})
+                existing_stage = await session_existante(formation["id"], year, month, centre_key, creneau)
                 if existing_stage:
                     stage_id = existing_stage["id"]
                     sessions_existing += 1
+                    sessions_utilisees[stage_id] = (f"{formation['title']} {_CENTRE_VILLE[centre_key]} {creneau} "
+                                                    f"du {existing_stage.get('date_debut')} (existante)")
                 else:
                     date_debut, date_fin = _second_week_bounds(year, month)
                     stage_id = str(uuid.uuid4())
                     label = "Passerelle" if is_passerelle else formation["title"]
+                    h_debut, h_fin = _HEURES[creneau]
                     await db.stages.insert_one({
                         "id": stage_id, "formation_id": formation["id"], "formation_titre": formation["title"],
                         "date_debut": date_debut, "date_fin": date_fin,
+                        "heure_debut": h_debut, "heure_fin": h_fin,
                         "lieu_adresse": _CENTRE_ADRESSE.get(centre_key, ""), "lieu_ville": _CENTRE_VILLE[centre_key],
                         "capacite_max": 25, "animateur_id": None, "statut": "planifie", "nb_inscrits": 0,
                         "creneau": creneau,
@@ -219,10 +254,14 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
                         "import_key": marker, "created_at": now_iso(),
                     })
                     sessions_created += 1
+                    sessions_utilisees[stage_id] = (f"{formation['title']} {_CENTRE_VILLE[centre_key]} {creneau} "
+                                                    f"du {date_debut} (créée, dates à vérifier)")
                 session_cache[session_key] = stage_id
 
+            # Déjà inscrit à cette formation, quelle que soit l'origine
+            # (site, sur place, import précédent) : on ne double pas.
             existing_insc = await db.inscriptions.find_one(
-                {"student_email": email.lower(), "formation_id": formation["id"], "source": "excel_import_vtc_taxi_2026"},
+                {"student_email": email.lower(), "formation_id": formation["id"], "status": {"$ne": "annulee"}},
                 {"_id": 0, "id": 1},
             )
             if existing_insc:
@@ -321,6 +360,7 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
         "sheets_processed": sheets_processed,
         "sessions_created": sessions_created,
         "sessions_already_existing": sessions_existing,
+        "sessions": sorted(sessions_utilisees.values()),
         "inscriptions_created": inscriptions_created,
         "inscriptions_already_existing": inscriptions_skipped,
         "rows_skipped_missing_email_or_metier": rows_skipped_no_email,

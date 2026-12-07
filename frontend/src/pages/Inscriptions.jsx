@@ -19,8 +19,9 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
 import { NotePencil } from "@phosphor-icons/react";
-import { MagnifyingGlass, PencilSimple, XCircle, ArrowCounterClockwise, PhoneCall, Check, Trash, GraduationCap, Hourglass, CaretRight, CaretDown, Plus, CreditCard, CalendarCheck, ArrowsClockwise } from "@phosphor-icons/react";
+import { MagnifyingGlass, PencilSimple, XCircle, ArrowCounterClockwise, PhoneCall, Check, Trash, GraduationCap, Hourglass, CaretRight, CaretDown, Plus, CreditCard, CalendarCheck, ArrowsClockwise, DownloadSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { telechargerCsv } from "@/lib/exportCsv";
 
 const fmtMoney = (n) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n || 0);
 
@@ -588,9 +589,23 @@ export default function Inscriptions() {
           <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">Inscriptions</h1>
           <p className="text-gray-500 mt-2">{items.length} inscription(s) au total.</p>
         </div>
-        <Button className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" onClick={openWalkin} data-testid="walkin-btn">
-          <Plus size={16} className="mr-1" /> Inscrire sur place
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={!filtered.length}
+            onClick={() => {
+              telechargerCsv("inscriptions", filtered, ["student_name", "student_email", "student_phone", "formation_title", "category",
+                "lieu_ville", "session_month", "payment_status", "contact_status", "processed_by_name", "price", "amount_paid", "created_at"]);
+              toast.success(`${filtered.length} inscription(s) exportée(s)`);
+            }}
+            data-testid="inscriptions-export-csv"
+          >
+            <DownloadSimple size={16} className="mr-1" /> Exporter en CSV
+          </Button>
+          <Button className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" onClick={openWalkin} data-testid="walkin-btn">
+            <Plus size={16} className="mr-1" /> Inscrire sur place
+          </Button>
+        </div>
       </div>
 
       {pendingCallbacks.length > 0 && (
