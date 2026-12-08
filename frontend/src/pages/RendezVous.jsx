@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CheckCircle, UserMinus, XCircle, Phone, MapPin, NotePencil, Plus, ArrowsClockwise } from "@phosphor-icons/react";
 import BookAppointmentDialog from "@/components/BookAppointmentDialog";
+import SessionInscrit from "@/components/SessionInscrit";
 import { formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
 
@@ -285,6 +286,7 @@ export default function RendezVous() {
                           {Object.entries(qualifOptions).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                         </SelectContent>
                       </Select>
+                      <SessionInscrit qualification={a.lead_qualification} session={a.session_inscription} testid={`rdv-session-${a.id}`} />
                       {a.qualification_rdv?.by_name && (
                         <p className="text-[11px] text-gray-400 mt-1" title={formatDateTimeFR(a.qualification_rdv.at)}>par {a.qualification_rdv.by_name}</p>
                       )}

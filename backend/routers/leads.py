@@ -678,11 +678,14 @@ async def list_leads(
 async def _avec_suivi(items: list) -> None:
     """Colonne « Traité par » (demande du 2026-11-24) : dernière personne
     qui a traité le prospect, quand, nombre de contacts et de traitements —
-    calculé à chaque affichage depuis le journal d'activité (hors cache)."""
+    calculé à chaque affichage depuis le journal d'activité (hors cache).
+    Et la session de l'inscription sous « Inscrit » / « Payé » (2026-12-08)."""
     from services.suivi_prospects import suivi_resume
+    from services.session_inscrit import ajouter_sessions
     resume = await suivi_resume([i["id"] for i in items])
     for i in items:
         i["suivi"] = resume.get(i["id"])
+    await ajouter_sessions(items)
 
 
 # Suivi précis et classement de l'équipe (demande du 2026-11-24), onglet

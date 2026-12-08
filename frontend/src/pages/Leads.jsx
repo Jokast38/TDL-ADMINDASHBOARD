@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import MetaFormAnswers from "@/components/MetaFormAnswers";
+import SessionInscrit from "@/components/SessionInscrit";
 import ScheduleCallbackDialog from "@/components/ScheduleCallbackDialog";
 import { TraiteParCell } from "@/components/SuiviProspect";
 import SuiviEquipe from "@/components/SuiviEquipe";
@@ -2219,6 +2220,7 @@ function LeadsList() {
                         {Object.entries(qualifOptions).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                       </SelectContent>
                     </Select>
+                    <SessionInscrit qualification={l.qualification} session={l.session_inscription} testid={`lead-session-${l.id}`} />
                   </td>
                   <td className="py-3 px-4">
                     <TraiteParCell lead={l} fallbackName={l.qualified_by_name} />

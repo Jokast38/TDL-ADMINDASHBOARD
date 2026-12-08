@@ -403,6 +403,9 @@ async def list_meta_leads(
         *[c for c in await db.leads.distinct("campaign_name", leads_meta_filter) if c],
         *[c for c in await db.leads.distinct("campagne", leads_meta_filter) if c],
     })
+    # Session de l'inscription sous « Inscrit » / « Payé » (2026-12-08).
+    from services.session_inscrit import ajouter_sessions
+    await ajouter_sessions(docs)
     return {
         "items": docs, "total": len(docs),
         "qualification_options": QUALIFICATION_LABELS,

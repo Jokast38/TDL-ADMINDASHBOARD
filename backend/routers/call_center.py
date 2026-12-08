@@ -426,6 +426,10 @@ async def _avec_qualification(appts: list) -> None:
             quals[lead["id"]] = lead.get("qualification") or "a_contacter"
     for a in appts:
         a["lead_qualification"] = quals.get(a.get("lead_id"))
+    # Session de l'inscription sous « Inscrit » / « Payé » (2026-12-08).
+    from services.session_inscrit import ajouter_sessions
+    await ajouter_sessions(appts, qualif_key="lead_qualification", email_key="lead_email",
+                           phone_key="lead_phone", lien_key="inscription_id")
 
 
 @router.put("/appointments/{appointment_id}/qualification")

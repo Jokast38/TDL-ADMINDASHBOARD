@@ -33,6 +33,7 @@ import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import ScheduleCallbackDialog from "@/components/ScheduleCallbackDialog";
 import { TraiteParCell } from "@/components/SuiviProspect";
 import SendPaymentLinkDialog from "@/components/SendPaymentLinkDialog";
+import SessionInscrit from "@/components/SessionInscrit";
 import { canonicalizeInterest } from "@/lib/leadInterest";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler,
@@ -994,6 +995,7 @@ function CosmosiaTab() {
                         {Object.entries(qualifOptions).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
                       </SelectContent>
                     </Select>
+                    <SessionInscrit qualification={l.qualification} session={l.session_inscription} testid={`cosmosia-session-${l.id}`} />
                   </td>
                   <td className="py-2.5 px-4"><TraiteParCell lead={l} fallbackName={l.qualified_by_name} /></td>
                   <td className="py-2.5 px-4 text-xs">
@@ -1418,6 +1420,7 @@ function MetaEventsTab() {
                         {Object.entries(qualifOptions).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
                       </SelectContent>
                     </Select>
+                    <SessionInscrit qualification={l.qualification} session={l.session_inscription} testid={`meta-session-${l.id}`} />
                   </td>
                   <td className="py-2.5 px-4 text-xs whitespace-nowrap">
                     {l.paid ? (
