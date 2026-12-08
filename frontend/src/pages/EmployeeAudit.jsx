@@ -5,8 +5,10 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { CaretLeft, Clock, ListChecks, PhoneCall, FolderOpen, CaretDown, CaretRight, ArrowSquareOut, NotePencil, UserPlus } from "@phosphor-icons/react";
-import { formatDateLongFR, formatDateFR } from "@/lib/dateFormat";
+import { CaretLeft, Clock, ListChecks, PhoneCall, FolderOpen, CaretDown, CaretRight, ArrowSquareOut, NotePencil, UserPlus, FilePdf } from "@phosphor-icons/react";
+import { formatDateLongFR, formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
+import SessionInscrit from "@/components/SessionInscrit";
+import { toast } from "sonner";
 
 // Même vocabulaire que Activity.jsx — gardé synchronisé manuellement (petit
 // fichier, pas encore partagé en composant commun).
@@ -130,6 +132,10 @@ export default function EmployeeAudit() {
   const [loading, setLoading] = useState(true);
   const [collapsedDays, setCollapsedDays] = useState(() => new Set());
   const [processedInscriptions, setProcessedInscriptions] = useState([]);
+  // Inscriptions de la période choisie (2026-12-08) ou tout l'historique.
+  const [inscriptionsPeriode, setInscriptionsPeriode] = useState([]);
+  const [toutHistorique, setToutHistorique] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const PAGE_SIZE = 100;
 
   const dateFrom = useMemo(() => {
@@ -156,10 +162,39 @@ export default function EmployeeAudit() {
   // — voir PUT /inscriptions/{iid}) — indépendant de la période choisie plus
   // haut, car ce lien reste vrai quelle que soit la date consultée.
   useEffect(() => {
+    if (!toutHistorique) return;
     api.get("/inscriptions").then((r) => {
       setProcessedInscriptions(r.data.filter((i) => i.processed_by === employeeId));
     }).catch(() => {});
-  }, [employeeId]);
+  }, [employeeId, toutHistorique]);
+
+  // Inscriptions créées ou traitées par la personne SUR LA PÉRIODE choisie
+  // (« Aujourd'hui » = celles du jour), d'après le journal d'activité.
+  useEffect(() => {
+    api.get(`/employees/${employeeId}/inscriptions-periode`, { params: { date_from: dateFrom, date_to: dateTo } })
+      .then((r) => setInscriptionsPeriode(r.data.items || []))
+      .catch(() => setInscriptionsPeriode([]));
+  }, [employeeId, dateFrom, dateTo]);
+
+  // Compte rendu PDF de la période (et du filtre) affichés — à faire suivre.
+  const exporterPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const r = await api.get(`/employees/${employeeId}/compte-rendu.pdf`, {
+        params: { date_from: dateFrom, date_to: dateTo, action: filtre || undefined }, responseType: "blob",
+      });
+      const url = URL.createObjectURL(new Blob([r.data], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `compte-rendu-${(employee?.name || "employe").replace(/\s+/g, "-").toLowerCase()}-${dateFrom}${dateTo !== dateFrom ? `_${dateTo}` : ""}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      toast.error("Export PDF impossible, réessayez");
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   useEffect(() => {
     setLoading(true);
@@ -232,6 +267,10 @@ export default function EmployeeAudit() {
             <h1 className="font-display text-3xl font-bold tracking-tight">{employee?.name || "Employé"}</h1>
             <p className="text-gray-500 text-sm">{ROLE_LABELS[employee?.role] || employee?.role} — Bilan d'activité détaillé</p>
           </div>
+          <Button variant="outline" className="ml-auto" onClick={exporterPdf} disabled={exportingPdf} data-testid="employee-audit-pdf"
+            title="Compte rendu de la période et du filtre affichés, à faire suivre">
+            <FilePdf size={16} className="mr-1" /> {exportingPdf ? "Export…" : "Exporter en PDF"}
+          </Button>
         </div>
       </div>
 
@@ -295,13 +334,71 @@ export default function EmployeeAudit() {
       </div>
 
       <Card className="border border-gray-200 rounded-md shadow-none overflow-hidden" data-testid="processed-inscriptions-section">
-        <div className="px-5 pt-4 pb-3 flex items-center justify-between">
+        <div className="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="font-display text-lg font-bold flex items-center gap-2">
-            <FolderOpen size={16} className="text-[#d4af37]" /> Inscriptions &amp; dossiers traités (tout historique)
+            <FolderOpen size={16} className="text-[#d4af37]" /> Inscriptions &amp; dossiers traités
+            <span className="text-sm font-normal text-gray-500">
+              {toutHistorique ? "(tout historique)" : dateFrom === dateTo ? `le ${formatDateFR(dateFrom)}` : `du ${formatDateFR(dateFrom)} au ${formatDateFR(dateTo)}`}
+            </span>
           </p>
-          <span className="text-xs text-gray-400">{processedInscriptions.length} au total</span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-gray-400">{toutHistorique ? processedInscriptions.length : inscriptionsPeriode.length} inscription(s)</span>
+            <div className="flex border border-gray-200 rounded-md overflow-hidden">
+              <button type="button" onClick={() => setToutHistorique(false)} data-testid="insc-periode"
+                className={`px-2.5 py-1 text-xs ${!toutHistorique ? "bg-[#0a0a0a] text-white" : "bg-white text-gray-600 hover:bg-gray-50"}`}>Période</button>
+              <button type="button" onClick={() => setToutHistorique(true)} data-testid="insc-historique"
+                className={`px-2.5 py-1 text-xs ${toutHistorique ? "bg-[#0a0a0a] text-white" : "bg-white text-gray-600 hover:bg-gray-50"}`}>Tout l'historique</button>
+            </div>
+          </div>
         </div>
-        {processedInscriptions.length === 0 ? (
+        {!toutHistorique ? (
+          inscriptionsPeriode.length === 0 ? (
+            <p className="px-5 pb-4 text-sm text-gray-400">Aucune inscription créée ou traitée par cette personne sur la période.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm" data-testid="insc-periode-table">
+                <thead className="text-left border-y border-gray-100 text-gray-400">
+                  <tr>
+                    <th className="py-2 px-5 overline font-normal">Apprenant</th>
+                    <th className="py-2 px-4 overline font-normal">Formation</th>
+                    <th className="py-2 px-4 overline font-normal">Session</th>
+                    <th className="py-2 px-4 overline font-normal">Paiement</th>
+                    <th className="py-2 px-4 overline font-normal">Tag / dossier</th>
+                    <th className="py-2 px-4 overline font-normal pr-5">Ce que la personne a fait</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inscriptionsPeriode.map((i) => (
+                    <tr key={i.id} className="border-b border-gray-50 hover:bg-gray-50 cursor-pointer align-top"
+                      onClick={() => navigate("/admin/inscriptions", { state: { prefillSearch: i.student_email } })}>
+                      <td className="py-2.5 px-5">
+                        <p className="font-medium">{i.student_name}</p>
+                        <p className="text-xs text-gray-400">{i.student_phone || i.student_email}</p>
+                      </td>
+                      <td className="py-2.5 px-4 text-xs text-gray-600">{i.formation_title}</td>
+                      <td className="py-2.5 px-4"><SessionInscrit qualification="inscrit" session={i.session} /></td>
+                      <td className="py-2.5 px-4">
+                        <Badge variant="outline" className={`text-[10px] ${["paid", "cpf_valide"].includes(i.payment_status) ? "border-[#0B7238] text-[#0B7238]" : ""}`}>
+                          {i.payment_label || "—"}
+                        </Badge>
+                      </td>
+                      <td className="py-2.5 px-4 text-xs text-gray-600">
+                        <p>{i.tag_label || "—"}</p>
+                        {i.dossier_label && <p className="text-gray-400">{i.dossier_label}</p>}
+                      </td>
+                      <td className="py-2.5 px-4 pr-5 text-xs">
+                        {(i.actions || []).slice(0, 4).map((a, k) => (
+                          <p key={k}><span className="font-mono text-gray-400">{formatDateTimeFR(a.at)}</span> {a.label}</p>
+                        ))}
+                        {(i.actions || []).length > 4 && <p className="text-gray-400">+ {i.actions.length - 4} autre(s)</p>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : processedInscriptions.length === 0 ? (
           <p className="px-5 pb-4 text-sm text-gray-400">Aucune inscription avec le tag "traité par" cet employé.</p>
         ) : (
           <div className="overflow-x-auto">

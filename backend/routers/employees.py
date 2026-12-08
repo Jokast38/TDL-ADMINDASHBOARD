@@ -916,7 +916,14 @@ async def employees_activity_log(
     total = await db.activity_log.count_documents(query)
     items = await db.activity_log.find(query, {"_id": 0}).sort("at", -1) \
         .skip((page - 1) * page_size).limit(page_size).to_list(page_size)
+    await enrichir_journal(items)
+    return {"items": items, "total": total, "page": page, "page_size": page_size,
+            "pages": max((total + page_size - 1) // page_size, 1)}
 
+
+async def enrichir_journal(items: list) -> None:
+    """Notes de la fiche et lien vers la page concernée pour chaque entrée
+    du journal (utilisé aussi par le compte rendu PDF, 2026-12-08)."""
     # Les notes saisies par l'équipe vivent sur la fiche (lead/inscription/
     # dossier/demande de rappel), pas dans le journal d'activité lui-même —
     # on les rapatrie ici pour que la page "bilan détaillé" montre vraiment
@@ -957,8 +964,33 @@ async def employees_activity_log(
             i["target_notes"] = notes_by_key[key]
             i["target_link"] = links_by_key[key]
 
-    return {"items": items, "total": total, "page": page, "page_size": page_size,
-            "pages": max((total + page_size - 1) // page_size, 1)}
+
+# ---- Compte rendu d'une personne sur une période (2026-12-08) : liste des
+# inscriptions traitées sur la période et export PDF pour faire suivre.
+ROLES_COMPTE_RENDU = ("admin", *ROLES_TEAM_MGMT, "responsable_admission")
+
+
+@router.get("/employees/{uid}/inscriptions-periode")
+async def employee_inscriptions_periode(uid: str, date_from: str, date_to: str,
+                                        user: dict = Depends(require_role(*ROLES_COMPTE_RENDU))):
+    """Inscriptions créées ou traitées par la personne entre deux dates
+    (journal d'activité), avec ce qu'elle y a fait."""
+    from services.compte_rendu_employe import inscriptions_periode
+    return {"items": await inscriptions_periode(uid, date_from, date_to)}
+
+
+@router.get("/employees/{uid}/compte-rendu.pdf")
+async def employee_compte_rendu_pdf(uid: str, date_from: str, date_to: str, action: str = None,
+                                    user: dict = Depends(require_role(*ROLES_COMPTE_RENDU))):
+    """Compte rendu d'activité en PDF, à faire suivre (2026-12-08)."""
+    from services.compte_rendu_employe import donnees, generer_pdf
+    data = await donnees(uid, date_from, date_to, action)
+    if not data["employee"]:
+        raise HTTPException(status_code=404, detail="Employé introuvable")
+    pdf = generer_pdf(data, edite_par=user.get("name", ""))
+    nom = "".join(c if c.isalnum() else "-" for c in data["employee"].get("name", "employe")).strip("-").lower()
+    return Response(content=pdf, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="compte-rendu-{nom}-{date_from}_{date_to}.pdf"'})
 
 
 @router.get("/employees/connection-stats")
