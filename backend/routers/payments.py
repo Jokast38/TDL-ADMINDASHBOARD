@@ -2,11 +2,12 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel
 
 from core.database import db
 from core.security import require_role
 from core.utils import now_iso
-from core.config import PUBLIC_FRONTEND_URL, ROLES_DOSSIERS_MGMT
+from core.config import PUBLIC_FRONTEND_URL, ROLES_DOSSIERS_MGMT, ROLES_LEADS
 from models.payment import PaymentToggleIn, CheckoutIn
 from services import stripe_service
 from services.meta_capi import send_capi_event
@@ -260,7 +261,9 @@ async def create_checkout(payload: CheckoutIn, request: Request):
     if inscription.get("payment_status") in ("paid", "cpf_valide"):
         raise HTTPException(status_code=400, detail="Cette inscription est déjà payée")
 
-    thank_you_path = _LANDING_THANK_YOU_PATHS.get(inscription.get("source"))
+    # Lien envoyé par l'équipe (POST /payments/{iid}/envoyer-lien) : c'est
+    # l'apprenant qui paie, il ne doit pas revenir sur une page du dashboard.
+    thank_you_path = None if inscription.get("lien_paiement_envoye_at") else _LANDING_THANK_YOU_PATHS.get(inscription.get("source"))
     if thank_you_path:
         import urllib.parse
         session_q = urllib.parse.quote(inscription.get("session") or "")
@@ -303,6 +306,71 @@ async def create_checkout(payload: CheckoutIn, request: Request):
         }},
     )
     return {"url": session.url}
+
+
+class EnvoyerLienIn(BaseModel):
+    price: float
+    email: bool = True
+    sms: bool = True
+
+
+@router.post("/{iid}/envoyer-lien")
+async def envoyer_lien_paiement(iid: str, payload: EnvoyerLienIn, user: dict = Depends(require_role(*ROLES_LEADS))):
+    """Création d'une inscription depuis le dashboard (2026-12-08) : envoie à
+    l'apprenant un lien de paiement Stripe au prix proposé, par email et/ou
+    SMS. Le lien (/payments/reprendre) ouvre une page Stripe neuve à chaque
+    clic, il n'expire donc pas, et le paiement arrive directement sur
+    l'inscription (webhook + réconciliation habituels)."""
+    from core.config import PUBLIC_BACKEND_URL
+    from services.activity import log_action
+    if not payload.email and not payload.sms:
+        raise HTTPException(status_code=400, detail="Choisissez l'email, le SMS ou les deux")
+    if round(payload.price * 100) <= 0:
+        raise HTTPException(status_code=400, detail="Le prix doit être supérieur à 0")
+    s = await _settings()
+    if not s.get("payments_enabled") or not await stripe_service.is_configured():
+        raise HTTPException(status_code=400, detail="Le paiement en ligne n'est pas activé (Paramètres → Paiements)")
+    insc = await db.inscriptions.find_one({"id": iid}, {"_id": 0})
+    if not insc:
+        raise HTTPException(status_code=404, detail="Inscription introuvable")
+    if insc.get("payment_status") in ("paid", "cpf_valide"):
+        raise HTTPException(status_code=400, detail="Cette inscription est déjà réglée")
+    if payload.sms and not insc.get("student_phone"):
+        raise HTTPException(status_code=400, detail="Pas de téléphone sur l'inscription : SMS impossible")
+    if payload.email and not insc.get("student_email"):
+        raise HTTPException(status_code=400, detail="Pas d'email sur l'inscription")
+
+    upd = {"price": round(payload.price, 2), "lien_paiement_envoye_at": now_iso(),
+           "lien_paiement_envoye_par": user.get("name"), "updated_at": now_iso()}
+    formation = await db.formations.find_one({"id": insc.get("formation_id")}, {"_id": 0, "cpf_eligible": 1})
+    if formation and formation.get("cpf_eligible"):
+        # Formation éligible CPF payée par la personne elle-même.
+        upd["financing_mode"] = "auto"
+    await db.inscriptions.update_one({"id": iid}, {"$set": upd})
+
+    lien = f"{PUBLIC_BACKEND_URL}/api/payments/reprendre/{iid}"
+    titre = insc.get("formation_title", "")
+    prix = f"{payload.price:.2f}".replace(".", ",")
+    res = {"lien": lien, "email_status": None, "sms_status": None}
+    if payload.email:
+        message = (f"Bonjour {insc.get('student_name') or ''},\n\n"
+                   f"Votre inscription à « {titre} » est enregistrée. Montant à régler : {prix} €.\n\n"
+                   "Cliquez sur le bouton ci-dessous pour payer en ligne par carte bancaire, en toute sécurité via Stripe.")
+        log_mail = await send_email(insc["student_email"], f"Paiement — {titre}",
+                                    render_branded_email(message, "Payer maintenant", lien))
+        res["email_status"] = (log_mail or {}).get("status")
+    if payload.sms:
+        log_sms = await send_sms(insc["student_phone"],
+                                 f"TDL Formation : voici votre lien de paiement pour {titre} ({prix} €) : {lien}",
+                                 extra={"inscription_id": iid}, category="lien_paiement")
+        res["sms_status"] = (log_sms or {}).get("status")
+    await db.inscriptions.update_one({"id": iid}, {"$set": {
+        "lien_paiement_email_status": res["email_status"], "lien_paiement_sms_status": res["sms_status"]}})
+    await log_action(user, "paiement_lien_envoye", "inscription", iid, {
+        "name": insc.get("student_name"), "title": titre, "price": round(payload.price, 2),
+        "canaux": [c for c, ok in (("email", payload.email), ("sms", payload.sms)) if ok],
+    })
+    return res
 
 
 @router.get("/reprendre/{iid}")

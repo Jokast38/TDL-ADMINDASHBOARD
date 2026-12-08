@@ -14,6 +14,7 @@ import { PAYMENT_LABEL, PAYMENT_PAID_LIKE, stripeStatusLabel } from "@/lib/payme
 import InscriptionNotesDialog from "@/components/InscriptionNotesDialog";
 import CacesCategoriesPicker, { isCacesR489, categoriesDepuisTitre } from "@/components/caces/CacesCategoriesPicker";
 import FormulePicker, { formulesDe, formuleChoisie } from "@/components/FormulePicker";
+import PaiementInscriptionChoix, { PAIEMENT_INITIAL, erreurPaiement, envoyerLienPaiement } from "@/components/PaiementInscriptionChoix";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger
@@ -263,16 +264,21 @@ export default function Inscriptions() {
   const [enrollCallback, setEnrollCallback] = useState(null);
   const [enrollForm, setEnrollForm] = useState({ formation_id: "", name: "", email: "", phone: "", notes: "", caces_categories: [] });
   const [enrolling, setEnrolling] = useState(false);
+  const [enrollPaiement, setEnrollPaiement] = useState({ ...PAIEMENT_INITIAL, mode: "aucun" });
 
   // Inscription sur place par un agent (walk-in), avec paiement carte
   // (Stripe) immédiat — distinct du flux "Inscrire" ci-dessus qui part d'une
   // demande de rappel existante et ne déclenche pas de paiement.
   const [walkinOpen, setWalkinOpen] = useState(false);
-  const [walkinForm, setWalkinForm] = useState({ formation_id: "", name: "", email: "", phone: "", notes: "", pay_now: true, cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [] });
+  const [walkinForm, setWalkinForm] = useState({ formation_id: "", name: "", email: "", phone: "", notes: "", cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [] });
   const [walkinSubmitting, setWalkinSubmitting] = useState(false);
+  // Paiement à la création (2026-12-08) : encaisser, envoyer un lien au prix
+  // proposé (email / SMS) ou rien — voir PaiementInscriptionChoix.jsx.
+  const [walkinPaiement, setWalkinPaiement] = useState({ ...PAIEMENT_INITIAL, mode: "maintenant" });
 
   const openWalkin = () => {
-    setWalkinForm({ formation_id: formations[0]?.id || "", name: "", email: "", phone: "", notes: "", pay_now: true, cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [] });
+    setWalkinForm({ formation_id: formations[0]?.id || "", name: "", email: "", phone: "", notes: "", cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [] });
+    setWalkinPaiement({ ...PAIEMENT_INITIAL, mode: "maintenant" });
     setWalkinOpen(true);
   };
 
@@ -282,6 +288,8 @@ export default function Inscriptions() {
     if (!walkinForm.email.trim()) return toast.error("Un email est requis pour créer l'inscription");
     const walkinCaces = isCacesR489(formations.find((f) => f.id === walkinForm.formation_id));
     if (walkinCaces && !walkinForm.caces_categories.length) return toast.error("Choisissez au moins une catégorie CACES");
+    const errPaiement = erreurPaiement(walkinPaiement, walkinForm.phone);
+    if (errPaiement) return toast.error(errPaiement);
     setWalkinSubmitting(true);
     try {
       const { data } = await api.post("/inscriptions", {
@@ -293,24 +301,34 @@ export default function Inscriptions() {
         source: "admin_walkin",
         caces_categories: walkinCaces ? walkinForm.caces_categories : undefined,
         formule: walkinForm.formule || undefined,
+        // Formation éligible CPF payée par la personne elle-même (sur place ou par lien).
+        financing_mode: walkinPaiement.mode !== "aucun" && formations.find((f) => f.id === walkinForm.formation_id)?.cpf_eligible ? "auto" : undefined,
       });
       // CMA/CPF ne font pas partie du formulaire de création (InscriptionIn)
       // — saisis uniquement pour les formations VTC/Taxi (voir VTC_TAXI_CATEGORY
       // plus bas), appliqués juste après via la même route PUT que la colonne
       // CMA/CPF de la liste des inscriptions.
+      const inscription = data.inscription || data;
       const fundingUpdate = {};
       if (walkinForm.cma) fundingUpdate.cma = walkinForm.cma;
       if (walkinForm.cma_dossier_number) fundingUpdate.cma_dossier_number = walkinForm.cma_dossier_number;
       if (walkinForm.cpf) fundingUpdate.cpf = walkinForm.cpf;
       if (walkinForm.cpf_titulaire) fundingUpdate.cpf_titulaire = walkinForm.cpf_titulaire;
       if (Object.keys(fundingUpdate).length) {
-        try { await api.put(`/inscriptions/${data.inscription.id}`, fundingUpdate); } catch (e) { /* non bloquant */ }
+        try { await api.put(`/inscriptions/${inscription.id}`, fundingUpdate); } catch (e) { /* non bloquant */ }
       }
       const formation = formations.find((f) => f.id === walkinForm.formation_id);
-      if (walkinForm.pay_now && !formation?.cpf_eligible) {
+      if (walkinPaiement.mode === "lien") {
+        try {
+          toast.success(await envoyerLienPaiement(inscription.id, walkinPaiement));
+        } catch (e) {
+          toast.error(e.response?.data?.detail || "Inscription créée, mais le lien de paiement n'a pas pu être envoyé");
+        }
+      }
+      if (walkinPaiement.mode === "maintenant") {
         try {
           const { data: checkout } = await api.post("/payments/checkout", {
-            inscription_id: data.inscription.id, allow_klarna: false,
+            inscription_id: inscription.id, allow_klarna: false,
           });
           if (checkout.url) {
             window.location.href = checkout.url;
@@ -393,6 +411,7 @@ export default function Inscriptions() {
       notes: c.message || "",
       caces_categories: [],
     });
+    setEnrollPaiement({ ...PAIEMENT_INITIAL, mode: "aucun" });
     setEnrollOpen(true);
   };
 
@@ -402,9 +421,11 @@ export default function Inscriptions() {
     if (!enrollForm.email.trim()) return toast.error("Un email est requis pour créer l'inscription");
     const enrollCaces = isCacesR489(formations.find((f) => f.id === enrollForm.formation_id));
     if (enrollCaces && !enrollForm.caces_categories.length) return toast.error("Choisissez au moins une catégorie CACES");
+    const errPaiement = erreurPaiement(enrollPaiement, enrollForm.phone);
+    if (errPaiement) return toast.error(errPaiement);
     setEnrolling(true);
     try {
-      await api.post("/inscriptions", {
+      const { data } = await api.post("/inscriptions", {
         formation_id: enrollForm.formation_id,
         student_name: enrollForm.name,
         student_email: enrollForm.email,
@@ -414,6 +435,13 @@ export default function Inscriptions() {
         formule: enrollForm.formule || undefined,
       });
       toast.success("Inscription créée");
+      if (enrollPaiement.mode === "lien") {
+        try {
+          toast.success(await envoyerLienPaiement((data.inscription || data).id, enrollPaiement));
+        } catch (e) {
+          toast.error(e.response?.data?.detail || "Inscription créée, mais le lien de paiement n'a pas pu être envoyé");
+        }
+      }
       if (enrollCallback) await markCallbackHandled(enrollCallback.id, true);
       setEnrollOpen(false);
       load();
@@ -1219,11 +1247,14 @@ export default function Inscriptions() {
               <label className="text-sm font-medium">Notes</label>
               <Textarea rows={2} value={enrollForm.notes} onChange={(e) => setEnrollForm({ ...enrollForm, notes: e.target.value })} />
             </div>
+            <PaiementInscriptionChoix
+              formation={formations.find((f) => f.id === enrollForm.formation_id)} formule={enrollForm.formule}
+              phone={enrollForm.phone} value={enrollPaiement} onChange={setEnrollPaiement} allowNow={false} testId="enroll-paiement" />
           </div>
           <div className="flex justify-end gap-2 mt-4">
             <Button variant="outline" onClick={() => setEnrollOpen(false)} disabled={enrolling}>Annuler</Button>
             <Button onClick={submitEnroll} disabled={enrolling} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white">
-              {enrolling ? "Inscription..." : "Inscrire"}
+              {enrolling ? "Inscription..." : enrollPaiement.mode === "lien" ? "Inscrire et envoyer le lien" : "Inscrire"}
             </Button>
           </div>
         </DialogContent>
@@ -1346,26 +1377,16 @@ export default function Inscriptions() {
                 )}
               </div>
             )}
-            <label className="flex items-center gap-2 text-sm bg-gray-50 border border-gray-200 rounded-md px-3 py-2">
-              <input
-                type="checkbox" checked={walkinForm.pay_now}
-                onChange={(e) => setWalkinForm({ ...walkinForm, pay_now: e.target.checked })}
-                data-testid="walkin-paynow"
-              />
-              Encaisser le paiement maintenant (carte bancaire, via Stripe)
-            </label>
-            <p className="text-xs text-gray-400">
-              {formations.find((f) => f.id === walkinForm.formation_id)?.cpf_eligible
-                ? "Cette formation est éligible CPF — le paiement en ligne n'est pas proposé, l'inscription sera créée en attente."
-                : "Vous serez redirigé(e) vers la page de paiement Stripe, puis ramené(e) ici avec un reçu à télécharger."}
-            </p>
+            <PaiementInscriptionChoix
+              formation={formations.find((f) => f.id === walkinForm.formation_id)} formule={walkinForm.formule}
+              phone={walkinForm.phone} value={walkinPaiement} onChange={setWalkinPaiement} testId="walkin-paiement" />
           </div>
           <div className="flex justify-end gap-2 mt-4">
             <Button variant="outline" onClick={() => setWalkinOpen(false)} disabled={walkinSubmitting}>Annuler</Button>
             <Button onClick={submitWalkin} disabled={walkinSubmitting} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="walkin-submit">
-              {walkinSubmitting ? "..." : walkinForm.pay_now ? (
+              {walkinSubmitting ? "..." : walkinPaiement.mode === "maintenant" ? (
                 <><CreditCard size={16} className="mr-1" /> Inscrire et encaisser</>
-              ) : "Inscrire"}
+              ) : walkinPaiement.mode === "lien" ? "Inscrire et envoyer le lien" : "Inscrire"}
             </Button>
           </div>
         </DialogContent>
