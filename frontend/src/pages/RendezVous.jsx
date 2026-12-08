@@ -227,6 +227,7 @@ export default function RendezVous() {
             <thead className="bg-gray-50 text-left border-b border-gray-200">
               <tr>
                 <th className="py-2.5 px-4 overline">Lead</th>
+                <th className="py-2.5 px-4 overline">Type</th>
                 <th className="py-2.5 px-4 overline">Formation</th>
                 <th className="py-2.5 px-4 overline">Date</th>
                 <th className="py-2.5 px-4 overline">Heure</th>
@@ -240,7 +241,7 @@ export default function RendezVous() {
             </thead>
             <tbody>
               {!items.length && (
-                <tr><td colSpan="10" className="py-10 text-center text-gray-400">
+                <tr><td colSpan="11" className="py-10 text-center text-gray-400">
                   {(qualifFilter !== "all" || typeFilter !== "all") && allItems.length ? "Aucun rendez-vous avec ces filtres."
                     : vue === "moi" ? "Aucun rendez-vous ce jour-là." : "Aucun rendez-vous sur cette période."}
                 </td></tr>
@@ -256,10 +257,17 @@ export default function RendezVous() {
                     <td className="py-2.5 px-4">
                       <p className="font-medium">{a.lead_name || "—"}</p>
                       {a.lead_phone && <p className="text-xs text-gray-500 flex items-center gap-1"><Phone size={11} /> {a.lead_phone}</p>}
-                      <p className="text-xs text-gray-400 flex items-center gap-1">
-                        {a.kind === "physique" ? <><MapPin size={11} /> {a.location || "Physique"}</> : "Appel"}
-                      </p>
                       {a.notes && <p className="text-xs text-gray-500 mt-1 italic">« {a.notes} »</p>}
+                    </td>
+                    <td className="py-2.5 px-4 text-xs" data-testid={`rdv-type-${a.id}`}>
+                      {a.kind === "physique" ? (
+                        <>
+                          <Badge className="bg-purple-100 text-purple-700 hover:bg-purple-100 font-medium gap-1"><MapPin size={11} /> Physique</Badge>
+                          {a.location && <p className="text-gray-500 mt-1 max-w-[160px]">{a.location}</p>}
+                        </>
+                      ) : (
+                        <Badge className="bg-sky-100 text-sky-700 hover:bg-sky-100 font-medium gap-1"><Phone size={11} /> Téléphonique</Badge>
+                      )}
                     </td>
                     <td className="py-2.5 px-4 text-xs max-w-[180px]" data-testid={`rdv-formation-${a.id}`}>
                       {a.formation_interessee ? (
