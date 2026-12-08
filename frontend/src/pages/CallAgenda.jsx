@@ -86,6 +86,8 @@ export default function CallAgenda() {
   const [loading, setLoading] = useState(true);
   const [dayDialog, setDayDialog] = useState(null);
   const [filterStatus, setFilterStatus] = useState("all");
+  // Type de rendez-vous (2026-12-08) : physique (présentiel) ou téléphonique.
+  const [filterType, setFilterType] = useState("all");
   const [claimingId, setClaimingId] = useState(null);
 
   // Création manuelle d'un rendez-vous d'appel — un rendez-vous est toujours
@@ -164,8 +166,10 @@ export default function CallAgenda() {
   useEffect(load, [rangeDays]);
 
   const filteredAppointments = useMemo(() => {
-    return appointments.filter((a) => filterStatus === "all" || a.status === filterStatus);
-  }, [appointments, filterStatus]);
+    return appointments
+      .filter((a) => filterStatus === "all" || a.status === filterStatus)
+      .filter((a) => filterType === "all" || (filterType === "physique") === (a.kind === "physique"));
+  }, [appointments, filterStatus, filterType]);
 
   const byDay = useMemo(() => {
     const map = new Map();
@@ -255,8 +259,16 @@ export default function CallAgenda() {
             <SelectItem value="annule">Annulé</SelectItem>
           </SelectContent>
         </Select>
-        {filterStatus !== "all" && (
-          <button className="text-xs text-gray-400 hover:text-red-600 underline" onClick={() => setFilterStatus("all")}>
+        <Select value={filterType} onValueChange={setFilterType}>
+          <SelectTrigger className="w-52 h-8 text-xs" data-testid="agenda-filtre-type"><SelectValue placeholder="Type" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tous les types</SelectItem>
+            <SelectItem value="physique">Rendez-vous physiques</SelectItem>
+            <SelectItem value="telephonique">Rendez-vous téléphoniques</SelectItem>
+          </SelectContent>
+        </Select>
+        {(filterStatus !== "all" || filterType !== "all") && (
+          <button className="text-xs text-gray-400 hover:text-red-600 underline" onClick={() => { setFilterStatus("all"); setFilterType("all"); }}>
             Réinitialiser
           </button>
         )}

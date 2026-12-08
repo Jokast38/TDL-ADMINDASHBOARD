@@ -68,6 +68,8 @@ export default function RendezVous() {
   const [categorie, setCategorie] = useState("all");
   const [newOpen, setNewOpen] = useState(false);
   const [replanFor, setReplanFor] = useState(null); // RDV à replanifier
+  // Type de rendez-vous (2026-12-08) : physique (présentiel) ou téléphonique.
+  const [typeFilter, setTypeFilter] = useState("all");
 
   // Lien « Renseigner le rendez-vous » de la notification : on ouvre la
   // bonne journée et la bonne vue pour que la ligne soit visible.
@@ -136,7 +138,11 @@ export default function RendezVous() {
   };
 
   const allItems = data.items || [];
-  const items = qualifFilter === "all" ? allItems : allItems.filter((a) => (a.lead_qualification || "a_contacter") === qualifFilter);
+  const estPhysique = (a) => a.kind === "physique";
+  const nbType = { all: allItems.length, physique: allItems.filter(estPhysique).length, telephonique: allItems.filter((a) => !estPhysique(a)).length };
+  const items = allItems
+    .filter((a) => typeFilter === "all" || (typeFilter === "physique") === estPhysique(a))
+    .filter((a) => qualifFilter === "all" || (a.lead_qualification || "a_contacter") === qualifFilter);
   const aRenseigner = items.filter((a) => a.statut_suivi === "retour_a_renseigner").length;
 
   return (
@@ -191,6 +197,14 @@ export default function RendezVous() {
             </Select>
           </>
         )}
+        <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <SelectTrigger className="w-56 h-9" data-testid="rdv-filtre-type"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tous les types ({nbType.all})</SelectItem>
+            <SelectItem value="physique">Rendez-vous physiques ({nbType.physique})</SelectItem>
+            <SelectItem value="telephonique">Rendez-vous téléphoniques ({nbType.telephonique})</SelectItem>
+          </SelectContent>
+        </Select>
         <Select value={qualifFilter} onValueChange={setQualifFilter}>
           <SelectTrigger className="w-52 h-9" data-testid="rdv-filtre-qualification"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -227,7 +241,7 @@ export default function RendezVous() {
             <tbody>
               {!items.length && (
                 <tr><td colSpan="10" className="py-10 text-center text-gray-400">
-                  {qualifFilter !== "all" && allItems.length ? "Aucun rendez-vous avec cette qualification."
+                  {(qualifFilter !== "all" || typeFilter !== "all") && allItems.length ? "Aucun rendez-vous avec ces filtres."
                     : vue === "moi" ? "Aucun rendez-vous ce jour-là." : "Aucun rendez-vous sur cette période."}
                 </td></tr>
               )}

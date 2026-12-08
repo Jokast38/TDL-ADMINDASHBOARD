@@ -107,6 +107,8 @@ export default function Agenda() {
   const [filterAnimateur, setFilterAnimateur] = useState("all");
   const [filterModule, setFilterModule] = useState("all");
   const [filterVille, setFilterVille] = useState("all");
+  // Sessions ou rendez-vous physiques (2026-12-08).
+  const [filterType, setFilterType] = useState("all");
   const [bookOpen, setBookOpen] = useState(false);
 
   const weekStart = useMemo(() => startOfWeek(anchor), [anchor]);
@@ -155,9 +157,10 @@ export default function Agenda() {
       (filterStage === "all" || ev.stage_id === filterStage) &&
       (filterAnimateur === "all" || ev.animateur_id === filterAnimateur) &&
       (filterModule === "all" || ev.module_nom === filterModule) &&
-      (filterVille === "all" || shortCity(ev.lieu_ville) === filterVille)
+      (filterVille === "all" || shortCity(ev.lieu_ville) === filterVille) &&
+      (filterType === "all" || (filterType === "rdv") === !!ev.is_physical_appointment)
     );
-  }, [events, filterStage, filterAnimateur, filterModule, filterVille]);
+  }, [events, filterStage, filterAnimateur, filterModule, filterVille, filterType]);
 
   const eventsByDay = useMemo(() => {
     const map = new Map();
@@ -245,10 +248,18 @@ export default function Agenda() {
             <SelectItem value="Creil">Creil (60)</SelectItem>
           </SelectContent>
         </Select>
-        {(filterStage !== "all" || filterAnimateur !== "all" || filterModule !== "all" || filterVille !== "all") && (
+        <Select value={filterType} onValueChange={setFilterType}>
+          <SelectTrigger className="w-52 h-8 text-xs" data-testid="agenda-general-filtre-type"><SelectValue placeholder="Type" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Sessions et rendez-vous</SelectItem>
+            <SelectItem value="sessions">Sessions de formation</SelectItem>
+            <SelectItem value="rdv">Rendez-vous physiques</SelectItem>
+          </SelectContent>
+        </Select>
+        {(filterStage !== "all" || filterAnimateur !== "all" || filterModule !== "all" || filterVille !== "all" || filterType !== "all") && (
           <button
             className="text-xs text-gray-400 hover:text-red-600 underline"
-            onClick={() => { setFilterStage("all"); setFilterAnimateur("all"); setFilterModule("all"); setFilterVille("all"); }}
+            onClick={() => { setFilterStage("all"); setFilterAnimateur("all"); setFilterModule("all"); setFilterVille("all"); setFilterType("all"); }}
           >Réinitialiser</button>
         )}
       </div>
