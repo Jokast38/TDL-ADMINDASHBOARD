@@ -11,6 +11,7 @@ import { downloadPdf } from "@/components/caces/CacesExamPanel";
 import { formatDateFR } from "@/lib/dateFormat";
 import { Camera, Certificate, CheckCircle, DownloadSimple, Lock, LockOpen, WarningCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import CorrigerIdentite from "@/components/caces/CorrigerIdentite";
 
 // Cartes CACES® générées par le testeur (demande du 2026-11-26) — backend
 // routers/caces_cartes.py. Pour chaque session dont l'examen est passé :
@@ -45,7 +46,7 @@ export default function TesteurCartes({ onCount }) {
       <Card className="p-4 border border-blue-200 bg-blue-50/50 shadow-none text-sm text-gray-700 space-y-1">
         <p className="font-medium">Comment faire les cartes CACES® de vos candidats</p>
         <p>1. Déclarez pour chaque candidat les catégories obtenues (Admis) ou non (Ajourné), puis enregistrez.</p>
-        <p>2. Pour chaque admis, complétez la date de naissance et le signataire, et prenez la photo en suivant le cadre.</p>
+        <p>2. Pour chaque admis, vérifiez le nom et le prénom (bouton « Corriger nom / prénom »), complétez la date de naissance et prenez la photo en suivant le cadre. Le signataire (Roddy TAFIAL, Directeur) est mis automatiquement.</p>
         <p>3. Cliquez sur « Générer la carte ». Possible le jour de l'examen et le lendemain ; ensuite, demandez l'autorisation à l'équipe TDL.</p>
       </Card>
       {data.sessions.map((s) => <SessionCartes key={s.stage_id} session={s} onChanged={load} />)}
@@ -56,7 +57,6 @@ export default function TesteurCartes({ onCount }) {
 function SessionCartes({ session, onChanged }) {
   const ouvert = session.fenetre.ouvert;
   // Signataire déjà saisi pour un autre candidat : proposé par défaut.
-  const signataire = session.candidats.map((c) => c.carte).find((c) => c?.signataire_name) || null;
   return (
     <Card className={`p-5 border rounded-md shadow-none ${ouvert ? "border-gray-200" : "border-gray-200 bg-gray-50"}`} data-testid={`cartes-session-${session.stage_id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -73,14 +73,14 @@ function SessionCartes({ session, onChanged }) {
       <div className="mt-4 space-y-3">
         {session.candidats.length === 0 && <p className="text-sm text-gray-500">Aucun candidat inscrit.</p>}
         {session.candidats.map((c) => (
-          <CandidatCarte key={c.inscription_id} stageId={session.stage_id} cand={c} ouvert={ouvert} signataire={signataire} onChanged={onChanged} />
+          <CandidatCarte key={c.inscription_id} stageId={session.stage_id} cand={c} ouvert={ouvert} onChanged={onChanged} />
         ))}
       </div>
     </Card>
   );
 }
 
-function CandidatCarte({ stageId, cand, ouvert, signataire, onChanged }) {
+function CandidatCarte({ stageId, cand, ouvert, onChanged }) {
   const cats = cand.categories.length ? cand.categories : CACES_CATEGORIES_PROPOSEES;
   const [resultats, setResultats] = useState(cand.declaration || {});
   const [infos, setInfos] = useState({});
@@ -92,12 +92,9 @@ function CandidatCarte({ stageId, cand, ouvert, signataire, onChanged }) {
   useEffect(() => {
     setResultats(cand.declaration || {});
     setInfos({
-      student_name: carte?.student_name || cand.student_name || "",
       date_naissance: carte?.date_naissance || "",
-      signataire_name: carte?.signataire_name || signataire?.signataire_name || "",
-      signataire_qualite: carte?.signataire_qualite || signataire?.signataire_qualite || "",
     });
-  }, [cand, carte, signataire]);
+  }, [cand, carte]);
 
   const modifie = Object.entries(resultats).some(([k, v]) => (cand.declaration || {})[k] !== v);
 
@@ -127,12 +124,15 @@ function CandidatCarte({ stageId, cand, ouvert, signataire, onChanged }) {
     onChanged();
   };
 
-  const infosModifiees = carte && ["student_name", "date_naissance", "signataire_name", "signataire_qualite"].some((k) => (infos[k] || "") !== (carte[k] || ""));
+  const infosModifiees = carte && ["date_naissance"].some((k) => (infos[k] || "") !== (carte[k] || ""));
 
   return (
     <div className="border border-gray-200 rounded-md p-4 bg-white" data-testid={`carte-candidat-${cand.inscription_id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium">{cand.student_name}</p>
+        <div className="flex flex-wrap items-center gap-1">
+          <p className="font-medium">{cand.student_name}</p>
+          <CorrigerIdentite stageId={stageId} candidat={cand} onSaved={onChanged} testId={`carte-identite-${cand.inscription_id}`} />
+        </div>
         {carte?.carte_generee_at && (
           <Badge className="bg-green-100 text-green-700 hover:bg-green-100"><CheckCircle size={12} className="mr-1" /> Carte générée le {formatDateFR(carte.carte_generee_at)}</Badge>
         )}
@@ -163,10 +163,9 @@ function CandidatCarte({ stageId, cand, ouvert, signataire, onChanged }) {
         <div className="mt-4 pt-3 border-t border-gray-100 space-y-3">
           <p className="text-sm font-medium flex items-center gap-1"><Certificate size={16} /> Carte CACES® — catégorie(s) {carte.categories.join(", ")}</p>
           <div className="grid sm:grid-cols-2 gap-3">
-            <div><p className="text-xs font-medium mb-1">Nom et prénom (en toutes lettres)</p><Input disabled={!ouvert} value={infos.student_name || ""} onChange={(e) => setInfos({ ...infos, student_name: e.target.value })} /></div>
+            <div><p className="text-xs font-medium mb-1">Nom et prénom (en toutes lettres)</p><p className="text-sm py-2">{carte.student_name || cand.student_name}</p></div>
             <div><p className="text-xs font-medium mb-1">Date de naissance <span className="text-red-500">*</span></p><Input type="date" disabled={!ouvert} value={infos.date_naissance || ""} onChange={(e) => setInfos({ ...infos, date_naissance: e.target.value })} data-testid={`carte-naissance-${cand.inscription_id}`} /></div>
-            <div><p className="text-xs font-medium mb-1">Signataire <span className="text-red-500">*</span></p><Input disabled={!ouvert} value={infos.signataire_name || ""} onChange={(e) => setInfos({ ...infos, signataire_name: e.target.value })} placeholder="Nom du signataire" /></div>
-            <div><p className="text-xs font-medium mb-1">Qualité du signataire</p><Input disabled={!ouvert} value={infos.signataire_qualite || ""} onChange={(e) => setInfos({ ...infos, signataire_qualite: e.target.value })} placeholder="Ex : Directeur" /></div>
+            <div><p className="text-xs font-medium mb-1">Signataire</p><p className="text-sm py-2 text-gray-600">Roddy TAFIAL, Directeur <span className="text-xs text-gray-400">(automatique)</span></p></div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {ouvert && infosModifiees && (

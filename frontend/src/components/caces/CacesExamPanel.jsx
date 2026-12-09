@@ -9,7 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { FilePdf, Lock, Shuffle, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive } from "@phosphor-icons/react";
+import { FilePdf, Lock, Shuffle, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive, Users } from "@phosphor-icons/react";
+import CorrigerIdentite from "@/components/caces/CorrigerIdentite";
 import { formatDateFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
 
@@ -95,13 +96,32 @@ export default function CacesExamPanel({ stage }) {
         <p className="text-xs text-red-600">Attention : plus de {state.max_candidats} candidats sont inscrits sur cette session.</p>
       )}
 
-      <Tabs defaultValue="theorie">
+      <Tabs defaultValue="candidats">
         <TabsList className="flex-wrap h-auto">
+          <TabsTrigger value="candidats" data-testid="caces-tab-candidats"><Users size={14} className="mr-1" /> Candidats ({candidats.length})</TabsTrigger>
           <TabsTrigger value="theorie"><ClipboardText size={14} className="mr-1" /> Théorie</TabsTrigger>
           <TabsTrigger value="pratique"><SteeringWheel size={14} className="mr-1" /> Pratique</TabsTrigger>
           <TabsTrigger value="adequation"><CheckCircle size={14} className="mr-1" /> Examen d'adéquation</TabsTrigger>
           <TabsTrigger value="documents"><Archive size={14} className="mr-1" /> Documents ({state.documents.length})</TabsTrigger>
         </TabsList>
+
+        {/* Candidats de la session (2026-12-09) : le formateur ou le testeur
+            corrige nom / prénom comme sur la pièce d'identité. */}
+        <TabsContent value="candidats" className="space-y-2">
+          <p className="text-xs text-gray-500">
+            Vérifiez les noms avec les pièces d'identité. Un candidat présent mais absent de cette liste n'est pas rattaché à la session : prévenez l'équipe TDL.
+          </p>
+          {candidats.map((c) => (
+            <Card key={c.inscription_id} className="p-3 border border-gray-200 shadow-none flex flex-wrap items-center justify-between gap-2" data-testid={`caces-candidat-${c.inscription_id}`}>
+              <div className="min-w-0">
+                <p className="font-medium text-sm">{c.student_name}</p>
+                {c.student_email && <p className="text-xs text-gray-400">{c.student_email}</p>}
+              </div>
+              <CorrigerIdentite stageId={stage.id} candidat={c} onSaved={load} testId={`caces-identite-${c.inscription_id}`} />
+            </Card>
+          ))}
+          {!candidats.length && <p className="text-sm text-gray-500">Aucun candidat rattaché à cette session.</p>}
+        </TabsContent>
 
         <TabsContent value="theorie" className="space-y-3">
           {!jourExamen ? (

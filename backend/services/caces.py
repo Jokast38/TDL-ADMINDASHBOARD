@@ -29,6 +29,10 @@ from core.utils import now_iso
 THEORIE_PRATIQUE_DELAI_JOURS = 365
 CARTE_VALIDITE_ANS = 5
 
+# Signataire des cartes CACES : toujours le directeur (demande du 2026-12-09).
+SIGNATAIRE_NOM = "Roddy TAFIAL"
+SIGNATAIRE_QUALITE = "Directeur"
+
 
 def _parse_date(value: Optional[str]) -> Optional[datetime]:
     if not value:
@@ -185,8 +189,8 @@ async def finalize_category(attempt: dict, testeur_name: Optional[str] = None, d
         "student_id": student_id,
         "student_name": attempt.get("student_name"),
         "date_naissance": _naissance_iso(eleve.get("date_naissance")),
-        "signataire_name": None,
-        "signataire_qualite": None,
+        "signataire_name": SIGNATAIRE_NOM,
+        "signataire_qualite": SIGNATAIRE_QUALITE,
         # Échéance fixée UNE SEULE FOIS, à la première catégorie — ne change
         # plus jamais, quelles que soient les catégories ajoutées ensuite.
         "expiration_date": echeance_carte(date_obtention),
@@ -227,8 +231,8 @@ async def add_external_category(payload: dict) -> dict:
         "student_id": payload["student_id"],
         "student_name": payload["student_name"],
         "date_naissance": None,
-        "signataire_name": None,
-        "signataire_qualite": None,
+        "signataire_name": SIGNATAIRE_NOM,
+        "signataire_qualite": SIGNATAIRE_QUALITE,
         # Échéance = celle du centre d'origine, pas +5 ans à partir
         # d'aujourd'hui — c'est tout le sens de la règle "extension".
         "expiration_date": payload["date_echeance"],

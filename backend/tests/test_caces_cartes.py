@@ -111,7 +111,8 @@ def test_parcours_testeur_jusqu_a_la_carte(env):
     assert cert["categories"][0]["category"] == "3" and cert["categories"][0]["date_obtention"] == EXAM
     assert cert["categories"][0]["testeur_name"] == "Anas" and cert["expiration_date"] == "2031-11-24"
     c1 = next(c for c in etat["candidats"] if c["inscription_id"] == "i1")
-    assert set(c1["manque"]) == {"date de naissance", "signataire", "photo"}
+    # Signataire : toujours Roddy TAFIAL, Directeur (2026-12-09), plus à saisir.
+    assert set(c1["manque"]) == {"date de naissance", "photo"}
     att2 = next(a for a in db.caces_exam_attempts.docs if a["student_id"] == "u2")
     assert att2["pratique"]["passed"] is False and not att2.get("finalized_certificate_id")
 
@@ -119,8 +120,17 @@ def test_parcours_testeur_jusqu_a_la_carte(env):
         run(cc.generer_carte("s1", "i1", TESTEUR))
     assert "date de naissance" in e.value.detail
 
-    run(cc.infos_carte("s1", "i1", cc.CarteInfosIn(date_naissance="1990-04-12", signataire_name="Jean Dupont",
-                                                   signataire_qualite="Directeur"), TESTEUR))
+    run(cc.infos_carte("s1", "i1", cc.CarteInfosIn(date_naissance="1990-04-12"), TESTEUR))
+    assert db.caces_certificates.docs[0]["signataire_name"] == "Roddy TAFIAL"
+    assert db.caces_certificates.docs[0]["signataire_qualite"] == "Directeur"
+
+    # Le testeur corrige le nom / prénom : inscription, fiche et carte.
+    r_id = run(cc.corriger_identite("s1", "i1", cc.IdentiteIn(nom="  dos santos ", prenom="jean-marc"), TESTEUR))
+    assert r_id["student_name"] == "Jean-Marc DOS SANTOS"
+    assert next(i for i in db.inscriptions.docs if i["id"] == "i1")["student_name"] == "Jean-Marc DOS SANTOS"
+    assert db.caces_certificates.docs[0]["student_name"] == "Jean-Marc DOS SANTOS"
+    with pytest.raises(HTTPException):
+        run(cc.corriger_identite("s1", "i1", cc.IdentiteIn(nom="", prenom="x"), TESTEUR))
     db.dossiers.docs[0]["id_photo_path"] = "photo.png"
     r = run(cc.generer_carte("s1", "i1", TESTEUR))
     assert r.body[:4] == b"%PDF"

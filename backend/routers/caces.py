@@ -29,7 +29,7 @@ from models.caces import (
 )
 from pydantic import BaseModel
 from services.caces import (
-    add_external_category, categories_inscription, compute_attempt_status, echeance_carte,
+    SIGNATAIRE_NOM, SIGNATAIRE_QUALITE, add_external_category, categories_inscription, compute_attempt_status, echeance_carte,
     finalize_category, new_numero, today_iso,
 )
 from services.pdf import generate_caces_card_pdf
@@ -461,7 +461,7 @@ async def create_certificate(payload: CacesCertificateCreateIn, user: dict = Dep
         c["dossier_id"] = dossier["id"]
     cert = {
         "id": str(uuid.uuid4()), "student_id": dossier["student_id"], "student_name": dossier.get("student_name"),
-        "date_naissance": payload.date_naissance, "signataire_name": None, "signataire_qualite": None,
+        "date_naissance": payload.date_naissance, "signataire_name": SIGNATAIRE_NOM, "signataire_qualite": SIGNATAIRE_QUALITE,
         "categories": categories, "created_at": now_iso(), "updated_at": now_iso(), "created_by": user.get("name"),
     }
     cert["expiration_date"] = _echeance(cert, categories)

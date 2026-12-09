@@ -33,11 +33,14 @@ from routers.caces_exam import (
     TITRE_TESTEUR, _archive, _candidats, _caces_formation_ids, _is_staff, _stage, _today, exam_date,
 )
 from routers.stages import _stage_animateur_ids
-from services.caces import categories_inscription, compute_attempt_status, finalize_category
+from services.caces import (
+    SIGNATAIRE_NOM, SIGNATAIRE_QUALITE, categories_inscription, compute_attempt_status, finalize_category,
+)
 
 router = APIRouter(prefix="/caces", tags=["caces-cartes"])
 
 MODES = ("auto", "autorise", "bloque")
+
 
 
 def _fr(d: str) -> str:
@@ -100,8 +103,6 @@ def _manque(cert: Optional[dict], has_photo: bool) -> List[str]:
     out = []
     if not cert.get("date_naissance"):
         out.append("date de naissance")
-    if not cert.get("signataire_name"):
-        out.append("signataire")
     if not has_photo:
         out.append("photo")
     return out
@@ -242,8 +243,6 @@ async def _finaliser(attempt: dict, date_examen: str) -> None:
 class CarteInfosIn(BaseModel):
     student_name: Optional[str] = None
     date_naissance: Optional[str] = None
-    signataire_name: Optional[str] = None
-    signataire_qualite: Optional[str] = None
 
 
 async def _certificat(cand: dict) -> dict:
@@ -259,10 +258,47 @@ async def infos_carte(sid: str, iid: str, payload: CarteInfosIn, user: dict = De
     await _acces_cartes(user, stage)
     cert = await _certificat(await _candidat(stage, iid))
     upd = {k: v.strip() for k, v in payload.model_dump().items() if v is not None and v.strip()}
-    if upd:
-        upd["updated_at"] = now_iso()
-        await db.caces_certificates.update_one({"id": cert["id"]}, {"$set": upd})
+    upd.update({"signataire_name": SIGNATAIRE_NOM, "signataire_qualite": SIGNATAIRE_QUALITE, "updated_at": now_iso()})
+    await db.caces_certificates.update_one({"id": cert["id"]}, {"$set": upd})
     return await _etat_session(stage, user)
+
+
+class IdentiteIn(BaseModel):
+    nom: str
+    prenom: str
+
+
+@router.put("/sessions/{sid}/candidats/{iid}/identite")
+async def corriger_identite(sid: str, iid: str, payload: IdentiteIn, user: dict = Depends(get_current_user)):
+    """Le formateur ou le testeur de la session corrige le nom et le prénom
+    d'un candidat (demande du 2026-12-09) : repris sur l'inscription, la fiche
+    de l'apprenant, son dossier et sa carte CACES — donc sur l'émargement,
+    les attestations et la carte."""
+    stage = await _stage(sid)
+    if not _is_staff(user) and user["id"] not in _stage_animateur_ids(stage):
+        raise HTTPException(status_code=403, detail="Réservé aux formateurs de cette session")
+    cand = next((c for c in await _candidats(stage) if c["inscription_id"] == iid), None)
+    if not cand:
+        raise HTTPException(status_code=404, detail="Candidat introuvable dans cette session")
+    nom = " ".join(payload.nom.split()).upper()
+    prenom = " ".join(w[:1].upper() + w[1:].lower() if w else w for w in payload.prenom.split())
+    prenom = "-".join(p[:1].upper() + p[1:] for p in prenom.split("-"))
+    if not nom or not prenom or len(nom) > 80 or len(prenom) > 80:
+        raise HTTPException(status_code=400, detail="Nom et prénom obligatoires")
+    complet = f"{prenom} {nom}"
+    ancien = cand.get("student_name")
+    await db.inscriptions.update_one({"id": iid}, {"$set": {"student_name": complet, "updated_at": now_iso()}})
+    if cand.get("student_id"):
+        etudiant = await db.users.find_one({"id": cand["student_id"]}, {"_id": 0, "role": 1})
+        if etudiant and etudiant.get("role") == "etudiant":
+            await db.users.update_one({"id": cand["student_id"]}, {"$set": {"name": complet, "nom": nom, "prenom": prenom}})
+        await db.caces_certificates.update_many({"student_id": cand["student_id"]},
+                                                {"$set": {"student_name": complet, "updated_at": now_iso()}})
+    await db.dossiers.update_many({"inscription_id": iid}, {"$set": {"student_name": complet, "updated_at": now_iso()}})
+    from services.activity import log_action
+    await log_action(user, "inscription_identite_corrigee", "inscription", iid, {
+        "student_name": complet, "ancien": ancien, "nouveau": complet, "stage_id": sid})
+    return {"inscription_id": iid, "student_name": complet, "nom": nom, "prenom": prenom}
 
 
 @router.post("/sessions/{sid}/candidats/{iid}/photo")
@@ -298,6 +334,10 @@ async def generer_carte(sid: str, iid: str, user: dict = Depends(get_current_use
     cert = await _certificat(cand)
     dossier = await db.dossiers.find_one({"id": cand.get("dossier_id") or "-"}, {"_id": 0, "id_photo_path": 1}) or {}
     manque = _manque(cert, bool(dossier.get("id_photo_path")))
+    if cert.get("signataire_name") != SIGNATAIRE_NOM or cert.get("signataire_qualite") != SIGNATAIRE_QUALITE:
+        cert.update({"signataire_name": SIGNATAIRE_NOM, "signataire_qualite": SIGNATAIRE_QUALITE})
+        await db.caces_certificates.update_one({"id": cert["id"]}, {"$set": {
+            "signataire_name": SIGNATAIRE_NOM, "signataire_qualite": SIGNATAIRE_QUALITE}})
     if manque:
         raise HTTPException(status_code=400, detail=f"À compléter avant de générer la carte : {', '.join(manque)}")
     # La photo de la carte est celle du dossier de la session (voir _card_pdf).

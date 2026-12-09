@@ -26,6 +26,7 @@ ACTION_LABELS = {
     "lead_assigne": "Prospect attribué", "lead_pipeline_status": "Statut du prospect",
     "inscription_caces_categories": "Catégories CACES", "paiement_lien_envoye": "Lien de paiement envoyé",
     "rdv_replanifie": "Rendez-vous replanifié", "rdv_effectue": "Rendez-vous effectué", "rdv_absent": "Lead absent au RDV",
+    "inscription_identite_corrigee": "Nom / prénom corrigé",
 }
 PAIEMENT_LABELS = {
     "paid": "Payé", "cpf_valide": "CPF validé", "cpf_attente": "CPF en attente", "pending": "En attente",
