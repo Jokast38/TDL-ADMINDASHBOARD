@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CaretLeft, Clock, ListChecks, PhoneCall, FolderOpen, CaretDown, CaretRight, ArrowSquareOut, NotePencil, UserPlus, FilePdf } from "@phosphor-icons/react";
 import { formatDateLongFR, formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
@@ -137,14 +138,23 @@ export default function EmployeeAudit() {
   const [toutHistorique, setToutHistorique] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const PAGE_SIZE = 100;
+  // Période libre (2026-12-09) : rangeDays = -1, dates choisies dans Du / Au.
+  const [perso, setPerso] = useState({ from: toISO(new Date()), to: toISO(new Date()) });
 
   const dateFrom = useMemo(() => {
+    if (rangeDays === -1) return perso.from;
     if (!rangeDays && periodeSuivi) return periodeSuivi.from;
     const d = new Date();
     d.setDate(d.getDate() - (rangeDays - 1));
     return toISO(d);
-  }, [rangeDays]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dateTo = !rangeDays && periodeSuivi ? periodeSuivi.to : toISO(new Date());
+  }, [rangeDays, perso.from]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dateTo = rangeDays === -1 ? perso.to : !rangeDays && periodeSuivi ? periodeSuivi.to : toISO(new Date());
+  const choisirPeriode = (from, to) => {
+    if (!from) return;
+    const fin = to && to >= from ? to : from;
+    setPerso({ from, to: fin });
+    setRangeDays(-1);
+  };
   // Temps actif : depuis le début de la période choisie jusqu'à aujourd'hui.
   const joursActivite = Math.max(1, Math.round((new Date() - new Date(`${dateFrom}T00:00:00`)) / 86400000) + 1);
 
@@ -291,6 +301,14 @@ export default function EmployeeAudit() {
             data-testid={`employee-audit-range-${o.days}`}
           >{o.label}</button>
         ))}
+      </div>
+      <div className={`flex items-center gap-1.5 text-xs ${rangeDays === -1 ? "text-[#0a0a0a] font-medium" : "text-gray-500"}`} data-testid="employee-audit-periode-libre">
+        <span>Du</span>
+        <Input type="date" className={`h-8 w-36 text-xs ${rangeDays === -1 ? "border-[#0a0a0a]" : ""}`} value={dateFrom} max={toISO(new Date())}
+          onChange={(e) => choisirPeriode(e.target.value, dateTo)} data-testid="employee-audit-du" />
+        <span>au</span>
+        <Input type="date" className={`h-8 w-36 text-xs ${rangeDays === -1 ? "border-[#0a0a0a]" : ""}`} value={dateTo} min={dateFrom} max={toISO(new Date())}
+          onChange={(e) => choisirPeriode(dateFrom, e.target.value)} data-testid="employee-audit-au" />
       </div>
       <div className="flex flex-wrap gap-1.5" data-testid="employee-audit-filtres">
         {FILTRES.map(([v, label]) => (
