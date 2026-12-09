@@ -5,12 +5,13 @@ import { api } from "@/lib/api";
 import { toast } from "sonner";
 import PrivacyConsentCheckbox from "@/components/PrivacyConsentCheckbox";
 import { useUpcomingSessions, sessionLabel } from "@/components/UpcomingSessions";
-import { trackLead, trackSchedule, newEventId, getFbCookies } from "@/lib/metaPixel";
+import { trackLead, trackSchedule, trackInitiateCheckout, newEventId, getFbCookies } from "@/lib/metaPixel";
 import CacesCategoriesPicker, { isCacesR489 } from "@/components/caces/CacesCategoriesPicker";
 
 const GOLD = "#d4af37";
 
 const PHONE_RE = /^(0[1-9]\d{8}|\+33[1-9]\d{8})$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isValidPhone = (v) => PHONE_RE.test((v || "").replace(/[\s.\-]/g, ""));
 
 const CENTERS = [
@@ -103,6 +104,11 @@ export default function FormationBookingWidget({ formationId: initialFormationId
   const [consent, setConsent] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  // CACES (2026-12-09) : date de naissance obligatoire (imprimée sur la carte)
+  // et possibilité de payer en ligne tout de suite au lieu d'attendre le rappel.
+  const [dateNaissance, setDateNaissance] = useState("");
+  const [paymentsEnabled, setPaymentsEnabled] = useState(false);
+  const [modeCaces, setModeCaces] = useState("payer");
 
   useEffect(() => {
     api.get("/formations", { params: { active_only: true } }).then(({ data }) => {
@@ -113,6 +119,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
         if (tab) setActiveTab(tab);
       }
     }).catch(() => setFormations([]));
+    api.get("/payments/public-status").then(({ data }) => setPaymentsEnabled(!!data?.enabled)).catch(() => setPaymentsEnabled(false));
   }, [initialFormationId]);
 
   const optionsForTab = useMemo(() => formationsForTab(formations, activeTab), [formations, activeTab]);
@@ -142,6 +149,32 @@ export default function FormationBookingWidget({ formationId: initialFormationId
   const priceLabel = selectedFormation?.price
     ? `${(selectedFormation.price * participants).toLocaleString("fr-FR")} € TTC`
     : "Sur devis";
+  const isCaces = activeTab.key === "CACES";
+  // Paiement en ligne : une personne, financement personnel, formation à prix fixe.
+  const canPayOnline = isCaces && paymentsEnabled && !!selectedFormation?.price
+    && financement === "Personnel" && participants === 1;
+  const payerEnLigne = canPayOnline && modeCaces === "payer";
+
+  const payer = async () => {
+    const eventId = newEventId();
+    const { data } = await api.post("/inscriptions", {
+      formation_id: selectedFormation.id,
+      student_name: `${form.prenom.trim()} ${form.nom.trim()}`,
+      student_email: form.email.trim(),
+      student_phone: form.telephone.trim(),
+      stage_id: selectedSessionId || undefined,
+      source, landing_url: window.location.href,
+      event_id: eventId, ...getFbCookies(),
+      financing_mode: selectedFormation.cpf_eligible ? "auto" : undefined,
+      caces_categories: showCacesCategories ? cacesCategories : undefined,
+      date_naissance: dateNaissance,
+    });
+    const inscription = data?.inscription || data;
+    trackLead({ content_name: selectedFormation.title, value: selectedFormation.price, currency: "EUR" }, eventId);
+    trackInitiateCheckout({ content_name: selectedFormation.title, value: selectedFormation.price, currency: "EUR" });
+    const { data: checkout } = await api.post("/payments/checkout", { inscription_id: inscription.id, allow_klarna: false, ...getFbCookies() });
+    window.location.href = checkout.url;
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -153,8 +186,30 @@ export default function FormationBookingWidget({ formationId: initialFormationId
       toast.error("Merci de vérifier votre numéro de téléphone (10 chiffres, ex : 06 12 34 56 78)");
       return;
     }
+    if (isCaces && !dateNaissance) {
+      toast.error("Merci de renseigner votre date de naissance");
+      return;
+    }
+    if (payerEnLigne && !EMAIL_RE.test(form.email.trim())) {
+      toast.error("Merci de renseigner un e-mail valide pour recevoir votre reçu de paiement");
+      return;
+    }
+    if (payerEnLigne && showCacesCategories && cacesCategories.length === 0) {
+      toast.error("Choisissez la ou les catégories CACES que vous souhaitez passer");
+      return;
+    }
     if (!consent) {
       toast.error("Merci d'accepter l'utilisation de vos données");
+      return;
+    }
+    if (payerEnLigne) {
+      setSending(true);
+      try {
+        await payer();
+      } catch (err) {
+        toast.error(err.response?.data?.detail || "Erreur lors de la création du paiement, merci de réessayer.");
+        setSending(false);
+      }
       return;
     }
     setSending(true);
@@ -172,6 +227,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
         center: CENTERS.find((c) => c.id === center)?.label || "",
         message: [
           showCacesCategories && cacesCategories.length > 0 && `Catégories CACES : ${cacesCategories.join(", ")}`,
+          isCaces && dateNaissance && `Date de naissance : ${dateNaissance.split("-").reverse().join("/")}`,
           permisAnnee && `Permis B obtenu en ${permisAnnee}`,
           `Financement envisagé : ${financement}`,
           `Participants : ${participants}`,
@@ -380,15 +436,72 @@ export default function FormationBookingWidget({ formationId: initialFormationId
                       <p className="text-xs text-red-500 mt-1">Format invalide (ex : 06 12 34 56 78)</p>
                     )}
                   </div>
+                  {isCaces && (
+                    <div className="sm:col-span-2">
+                      <label htmlFor="booking-date-naissance" className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2 block">
+                        Date de naissance <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="booking-date-naissance"
+                        type="date"
+                        value={dateNaissance}
+                        onChange={(e) => setDateNaissance(e.target.value)}
+                        min={`${new Date().getFullYear() - 100}-01-01`}
+                        max={`${new Date().getFullYear() - 14}-12-31`}
+                        className="w-full sm:max-w-[240px] border border-gray-300 rounded-md px-3 py-2.5 text-sm"
+                        data-testid="booking-date-naissance"
+                      />
+                      <p className="text-xs text-gray-400 mt-1">Elle figure sur votre carte CACES®.</p>
+                    </div>
+                  )}
                 </div>
+
+                {isCaces && (
+                  <div data-testid="booking-caces-paiement">
+                    <label className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2 block">Paiement</label>
+                    {canPayOnline ? (
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        {[
+                          { id: "payer", titre: "Payer en ligne maintenant", desc: `Carte bancaire, paiement sécurisé · ${priceLabel}. Votre place est réservée dès le paiement.` },
+                          { id: "rappel", titre: "Être rappelé d'abord", desc: "Un conseiller vous appelle sous 24 h ouvrées pour confirmer la session et le paiement." },
+                        ].map((o) => (
+                          <button
+                            key={o.id}
+                            type="button"
+                            onClick={() => setModeCaces(o.id)}
+                            data-testid={`booking-paiement-${o.id}`}
+                            className={`text-left rounded-lg border-2 p-4 transition-colors ${modeCaces === o.id ? "border-black bg-gray-50" : "border-gray-200 hover:border-gray-400"}`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="font-bold text-sm">{o.titre}</span>
+                              {modeCaces === o.id && <Check size={16} weight="bold" />}
+                            </div>
+                            <p className="text-xs text-gray-500">{o.desc}</p>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-gray-500 bg-gray-50 rounded-md p-3">
+                        {financement !== "Personnel"
+                          ? `Financement ${financement} : un conseiller vous recontacte pour monter le dossier de prise en charge.`
+                          : participants > 1
+                            ? "Pour une inscription de plusieurs participants, un conseiller vous recontacte pour établir le devis."
+                            : "Un conseiller vous recontacte pour confirmer votre place et le paiement."}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <PrivacyConsentCheckbox checked={consent} onChange={setConsent} testId="booking-widget-consent" />
 
                 <Button type="submit" disabled={sending || !consent} style={{ backgroundColor: GOLD }} className="w-full text-black font-bold uppercase text-xs tracking-wide py-6">
-                  {sending ? "Envoi..." : "Envoyer ma demande d'inscription"} <CaretRight size={12} className="ml-1" weight="bold" />
+                  {sending
+                    ? (payerEnLigne ? "Redirection vers le paiement..." : "Envoi...")
+                    : (payerEnLigne ? `S'inscrire et payer ${priceLabel}` : "Envoyer ma demande d'inscription")}
+                  <CaretRight size={12} className="ml-1" weight="bold" />
                 </Button>
                 <p className="text-center text-xs text-gray-400">
-                  Sans engagement · Réponse sous 24h ouvrées · Ou appelez le <a href="tel:0180907244" className="font-bold underline">01 80 90 72 49</a>
+                  {payerEnLigne ? "Paiement sécurisé par Stripe" : "Sans engagement · Réponse sous 24h ouvrées"} · Ou appelez le <a href="tel:0180907244" className="font-bold underline">01 80 90 72 49</a>
                 </p>
               </form>
             )}
