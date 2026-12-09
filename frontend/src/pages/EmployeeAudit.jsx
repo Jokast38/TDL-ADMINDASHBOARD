@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CaretLeft, Clock, ListChecks, PhoneCall, FolderOpen, CaretDown, CaretRight, ArrowSquareOut, NotePencil, UserPlus, FilePdf } from "@phosphor-icons/react";
-import { formatDateLongFR, formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
+import { formatDateLongFR, formatDateFR, formatDateTimeFR, jourParis, heureParis } from "@/lib/dateFormat";
 import SessionInscrit from "@/components/SessionInscrit";
 import { toast } from "sonner";
 
@@ -74,11 +74,9 @@ function formatMinutes(min) {
   return h > 0 ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`;
 }
 
+// Jour de Paris (2026-12-09), pas celui réglé sur l'ordinateur.
 function toISO(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return jourParis(d);
 }
 
 // Construit la ligne de détail "notes au moment de l'action" à partir du
@@ -233,7 +231,7 @@ export default function EmployeeAudit() {
   const groupedByDay = useMemo(() => {
     const map = new Map();
     for (const e of logItems) {
-      const day = (e.at || "").slice(0, 10);
+      const day = jourParis(e.at) || (e.at || "").slice(0, 10);
       if (!map.has(day)) map.set(day, []);
       map.get(day).push(e);
     }
@@ -489,7 +487,7 @@ export default function EmployeeAudit() {
                     {entries.map((e) => {
                       const { icon: Icon, color, label } = actionMeta(e.action);
                       const { who, detail } = describeEntry(e);
-                      const time = (e.at || "").slice(11, 16);
+                      const time = heureParis(e.at);
                       return (
                         <div key={e.id} className="flex items-start gap-3 px-5 py-2.5 text-sm">
                           <span className="font-mono text-xs text-gray-400 w-12 shrink-0 pt-0.5">{time}</span>

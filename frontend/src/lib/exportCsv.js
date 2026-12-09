@@ -68,9 +68,13 @@ function dateFr(v) {
     const [a, m, j] = v.split("-");
     return `${j}/${m}/${a}`;
   }
-  const d = new Date(v);
+  const d = new Date(String(v).replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
   if (Number.isNaN(d.getTime())) return v;
-  return `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()} ${deux(d.getHours())}:${deux(d.getMinutes())}`;
+  // Heure de Paris (2026-12-09), quel que soit le fuseau de l'ordinateur.
+  const p = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
 
 // Une note / un historique : « date — auteur : texte » plutôt que du JSON.

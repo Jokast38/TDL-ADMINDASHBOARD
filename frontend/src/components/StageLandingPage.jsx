@@ -8,6 +8,7 @@ import {
 import { trackSchedule, trackLead, trackInitiateCheckout, newEventId, getFbCookies } from "@/lib/metaPixel";
 import PrivacyConsentCheckbox from "@/components/PrivacyConsentCheckbox";
 import { toast } from "sonner";
+import { erreurTelephone } from "@/lib/telephone";
 import { api } from "@/lib/api";
 import StripeCheckout from "@/components/StripeCheckout";
 import { CAS_STAGE_OPTIONS } from "@/constants/casStage";
@@ -797,6 +798,10 @@ function BookingForm({
 
     if (!form.prenom?.trim() || !form.nom?.trim() || !form.telephone?.trim()) {
       toast.error("Veuillez remplir tous les champs obligatoires");
+      return;
+    }
+    if (erreurTelephone(form.telephone)) {
+      toast.error(erreurTelephone(form.telephone));
       return;
     }
 

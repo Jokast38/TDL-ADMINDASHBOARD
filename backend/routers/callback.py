@@ -2,6 +2,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from core.database import db
+from core.phone import telephone_obligatoire
 from core.security import require_role
 from core.utils import now_iso
 from core.config import ROLES_DOSSIERS_MGMT, effective_assigned_categories
@@ -37,6 +38,7 @@ async def create_callback_request(payload: CallbackRequestIn, request: Request):
     le personnel assigné à la catégorie concernée (email + push), avec repli
     sur l'email de contact générique si personne n'est assigné, et rend
     l'entrée visible dans la page Inscriptions du dashboard."""
+    payload.telephone = telephone_obligatoire(payload.telephone)
     category = payload.interest or _SOURCE_TO_CATEGORY.get(payload.source or "")
     doc = {
         "id": str(uuid.uuid4()),

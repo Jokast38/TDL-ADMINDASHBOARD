@@ -23,6 +23,7 @@ import { NotePencil } from "@phosphor-icons/react";
 import { MagnifyingGlass, PencilSimple, XCircle, ArrowCounterClockwise, PhoneCall, Check, Trash, GraduationCap, Hourglass, CaretRight, CaretDown, Plus, CreditCard, CalendarCheck, ArrowsClockwise, DownloadSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { telechargerCsv, dansPeriode } from "@/lib/exportCsv";
+import { erreurTelephone } from "@/lib/telephone";
 
 const fmtMoney = (n) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n || 0);
 
@@ -286,6 +287,8 @@ export default function Inscriptions() {
     if (!walkinForm.formation_id) return toast.error("Choisissez une formation");
     if (!walkinForm.name.trim()) return toast.error("Le nom est requis");
     if (!walkinForm.email.trim()) return toast.error("Un email est requis pour créer l'inscription");
+    const errTelWalkin = erreurTelephone(walkinForm.phone);
+    if (errTelWalkin) return toast.error(errTelWalkin);
     const walkinCaces = isCacesR489(formations.find((f) => f.id === walkinForm.formation_id));
     if (walkinCaces && !walkinForm.caces_categories.length) return toast.error("Choisissez au moins une catégorie CACES");
     const errPaiement = erreurPaiement(walkinPaiement, walkinForm.phone);
@@ -420,6 +423,8 @@ export default function Inscriptions() {
     if (!enrollForm.formation_id) return toast.error("Choisissez une formation");
     if (!enrollForm.name.trim()) return toast.error("Le nom est requis");
     if (!enrollForm.email.trim()) return toast.error("Un email est requis pour créer l'inscription");
+    const errTelEnroll = erreurTelephone(enrollForm.phone);
+    if (errTelEnroll) return toast.error(errTelEnroll);
     const enrollCaces = isCacesR489(formations.find((f) => f.id === enrollForm.formation_id));
     if (enrollCaces && !enrollForm.caces_categories.length) return toast.error("Choisissez au moins une catégorie CACES");
     const errPaiement = erreurPaiement(enrollPaiement, enrollForm.phone);
@@ -594,6 +599,8 @@ export default function Inscriptions() {
 
   const saveEdit = async () => {
     if (!editItem) return;
+    const errTelEdit = erreurTelephone(editForm.student_phone);
+    if (errTelEdit) return toast.error(errTelEdit);
     setSaving(true);
     try {
       const payload = {
@@ -1151,7 +1158,7 @@ export default function Inscriptions() {
               <p className="text-xs text-gray-500 mt-1">Modifié aussi sur son compte, ses dossiers et ses examens CACES.</p>
             </div>
             <div>
-              <label className="text-sm font-medium">Téléphone</label>
+              <label className="text-sm font-medium">Téléphone <span className="text-red-500">*</span></label>
               <Input value={editForm.student_phone} onChange={(e) => setEditForm({ ...editForm, student_phone: e.target.value })} />
             </div>
             {formulesDe(formations.find((f) => f.id === editItem?.formation_id)).length > 0 && (
@@ -1247,8 +1254,8 @@ export default function Inscriptions() {
                 <p className="text-xs text-gray-400 mt-1">Requis pour créer l'inscription (non collecté par le formulaire de rappel).</p>
               </div>
               <div>
-                <label className="text-sm font-medium">Téléphone</label>
-                <Input value={enrollForm.phone} onChange={(e) => setEnrollForm({ ...enrollForm, phone: e.target.value })} />
+                <label className="text-sm font-medium">Téléphone <span className="text-red-500">*</span></label>
+                <Input type="tel" value={enrollForm.phone} onChange={(e) => setEnrollForm({ ...enrollForm, phone: e.target.value })} />
               </div>
             </div>
             <div>
@@ -1323,8 +1330,8 @@ export default function Inscriptions() {
                 <Input value={walkinForm.email} onChange={(e) => setWalkinForm({ ...walkinForm, email: e.target.value })} data-testid="walkin-email" />
               </div>
               <div>
-                <label className="text-sm font-medium">Téléphone</label>
-                <Input value={walkinForm.phone} onChange={(e) => setWalkinForm({ ...walkinForm, phone: e.target.value })} data-testid="walkin-phone" />
+                <label className="text-sm font-medium">Téléphone <span className="text-red-500">*</span></label>
+                <Input type="tel" value={walkinForm.phone} onChange={(e) => setWalkinForm({ ...walkinForm, phone: e.target.value })} data-testid="walkin-phone" />
               </div>
             </div>
             <div>

@@ -3,6 +3,7 @@ import logging
 from fastapi import APIRouter, HTTPException
 
 from core.database import db
+from core.phone import telephone_valide
 from core.utils import now_iso
 from models.chatbot import ChatMessageIn
 from services.chatbot import SYSTEM_PROMPT, build_context, call_ollama, split_reply_and_lead
@@ -84,9 +85,9 @@ async def _upsert_lead_from_chat(session_id: str, lead_data: dict):
             await db.leads.update_one({"id": existing["id"]}, {"$set": update})
         return
 
-    # Un lead n'est créé qu'une fois qu'il y a au moins de quoi le recontacter
-    # (nom + téléphone ou email) — pas de fiche vide pour une simple question.
-    if not name or not (lead_data.get("telephone") or lead_data.get("email")):
+    # Un lead n'est créé qu'une fois qu'il y a de quoi le rappeler : nom +
+    # téléphone valide (obligatoire depuis le 2026-12-09, l'email seul ne suffit plus).
+    if not name or not telephone_valide(lead_data.get("telephone")):
         return
 
     interest = lead_data.get("formation") or ""
@@ -122,8 +123,7 @@ async def _upsert_lead_from_chat(session_id: str, lead_data: dict):
         "center": "", "handled": False, "notes": "",
         "lead_id": doc["id"], "created_at": now_iso(),
     }
-    if callback_doc["telephone"] or callback_doc["email"]:
-        await db.callback_requests.insert_one(callback_doc)
+    await db.callback_requests.insert_one(callback_doc)
 
     lines = [
         "<p>Nouveau contact via l'assistant chatbot du site :</p>",

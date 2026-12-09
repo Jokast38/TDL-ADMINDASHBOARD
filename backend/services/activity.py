@@ -14,6 +14,8 @@ import logging
 import time
 import uuid
 from datetime import datetime, timezone
+
+from core.paris import aujourd_hui_iso
 from typing import Optional
 
 from core.database import db
@@ -70,7 +72,7 @@ async def ping_session(user_id: str) -> None:
         return
     _last_ping_at[user_id] = now
     try:
-        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        today = aujourd_hui_iso()  # journée de Paris (2026-12-09)
         now_dt = datetime.now(timezone.utc)
         ts = now_iso()
         doc = await db.user_sessions.find_one({"user_id": user_id, "date": today}, {"_id": 0})
@@ -108,7 +110,7 @@ async def ping_interaction(user_id: str) -> None:
     du temps de travail ne repose plus que sur ping_session. Partage la même
     logique d'accumulation/pause."""
     try:
-        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        today = aujourd_hui_iso()  # journée de Paris (2026-12-09)
         now_dt = datetime.now(timezone.utc)
         ts = now_iso()
         doc = await db.user_sessions.find_one({"user_id": user_id, "date": today}, {"_id": 0})

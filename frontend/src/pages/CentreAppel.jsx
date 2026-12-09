@@ -16,6 +16,7 @@ import {
   Phone, EnvelopeSimple, FileText, CalendarPlus, CheckCircle, PhoneOutgoing, Headset, MagnifyingGlass, X as XIcon,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { erreurTelephone } from "@/lib/telephone";
 import { formatDateTimeFR } from "@/lib/dateFormat";
 
 const HISTORY_ACTION_LABELS = {
@@ -220,6 +221,7 @@ export default function CentreAppel() {
   const finalizeInscription = async () => {
     if (!finalizeFormationId) return toast.error("Choisissez une formation");
     if (!finalizeLead.email) return toast.error("Ce prospect n'a pas d'email — complétez sa fiche avant de finaliser");
+    if (erreurTelephone(finalizeLead.phone)) return toast.error("Ce prospect n'a pas de numéro de téléphone valide — complétez sa fiche avant de finaliser");
     setFinalizing(true);
     try {
       await api.post("/inscriptions", {

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from fastapi.responses import Response
 
 from core.database import db
+from core.paris import aujourd_hui, aujourd_hui_iso, plage_jours
 from core.security import hash_password, get_current_user, require_role
 from core.storage import put_object, get_object
 from core.utils import now_iso
@@ -761,7 +762,7 @@ async def employees_activity(user: dict = Depends(require_role("admin"))):
          "manual_dossier_adjustment": 1, "manual_dossier_adjustment_note": 1},
     ).to_list(500)
 
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today = aujourd_hui_iso()
     sessions_today = await db.user_sessions.find({"date": today}, {"_id": 0}).to_list(500)
     sessions_by_user = {s["user_id"]: s for s in sessions_today}
     # Dernière connexion tous jours confondus (2026-11-12) : avant, seule la
@@ -790,7 +791,7 @@ async def employees_activity(user: dict = Depends(require_role("admin"))):
         leads_contacted += meta_leads_qualified
         callbacks_handled = await db.callback_requests.count_documents({"handled_by": uid})
         inscriptions_traitees = await db.inscriptions.count_documents({"processed_by": uid})
-        calls_today = await db.commercial_calls.count_documents({"agent_id": uid, "at": {"$regex": f"^{today}"}})
+        calls_today = await db.commercial_calls.count_documents({"agent_id": uid, "at": plage_jours(today, today)})
         calls_total = await db.commercial_calls.count_documents({"agent_id": uid})
 
         assigned = effective_assigned_categories(s)
@@ -846,7 +847,7 @@ async def employees_activity_timeseries(days: int = 7, user: dict = Depends(requ
     Basé sur active_seconds (temps d'interaction réelle, voir
     services/activity.py::ping_interaction), pas le temps de connexion brut."""
     days = min(max(days, 1), 31)
-    today = datetime.now(timezone.utc).date()
+    today = aujourd_hui()
     date_keys = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
     sessions = await db.user_sessions.find(
         {"date": {"$in": date_keys}}, {"_id": 0, "date": 1, "active_seconds": 1}
@@ -865,7 +866,7 @@ async def employees_activity_by_day(days: int = 14, user: dict = Depends(require
     celui-ci croise les deux pour afficher le détail jour par jour de chaque
     employé (section "Statistiques par jour" de la page Activité)."""
     days = min(max(days, 1), 31)
-    today = datetime.now(timezone.utc).date()
+    today = aujourd_hui()
     date_keys = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
     staff = await db.users.find(
         {"role": {"$in": list(VALID_STAFF_ROLES)}}, {"_id": 0, "id": 1, "name": 1, "role": 1}
@@ -907,12 +908,8 @@ async def employees_activity_log(
         actions = [a.strip() for a in action.split(",") if a.strip()]
         query["action"] = actions[0] if len(actions) == 1 else {"$in": actions}
     if date_from or date_to:
-        date_range = {}
-        if date_from:
-            date_range["$gte"] = date_from
-        if date_to:
-            date_range["$lte"] = f"{date_to}T23:59:59.999999"
-        query["at"] = date_range
+        # Journées de Paris (2026-12-09), pas de minuit à minuit UTC.
+        query["at"] = plage_jours(date_from, date_to)
     total = await db.activity_log.count_documents(query)
     items = await db.activity_log.find(query, {"_id": 0}).sort("at", -1) \
         .skip((page - 1) * page_size).limit(page_size).to_list(page_size)
@@ -997,7 +994,7 @@ async def employee_compte_rendu_pdf(uid: str, date_from: str, date_to: str, acti
 async def employees_connection_stats(date: str = None, user: dict = Depends(require_role("admin", *ROLES_TEAM_MGMT))):
     """Temps de connexion estimé par employé pour un jour donné (aujourd'hui
     par défaut) — voir services.activity.ping_session pour la méthode de calcul."""
-    day = date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    day = date or aujourd_hui_iso()
     sessions = await db.user_sessions.find({"date": day}, {"_id": 0}).to_list(500)
     users = await db.users.find(
         {"id": {"$in": [s["user_id"] for s in sessions]}}, {"_id": 0, "id": 1, "name": 1, "role": 1}
@@ -1028,11 +1025,11 @@ async def my_stats(user: dict = Depends(require_role(*ROLES_ALL_STAFF))):
     dossiers traités (compteurs cumulés), charge en attente, appels du jour,
     temps de connexion du jour."""
     uid = user["id"]
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today = aujourd_hui_iso()
     leads_contacted = await db.leads.count_documents({"last_contacted_by": uid})
     inscriptions_traitees = await db.inscriptions.count_documents({"processed_by": uid})
     callbacks_handled = await db.callback_requests.count_documents({"handled_by": uid})
-    calls_today = await db.commercial_calls.count_documents({"agent_id": uid, "at": {"$regex": f"^{today}"}})
+    calls_today = await db.commercial_calls.count_documents({"agent_id": uid, "at": plage_jours(today, today)})
 
     assigned = effective_assigned_categories(user)
     pending_workload = None

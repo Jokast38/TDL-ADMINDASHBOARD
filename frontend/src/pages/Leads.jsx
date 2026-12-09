@@ -27,6 +27,7 @@ import {
   EnvelopeOpen, Eye, Megaphone, ArrowsClockwise, CalendarPlus, NotePencil, CreditCard, PhoneOutgoing, DownloadSimple,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { erreurTelephone } from "@/lib/telephone";
 import { telechargerCsv, toutesLesPages } from "@/lib/exportCsv";
 import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import SendPaymentLinkDialog from "@/components/SendPaymentLinkDialog";
@@ -913,6 +914,8 @@ function LeadsList() {
     if (!enrollForm.formation_id) return toast.error("Choisissez une formation");
     if (!enrollForm.name.trim()) return toast.error("Le nom est requis");
     if (!enrollForm.email.trim()) return toast.error("Un email est requis pour créer l'inscription");
+    const errTel = erreurTelephone(enrollForm.phone);
+    if (errTel) return toast.error(errTel);
     setEnrolling(true);
     try {
       await api.post("/inscriptions", {
@@ -2437,7 +2440,7 @@ function LeadsList() {
                 <p className="text-xs text-gray-400 mt-1">Requis pour créer l'inscription et envoyer la confirmation.</p>
               </div>
               <div>
-                <label className="text-sm font-medium">Téléphone</label>
+                <label className="text-sm font-medium">Téléphone <span className="text-red-500">*</span></label>
                 <Input value={enrollForm.phone} onChange={(e) => setEnrollForm({ ...enrollForm, phone: e.target.value })} />
               </div>
             </div>

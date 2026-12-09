@@ -33,17 +33,39 @@ export function formatDateFR(dateInput) {
   return `${day}-${month}-${year}`;
 }
 
+// Fuseau de Paris (2026-12-09) : les horodatages du serveur sont en UTC ; on les
+// affiche toujours à l'heure de Paris, quel que soit le réglage de l'ordinateur.
+export const FUSEAU = "Europe/Paris";
+const _parisParts = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: FUSEAU, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+function partsParis(dateInput) {
+  const d = toDate(dateInput);
+  if (!d || isNaN(d.getTime())) return null;
+  const p = Object.fromEntries(_parisParts.formatToParts(d).map((x) => [x.type, x.value]));
+  return { y: p.year, m: p.month, d: p.day, h: p.hour, min: p.minute };
+}
+
+/** Jour de Paris "YYYY-MM-DD" d'un horodatage (clé de regroupement / filtre). */
+export function jourParis(dateInput = new Date()) {
+  const p = partsParis(dateInput);
+  return p ? `${p.y}-${p.m}-${p.d}` : "";
+}
+
+/** Heure de Paris "HH:MM" d'un horodatage. */
+export function heureParis(dateInput) {
+  const p = partsParis(dateInput);
+  return p ? `${p.h}:${p.min}` : "";
+}
+
 /**
- * Formate une date-heure en "DD-MM-YYYY HH:MM" (tirets).
+ * Formate une date-heure en "DD-MM-YYYY HH:MM" (tirets), heure de Paris.
  */
 export function formatDateTimeFR(dateInput) {
   if (!dateInput) return "";
-  const d = toDate(dateInput);
-  if (!d || isNaN(d.getTime())) return "";
-  const datePart = formatDateFR(d);
-  const hours = String(d.getHours()).padStart(2, "0");
-  const minutes = String(d.getMinutes()).padStart(2, "0");
-  return `${datePart} ${hours}:${minutes}`;
+  const p = partsParis(dateInput);
+  if (!p) return "";
+  return `${p.d}-${p.m}-${p.y} ${p.h}:${p.min}`;
 }
 
 const JOURS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];

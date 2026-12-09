@@ -86,7 +86,9 @@ def qui(e: dict) -> str:
 
 
 def _plage(date_from: str, date_to: str) -> dict:
-    return {"$gte": date_from, "$lte": f"{date_to}T23:59:59.999999"}
+    """Journées entières heure de Paris (2026-12-09)."""
+    from core.paris import plage_jours
+    return plage_jours(date_from, date_to)
 
 
 async def inscriptions_periode(uid: str, date_from: str, date_to: str) -> List[dict]:

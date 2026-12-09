@@ -161,7 +161,10 @@ export default function PublicInscription() {
     if (selected?.category === "CACES" && !dateNaissance) {
       return toast.error("Merci de renseigner votre date de naissance");
     }
-    if (form.student_phone.trim() && !isValidPhone(form.student_phone)) {
+    if (!form.student_phone.trim()) {
+      return toast.error("Merci de renseigner votre numéro de téléphone");
+    }
+    if (!isValidPhone(form.student_phone)) {
       return toast.error("Merci de vérifier votre numéro de téléphone (10 chiffres, ex : 06 12 34 56 78)");
     }
     setSubmitting(true);
@@ -410,8 +413,11 @@ export default function PublicInscription() {
                   <Input type="email" value={form.student_email} onChange={(e) => setForm({ ...form, student_email: e.target.value })} data-testid="inscr-email" />
                 </div>
                 <div>
-                  <label className="text-sm font-medium">Téléphone</label>
-                  <Input value={form.student_phone} onChange={(e) => setForm({ ...form, student_phone: e.target.value })} data-testid="inscr-phone" />
+                  <label className="text-sm font-medium">Téléphone *</label>
+                  <Input type="tel" value={form.student_phone} onChange={(e) => setForm({ ...form, student_phone: e.target.value })} placeholder="06 12 34 56 78" data-testid="inscr-phone" />
+                  {form.student_phone.trim() && !isValidPhone(form.student_phone) && (
+                    <p className="text-xs text-red-500 mt-1">Format invalide (ex : 06 12 34 56 78)</p>
+                  )}
                 </div>
                 <div className="sm:col-span-2">
                   <label className="text-sm font-medium">Notes / questions</label>
@@ -486,7 +492,7 @@ export default function PublicInscription() {
                 <Button variant="outline" onClick={() => setStep(needsSessionStep ? 1.5 : 1)} className="w-full sm:w-auto">← {needsSessionStep ? "Modifier la session" : "Modifier la formation"}</Button>
                 <Button
                   onClick={submit}
-                  disabled={!form.prenom.trim() || !form.nom.trim() || !form.student_email || !privacyConsent || submitting || (selected?.cpf_eligible && !financingMode) || (isCacesR489(selected) && !cacesCategories.length) || (selected?.category === "CACES" && !dateNaissance)}
+                  disabled={!form.prenom.trim() || !form.nom.trim() || !form.student_email || !form.student_phone.trim() || !privacyConsent || submitting || (selected?.cpf_eligible && !financingMode) || (isCacesR489(selected) && !cacesCategories.length) || (selected?.category === "CACES" && !dateNaissance)}
                   className="w-full sm:w-auto bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white"
                   data-testid="inscr-submit"
                 >

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { erreurTelephone } from "@/lib/telephone";
 import { useReveal } from "@/hooks/useReveal";
 import { setPageMeta } from "@/lib/seo";
 import { trackSchedule, trackLead, trackInitiateCheckout, trackPurchase, newEventId, getFbCookies } from "@/lib/metaPixel";
@@ -167,6 +168,10 @@ export default function StageRecuperationPointsLanding() {
 
     if (!form.prenom?.trim() || !form.nom?.trim() || !form.telephone?.trim()) {
       toast.error("Veuillez remplir tous les champs obligatoires");
+      return;
+    }
+    if (erreurTelephone(form.telephone)) {
+      toast.error(erreurTelephone(form.telephone));
       return;
     }
 

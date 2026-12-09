@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
 from core.database import db
+from core.phone import telephone_obligatoire
 from core.security import hash_password, get_current_user, get_optional_user, require_role
 from core.utils import now_iso, format_date_long_fr
 from core.config import ROLES_DOSSIERS_MGMT, PUBLIC_FRONTEND_URL, effective_assigned_categories
@@ -175,12 +176,18 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         raise HTTPException(status_code=400, detail="La date de naissance est obligatoire pour une formation CACES")
 
     user = await db.users.find_one({"email": payload.student_email.lower()})
+    # Téléphone obligatoire (2026-12-09). Un agent qui inscrit un apprenant déjà
+    # connu sans le ressaisir reprend celui de sa fiche.
+    if not (payload.student_phone or "").strip() and (user or {}).get("phone") and await _staff(request):
+        phone = telephone_obligatoire(user["phone"])
+    else:
+        phone = telephone_obligatoire(payload.student_phone)
     if not user:
         user_id = str(uuid.uuid4())
         await db.users.insert_one({
             "id": user_id, "email": payload.student_email.lower(),
             "name": payload.student_name, "role": "etudiant",
-            "phone": payload.student_phone,
+            "phone": phone,
             # Fiche apprenant : même format que la saisie d'identité (JJ/MM/AAAA).
             **({"date_naissance": _jjmmaaaa(naissance)} if naissance else {}),
             "password_hash": hash_password(secrets.token_urlsafe(12)),
@@ -188,6 +195,8 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         })
     else:
         user_id = user["id"]
+        if not user.get("phone"):
+            await db.users.update_one({"id": user_id}, {"$set": {"phone": phone}})
         # Jamais par-dessus une date déjà connue (formulaire public sans connexion).
         if naissance and not user.get("date_naissance"):
             await db.users.update_one({"id": user_id}, {"$set": {"date_naissance": _jjmmaaaa(naissance)}})
@@ -206,7 +215,7 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         "id": insc_id, "formation_id": payload.formation_id,
         "formation_title": formation["title"], "category": formation["category"],
         "student_id": user_id, "student_name": payload.student_name,
-        "student_email": payload.student_email.lower(), "student_phone": payload.student_phone,
+        "student_email": payload.student_email.lower(), "student_phone": phone,
         # `price` envoyé par la page (ex: tarif promo Meta 179€) a priorité
         # sur le prix catalogue de la formation — sinon des pages comme
         # StageRecuperationPointsLanding.jsx annonçaient/trackaient 179€ côté
@@ -269,7 +278,7 @@ async def create_inscription(payload: InscriptionIn, request: Request):
     dossier_id = str(uuid.uuid4())
     trello_card = await TrelloService.create_card(
         name=f"{payload.student_name} - {formation['title']}",
-        desc=f"Formation: {formation['title']}\nCatégorie: {formation['category']}\nEmail: {payload.student_email}\nTéléphone: {payload.student_phone or 'N/A'}",
+        desc=f"Formation: {formation['title']}\nCatégorie: {formation['category']}\nEmail: {payload.student_email}\nTéléphone: {phone}",
         list_name="Nouveau"
     )
     dossier = {
@@ -315,7 +324,7 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         await send_capi_event(
             "Lead",
             event_id=payload.event_id,
-            email=payload.student_email, phone=payload.student_phone,
+            email=payload.student_email, phone=phone,
             custom_data={"content_name": payload.source or "inscription_formation", "value": formation.get("price", 0), "currency": "EUR"},
             event_source_url=payload.landing_url,
             client_ip_address=(request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else None),
