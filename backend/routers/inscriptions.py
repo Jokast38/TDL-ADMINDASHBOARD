@@ -63,6 +63,30 @@ def _caces_categories(cats, formation: dict):
     return [c for c in CACES_CATEGORIES_PROPOSEES if c in cats]
 
 
+def _date_naissance(raw: Optional[str]) -> Optional[str]:
+    """AAAA-MM-JJ plausible (entre 14 et 100 ans), sinon erreur 400."""
+    raw = (raw or "").strip()
+    if not raw:
+        return None
+    try:
+        d = datetime.strptime(raw[:10], "%Y-%m-%d").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Date de naissance invalide")
+    today = datetime.now(timezone.utc).date()
+    if not (today.year - 100 <= d.year <= today.year - 14):
+        raise HTTPException(status_code=400, detail="Date de naissance invalide")
+    return d.isoformat()
+
+
+def _jjmmaaaa(iso: str) -> str:
+    return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"
+
+
+async def _staff(request: Request) -> Optional[dict]:
+    u = await get_optional_user(request)
+    return u if u and u.get("role") != "etudiant" else None
+
+
 @router.post("/inscriptions")
 async def create_inscription(payload: InscriptionIn, request: Request):
     formation = await db.formations.find_one({"id": payload.formation_id}, {"_id": 0})
@@ -146,6 +170,10 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         if nb_inscrits + (stage.get("external_reserved") or 0) >= await _capacite(stage):
             raise HTTPException(status_code=409, detail="Cette session est complète.")
 
+    naissance = _date_naissance(payload.date_naissance)
+    if formation.get("category") == "CACES" and not naissance and not await _staff(request):
+        raise HTTPException(status_code=400, detail="La date de naissance est obligatoire pour une formation CACES")
+
     user = await db.users.find_one({"email": payload.student_email.lower()})
     if not user:
         user_id = str(uuid.uuid4())
@@ -153,11 +181,16 @@ async def create_inscription(payload: InscriptionIn, request: Request):
             "id": user_id, "email": payload.student_email.lower(),
             "name": payload.student_name, "role": "etudiant",
             "phone": payload.student_phone,
+            # Fiche apprenant : même format que la saisie d'identité (JJ/MM/AAAA).
+            **({"date_naissance": _jjmmaaaa(naissance)} if naissance else {}),
             "password_hash": hash_password(secrets.token_urlsafe(12)),
             "created_at": now_iso(), "active": True
         })
     else:
         user_id = user["id"]
+        # Jamais par-dessus une date déjà connue (formulaire public sans connexion).
+        if naissance and not user.get("date_naissance"):
+            await db.users.update_one({"id": user_id}, {"$set": {"date_naissance": _jjmmaaaa(naissance)}})
 
     # Un agent connecté qui inscrit quelqu'un sur place (depuis la page
     # Inscriptions) envoie son propre token même si la route reste publique
@@ -200,6 +233,7 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         "caces_categories": _caces_categories(payload.caces_categories, formation),
         **_champs_formule(formation, payload.formule),
         "financing_mode": payload.financing_mode or "",
+        "date_naissance": naissance,
         "utm_source": payload.utm_source or "", "utm_medium": payload.utm_medium or "",
         "utm_campaign": payload.utm_campaign or "", "utm_content": payload.utm_content or "",
         "utm_term": payload.utm_term or "",

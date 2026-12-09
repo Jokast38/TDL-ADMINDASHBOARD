@@ -65,6 +65,9 @@ class InscriptionIn(BaseModel):
     # Formule choisie pour une formation à plusieurs prix (models/formation.py
     # FormuleIn, 2026-11-30) ; absente = première formule.
     formule: Optional[str] = None
+    # Date de naissance (AAAA-MM-JJ), obligatoire pour le CACES sur le
+    # formulaire public (2026-12-09) : imprimée sur la carte et l'attestation.
+    date_naissance: Optional[str] = None
 
 
 class InscriptionUpdate(BaseModel):

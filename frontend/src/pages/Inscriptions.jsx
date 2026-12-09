@@ -300,6 +300,7 @@ export default function Inscriptions() {
         notes: walkinForm.notes,
         source: "admin_walkin",
         caces_categories: walkinCaces ? walkinForm.caces_categories : undefined,
+        date_naissance: walkinForm.date_naissance || undefined,
         formule: walkinForm.formule || undefined,
         // Formation éligible CPF payée par la personne elle-même (sur place ou par lien).
         financing_mode: walkinPaiement.mode !== "aucun" && formations.find((f) => f.id === walkinForm.formation_id)?.cpf_eligible ? "auto" : undefined,
@@ -432,6 +433,7 @@ export default function Inscriptions() {
         student_phone: enrollForm.phone || null,
         notes: enrollForm.notes,
         caces_categories: enrollCaces ? enrollForm.caces_categories : undefined,
+        date_naissance: enrollForm.date_naissance || undefined,
         formule: enrollForm.formule || undefined,
       });
       toast.success("Inscription créée");
@@ -1228,6 +1230,12 @@ export default function Inscriptions() {
                 <div className="mt-1"><CacesCategoriesPicker value={enrollForm.caces_categories} onChange={(v) => setEnrollForm({ ...enrollForm, caces_categories: v })} testId="enroll-caces-categories" /></div>
               </div>
             )}
+            {formations.find((f) => f.id === enrollForm.formation_id)?.category === "CACES" && (
+              <div>
+                <label className="text-sm font-medium">Date de naissance <span className="text-xs text-gray-400 font-normal">(imprimée sur la carte CACES)</span></label>
+                <Input type="date" className="w-44" value={enrollForm.date_naissance || ""} onChange={(e) => setEnrollForm({ ...enrollForm, date_naissance: e.target.value })} data-testid="enroll-date-naissance" />
+              </div>
+            )}
             <div>
               <label className="text-sm font-medium">Nom</label>
               <Input value={enrollForm.name} onChange={(e) => setEnrollForm({ ...enrollForm, name: e.target.value })} />
@@ -1334,6 +1342,12 @@ export default function Inscriptions() {
               <div>
                 <label className="text-sm font-medium">Catégories CACES passées <span className="text-red-500">*</span></label>
                 <div className="mt-1"><CacesCategoriesPicker value={walkinForm.caces_categories} onChange={(v) => setWalkinForm({ ...walkinForm, caces_categories: v })} testId="walkin-caces-categories" /></div>
+              </div>
+            )}
+            {formations.find((f) => f.id === walkinForm.formation_id)?.category === "CACES" && (
+              <div>
+                <label className="text-sm font-medium">Date de naissance <span className="text-xs text-gray-400 font-normal">(imprimée sur la carte CACES)</span></label>
+                <Input type="date" className="w-44" value={walkinForm.date_naissance || ""} onChange={(e) => setWalkinForm({ ...walkinForm, date_naissance: e.target.value })} data-testid="walkin-date-naissance" />
               </div>
             )}
             {formations.find((f) => f.id === walkinForm.formation_id)?.category === VTC_TAXI_CATEGORY && (

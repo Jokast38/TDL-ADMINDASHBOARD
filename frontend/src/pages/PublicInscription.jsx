@@ -45,6 +45,8 @@ export default function PublicInscription() {
   // ou "auto" (auto-financement, débloque le paiement Stripe/Klarna).
   const [financingMode, setFinancingMode] = useState(null);
   const [privacyConsent, setPrivacyConsent] = useState(false);
+  // CACES : date de naissance obligatoire (imprimée sur la carte, 2026-12-09).
+  const [dateNaissance, setDateNaissance] = useState("");
   const [payLoading, setPayLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [sessions, setSessions] = useState([]);
@@ -156,6 +158,9 @@ export default function PublicInscription() {
     if (isCacesR489(selected) && !cacesCategories.length) {
       return toast.error("Choisissez la ou les catégories CACES que vous souhaitez passer");
     }
+    if (selected?.category === "CACES" && !dateNaissance) {
+      return toast.error("Merci de renseigner votre date de naissance");
+    }
     if (form.student_phone.trim() && !isValidPhone(form.student_phone)) {
       return toast.error("Merci de vérifier votre numéro de téléphone (10 chiffres, ex : 06 12 34 56 78)");
     }
@@ -171,6 +176,7 @@ export default function PublicInscription() {
         event_id: leadEventId, ...getFbCookies(),
         financing_mode: selected?.cpf_eligible ? financingMode : undefined,
         caces_categories: isCacesR489(selected) ? cacesCategories : undefined,
+        date_naissance: selected?.category === "CACES" ? dateNaissance : undefined,
         formule: formuleSel?.cle,
       });
       setSuccess(data);
@@ -427,6 +433,16 @@ export default function PublicInscription() {
                 </div>
               )}
 
+              {selected?.category === "CACES" && (
+                <div className="mt-4" data-testid="date-naissance-section">
+                  <label className="text-sm font-medium block mb-2" htmlFor="inscr-date-naissance">Date de naissance *</label>
+                  <Input id="inscr-date-naissance" type="date" className="max-w-[220px]" value={dateNaissance}
+                    min={`${new Date().getFullYear() - 100}-01-01`} max={`${new Date().getFullYear() - 14}-12-31`}
+                    onChange={(e) => setDateNaissance(e.target.value)} data-testid="inscr-date-naissance" />
+                  <p className="text-xs text-gray-500 mt-1">Elle figurera sur votre carte CACES®.</p>
+                </div>
+              )}
+
               {selected?.cpf_eligible && (
                 <div className="mt-4" data-testid="financing-mode-section">
                   <label className="text-sm font-medium block mb-2">Mode de financement *</label>
@@ -470,7 +486,7 @@ export default function PublicInscription() {
                 <Button variant="outline" onClick={() => setStep(needsSessionStep ? 1.5 : 1)} className="w-full sm:w-auto">← {needsSessionStep ? "Modifier la session" : "Modifier la formation"}</Button>
                 <Button
                   onClick={submit}
-                  disabled={!form.prenom.trim() || !form.nom.trim() || !form.student_email || !privacyConsent || submitting || (selected?.cpf_eligible && !financingMode) || (isCacesR489(selected) && !cacesCategories.length)}
+                  disabled={!form.prenom.trim() || !form.nom.trim() || !form.student_email || !privacyConsent || submitting || (selected?.cpf_eligible && !financingMode) || (isCacesR489(selected) && !cacesCategories.length) || (selected?.category === "CACES" && !dateNaissance)}
                   className="w-full sm:w-auto bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white"
                   data-testid="inscr-submit"
                 >

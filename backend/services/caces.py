@@ -42,6 +42,18 @@ def _parse_date(value: Optional[str]) -> Optional[datetime]:
         return None
 
 
+def _naissance_iso(value: Optional[str]) -> Optional[str]:
+    """Date de naissance de la fiche (JJ/MM/AAAA ou AAAA-MM-JJ) en AAAA-MM-JJ."""
+    s = (value or "").strip()
+    m = re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", s)
+    if m:
+        s = f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}"
+    try:
+        return datetime.strptime(s[:10], "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        return None
+
+
 def today_iso() -> str:
     return datetime.now(timezone.utc).date().isoformat()
 
@@ -166,11 +178,13 @@ async def finalize_category(attempt: dict, testeur_name: Optional[str] = None, d
         certificate["categories"].append(category_entry)
         return certificate
 
+    # Date de naissance saisie à l'inscription ou sur la fiche (2026-12-09).
+    eleve = await db.users.find_one({"id": student_id}, {"_id": 0, "date_naissance": 1}) or {}
     certificate = {
         "id": str(uuid.uuid4()),
         "student_id": student_id,
         "student_name": attempt.get("student_name"),
-        "date_naissance": None,
+        "date_naissance": _naissance_iso(eleve.get("date_naissance")),
         "signataire_name": None,
         "signataire_qualite": None,
         # Échéance fixée UNE SEULE FOIS, à la première catégorie — ne change
