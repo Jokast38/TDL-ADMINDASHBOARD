@@ -24,7 +24,7 @@ RATTRAPAGE_JOURS = 3
 
 STATUTS = {
     "planifie": "Planifié",
-    "retour_a_renseigner": "Retour à renseigner",
+    "retour_a_renseigner": "Résultat à saisir",
     "effectue": "Effectué",
     "absent": "Lead absent",
     "annule": "Annulé",

@@ -51,6 +51,24 @@ const QUALIF_COLOR = {
 };
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
+// Statut affiché (2026-12-09) : « Retour à renseigner » restait affiché après
+// une replanification quand le NOUVEAU créneau était passé, et l'équipe pensait
+// que la replanification n'avait pas été prise en compte. On dit maintenant
+// sur quel créneau porte le statut ; un RDV replanifié à venir s'affiche
+// « Replanifié » (et non « Planifié »), avec l'historique des déplacements.
+function statutAffiche(a, statuts) {
+  const n = a.nb_replanifications || 0;
+  if (a.statut_suivi === "planifie" && n > 0) {
+    return { label: n > 1 ? `Replanifié (${n} fois)` : "Replanifié", style: "bg-indigo-100 text-indigo-700",
+             aide: `Nouveau créneau : ${formatDateFR(a.date_paris)} à ${a.heure_paris}` };
+  }
+  if (a.statut_suivi === "retour_a_renseigner") {
+    return { label: "Résultat à saisir", style: "bg-amber-100 text-amber-800",
+             aide: `${n > 0 ? "Le nouveau RDV" : "Le RDV"} du ${formatDateFR(a.date_paris)} à ${a.heure_paris} est passé : Effectué, Lead absent ou Replanifier ?` };
+  }
+  return { label: statuts?.[a.statut_suivi] || a.statut_suivi, style: STATUT_STYLE[a.statut_suivi] || "bg-gray-100", aide: null };
+}
+
 export default function RendezVous() {
   const { user } = useAuth();
   const [params] = useSearchParams();
@@ -217,7 +235,7 @@ export default function RendezVous() {
 
       {aRenseigner > 0 && (
         <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md p-3">
-          {aRenseigner} rendez-vous terminé{aRenseigner > 1 ? "s" : ""} sans retour : indiquez s'il a eu lieu ou si le lead était absent.
+          {aRenseigner} rendez-vous passé{aRenseigner > 1 ? "s" : ""} sans résultat (y compris après une replanification) : cliquez « Effectué » ou « Lead absent », ou « Replanifier » s'il doit avoir lieu plus tard.
         </p>
       )}
 
@@ -285,17 +303,29 @@ export default function RendezVous() {
                       {a.place_le && <p className="text-xs text-gray-400">le {formatDateTimeFR(a.place_le)}</p>}
                     </td>
                     <td className="py-2.5 px-4">
-                      <Badge className={`${STATUT_STYLE[a.statut_suivi] || "bg-gray-100"} hover:${STATUT_STYLE[a.statut_suivi] || ""}`}>
-                        {data.statuts?.[a.statut_suivi] || a.statut_suivi}
-                      </Badge>
-                      {a.resultat_by_name && <p className="text-[11px] text-gray-400 mt-1">par {a.resultat_by_name}</p>}
-                      {a.nb_replanifications > 0 && (
-                        <p className="text-[11px] text-indigo-600 mt-1" data-testid={`rdv-replanifie-${a.id}`}
-                          title={(a.replanifications || []).map((r) => `${formatDateTimeFR(r.de)} → ${formatDateTimeFR(r.vers)} par ${r.by_name}${r.motif ? ` (${r.motif})` : ""}`).join("\n")}>
-                          Replanifié{a.nb_replanifications > 1 ? ` ${a.nb_replanifications} fois` : ""}
-                          {a.replanifie_par_name ? ` par ${a.replanifie_par_name}` : ""}
-                        </p>
-                      )}
+                      {(() => {
+                        const s = statutAffiche(a, data.statuts);
+                        const histo = a.replanifications || [];
+                        return (
+                          <div className="max-w-[210px]" data-testid={`rdv-statut-${a.id}`}>
+                            <Badge className={`${s.style} hover:${s.style} whitespace-nowrap`}>{s.label}</Badge>
+                            {s.aide && <p className="text-[11px] text-gray-500 mt-1 leading-snug">{s.aide}</p>}
+                            {a.resultat_by_name && <p className="text-[11px] text-gray-400 mt-1">par {a.resultat_by_name}</p>}
+                            {histo.length > 0 && (
+                              <ol className="mt-1.5 space-y-0.5 border-l-2 border-indigo-200 pl-2" data-testid={`rdv-replanifie-${a.id}`}>
+                                {histo.slice(-3).map((r, k) => (
+                                  <li key={k} className="text-[11px] text-indigo-700 leading-snug"
+                                    title={`Replanifié le ${formatDateTimeFR(r.at)} par ${r.by_name}${r.motif ? ` — ${r.motif}` : ""}`}>
+                                    <span className="line-through text-gray-400">{formatDateTimeFR(r.de)}</span> → {formatDateTimeFR(r.vers)}
+                                    <span className="text-gray-400"> · {r.by_name}</span>
+                                  </li>
+                                ))}
+                                {histo.length > 3 && <li className="text-[11px] text-gray-400">+ {histo.length - 3} replanification(s) plus ancienne(s)</li>}
+                              </ol>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="py-2.5 px-4">
                       {/* Toujours la liste déroulante, comme dans Leads / Meta / Cosmosia :

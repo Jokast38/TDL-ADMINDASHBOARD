@@ -7,6 +7,7 @@ import PrivacyConsentCheckbox from "@/components/PrivacyConsentCheckbox";
 import { useUpcomingSessions, sessionLabel } from "@/components/UpcomingSessions";
 import { trackLead, trackSchedule, trackInitiateCheckout, newEventId, getFbCookies } from "@/lib/metaPixel";
 import CacesCategoriesPicker, { isCacesR489 } from "@/components/caces/CacesCategoriesPicker";
+import FormulePicker, { formulesDe, formuleChoisie } from "@/components/FormulePicker";
 
 const GOLD = "#d4af37";
 
@@ -109,6 +110,8 @@ export default function FormationBookingWidget({ formationId: initialFormationId
   const [dateNaissance, setDateNaissance] = useState("");
   const [paymentsEnabled, setPaymentsEnabled] = useState(false);
   const [modeCaces, setModeCaces] = useState("payer");
+  // Formule (ex. CACES Initial 1 190 € / Recyclage 890 €, 2026-12-09).
+  const [formule, setFormule] = useState("");
 
   useEffect(() => {
     api.get("/formations", { params: { active_only: true } }).then(({ data }) => {
@@ -146,12 +149,14 @@ export default function FormationBookingWidget({ formationId: initialFormationId
   const showPermisField = activeTab.key === "VTC" || activeTab.key === "TAXI";
   const showCacesCategories = activeTab.key === "CACES" && (!selectedFormation || isCacesR489(selectedFormation));
   const isOnlineFormation = /en ligne/i.test(selectedFormation?.title || "");
-  const priceLabel = selectedFormation?.price
-    ? `${(selectedFormation.price * participants).toLocaleString("fr-FR")} € TTC`
+  const formuleSel = formuleChoisie(selectedFormation, formule);
+  const prix = formuleSel ? formuleSel.prix : selectedFormation?.price;
+  const priceLabel = prix
+    ? `${(prix * participants).toLocaleString("fr-FR")} € TTC`
     : "Sur devis";
   const isCaces = activeTab.key === "CACES";
   // Paiement en ligne : une personne, financement personnel, formation à prix fixe.
-  const canPayOnline = isCaces && paymentsEnabled && !!selectedFormation?.price
+  const canPayOnline = isCaces && paymentsEnabled && !!prix
     && financement === "Personnel" && participants === 1;
   const payerEnLigne = canPayOnline && modeCaces === "payer";
 
@@ -167,11 +172,12 @@ export default function FormationBookingWidget({ formationId: initialFormationId
       event_id: eventId, ...getFbCookies(),
       financing_mode: selectedFormation.cpf_eligible ? "auto" : undefined,
       caces_categories: showCacesCategories ? cacesCategories : undefined,
+      formule: formuleSel?.cle,
       date_naissance: dateNaissance,
     });
     const inscription = data?.inscription || data;
-    trackLead({ content_name: selectedFormation.title, value: selectedFormation.price, currency: "EUR" }, eventId);
-    trackInitiateCheckout({ content_name: selectedFormation.title, value: selectedFormation.price, currency: "EUR" });
+    trackLead({ content_name: selectedFormation.title, value: prix, currency: "EUR" }, eventId);
+    trackInitiateCheckout({ content_name: selectedFormation.title, value: prix, currency: "EUR" });
     const { data: checkout } = await api.post("/payments/checkout", { inscription_id: inscription.id, allow_klarna: false, ...getFbCookies() });
     window.location.href = checkout.url;
   };
@@ -215,7 +221,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
     setSending(true);
     try {
       const eventId = newEventId();
-      trackLead({ content_name: source, value: selectedFormation?.price, currency: "EUR" }, eventId);
+      trackLead({ content_name: source, value: prix, currency: "EUR" }, eventId);
       trackSchedule({ content_name: selectedFormation?.title || activeTab.label });
       await api.post("/callback-requests", {
         prenom: form.prenom.trim(), nom: form.nom.trim(),
@@ -227,6 +233,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
         center: CENTERS.find((c) => c.id === center)?.label || "",
         message: [
           showCacesCategories && cacesCategories.length > 0 && `Catégories CACES : ${cacesCategories.join(", ")}`,
+          formuleSel && `Formule : ${formuleSel.libelle} (${formuleSel.prix} €)`,
           isCaces && dateNaissance && `Date de naissance : ${dateNaissance.split("-").reverse().join("/")}`,
           permisAnnee && `Permis B obtenu en ${permisAnnee}`,
           `Financement envisagé : ${financement}`,
@@ -367,6 +374,13 @@ export default function FormationBookingWidget({ formationId: initialFormationId
                     <p className="text-xs text-gray-400 mt-2">
                       La formule est confirmée avec vous par un conseiller lors de l'activation de votre accès e-learning.
                     </p>
+                  </div>
+                )}
+
+                {formulesDe(selectedFormation).length > 0 && (
+                  <div data-testid="booking-formule">
+                    <label className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2 block">Formule <span className="text-red-500">*</span></label>
+                    <FormulePicker formation={selectedFormation} value={formule} onChange={setFormule} testId="booking-formule" />
                   </div>
                 )}
 
