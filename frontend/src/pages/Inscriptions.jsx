@@ -58,10 +58,16 @@ function FundingCell({ value, onSave, disabled, testId, options }) {
   const isCustom = !!value && !isPreset;
   const [mode, setMode] = useState(isCustom ? "autre" : "preset");
   const [customValue, setCustomValue] = useState(isCustom ? value : "");
+  // Focus seulement quand l'agent vient de choisir « Autre... » (2026-12-10) :
+  // avec autoFocus permanent, chaque ligne ayant une note libre volait le focus
+  // à son affichage — la page s'ouvrait défilée sur la colonne CMA et la frappe
+  // dans la recherche partait dans la note libre dès que le tableau se filtrait.
+  const [focusNote, setFocusNote] = useState(false);
 
   const handleSelect = (v) => {
     if (v === "autre") {
       setMode("autre");
+      setFocusNote(true);
       return;
     }
     setMode("preset");
@@ -76,7 +82,7 @@ function FundingCell({ value, onSave, disabled, testId, options }) {
     return (
       <div className="flex items-center gap-1">
         <input
-          autoFocus
+          autoFocus={focusNote}
           value={customValue}
           onChange={(e) => setCustomValue(e.target.value)}
           onBlur={saveCustom}
