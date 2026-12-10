@@ -29,7 +29,7 @@ from models.caces import (
 )
 from pydantic import BaseModel
 from services.caces import (
-    SIGNATAIRE_NOM, SIGNATAIRE_QUALITE, add_external_category, categories_inscription, compute_attempt_status, echeance_carte,
+    SIGNATAIRE_NOM, SIGNATAIRE_QUALITE, testeur_carte, add_external_category, categories_inscription, compute_attempt_status, echeance_carte,
     finalize_category, new_numero, today_iso,
 )
 from services.pdf import generate_caces_card_pdf
@@ -167,7 +167,8 @@ async def _card_pdf(certificate: dict) -> bytes:
     _store_dossier_photo) — absente si jamais capturée."""
     # Signataire toujours celui du moment (« TAFIAL Roddy », nom puis prénom
     # depuis le 10/12/2026), même pour une carte enregistrée avant.
-    certificate = {**certificate, "signataire_name": SIGNATAIRE_NOM, "signataire_qualite": SIGNATAIRE_QUALITE}
+    certificate = {**certificate, "signataire_name": SIGNATAIRE_NOM, "signataire_qualite": SIGNATAIRE_QUALITE,
+                   "categories": [{**c, "testeur_name": testeur_carte(c)} for c in certificate.get("categories") or []]}
     photo_bytes = None
     dossier_id = next((c.get("dossier_id") for c in certificate.get("categories", []) if c.get("dossier_id")), None)
     if dossier_id:
@@ -420,7 +421,8 @@ async def _entrees_categories(entries: List[CacesCategoryEntryIn], anciennes: Li
         out.append({
             "category": e.category, "numero_caces": numero,
             "date_obtention": e.date_obtention or prev.get("date_obtention") or today_iso(),
-            "testeur_name": (e.testeur_name or "").strip() or prev.get("testeur_name"),
+            "testeur_name": testeur_carte({"external": prev.get("external"),
+                                           "testeur_name": (e.testeur_name or "").strip() or prev.get("testeur_name")}),
             "dossier_id": prev.get("dossier_id"), "exam_attempt_id": prev.get("exam_attempt_id"),
             "external": prev.get("external"),
         })

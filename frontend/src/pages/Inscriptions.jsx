@@ -14,6 +14,7 @@ import { PAYMENT_LABEL, PAYMENT_PAID_LIKE, stripeStatusLabel } from "@/lib/payme
 import InscriptionNotesDialog from "@/components/InscriptionNotesDialog";
 import CacesCategoriesPicker, { isCacesR489, categoriesDepuisTitre } from "@/components/caces/CacesCategoriesPicker";
 import { CAS_STAGE_OPTIONS, estStagePoints } from "@/constants/casStage";
+import CasStagePicker from "@/components/CasStagePicker";
 import FormulePicker, { formulesDe, formuleChoisie } from "@/components/FormulePicker";
 import PaiementInscriptionChoix, { PAIEMENT_INITIAL, erreurPaiement, envoyerLienPaiement } from "@/components/PaiementInscriptionChoix";
 import {
@@ -300,6 +301,8 @@ export default function Inscriptions() {
     if (errTelWalkin) return toast.error(errTelWalkin);
     const walkinCaces = isCacesR489(formations.find((f) => f.id === walkinForm.formation_id));
     if (walkinCaces && !walkinForm.caces_categories.length) return toast.error("Choisissez au moins une catégorie CACES");
+    const walkinPoints = estStagePoints(formations.find((f) => f.id === walkinForm.formation_id));
+    if (walkinPoints && !walkinForm.cas_stage) return toast.error("Indiquez le cas du stage (n°1 à n°4)");
     const errPaiement = erreurPaiement(walkinPaiement, walkinForm.phone);
     if (errPaiement) return toast.error(errPaiement);
     setWalkinSubmitting(true);
@@ -312,6 +315,7 @@ export default function Inscriptions() {
         notes: walkinForm.notes,
         source: "admin_walkin",
         caces_categories: walkinCaces ? walkinForm.caces_categories : undefined,
+        cas_stage: walkinPoints ? walkinForm.cas_stage : undefined,
         date_naissance: walkinForm.date_naissance || undefined,
         formule: walkinForm.formule || undefined,
         // Formation éligible CPF payée par la personne elle-même (sur place ou par lien).
@@ -437,6 +441,8 @@ export default function Inscriptions() {
     if (errTelEnroll) return toast.error(errTelEnroll);
     const enrollCaces = isCacesR489(formations.find((f) => f.id === enrollForm.formation_id));
     if (enrollCaces && !enrollForm.caces_categories.length) return toast.error("Choisissez au moins une catégorie CACES");
+    const enrollPoints = estStagePoints(formations.find((f) => f.id === enrollForm.formation_id));
+    if (enrollPoints && !enrollForm.cas_stage) return toast.error("Indiquez le cas du stage (n°1 à n°4)");
     const errPaiement = erreurPaiement(enrollPaiement, enrollForm.phone);
     if (errPaiement) return toast.error(errPaiement);
     setEnrolling(true);
@@ -448,6 +454,7 @@ export default function Inscriptions() {
         student_phone: enrollForm.phone || null,
         notes: enrollForm.notes,
         caces_categories: enrollCaces ? enrollForm.caces_categories : undefined,
+        cas_stage: enrollPoints ? enrollForm.cas_stage : undefined,
         date_naissance: enrollForm.date_naissance || undefined,
         formule: enrollForm.formule || undefined,
       });
@@ -1250,6 +1257,10 @@ export default function Inscriptions() {
                 </SelectContent>
               </Select>
             </div>
+            {estStagePoints(formations.find((f) => f.id === enrollForm.formation_id)) && (
+              <CasStagePicker value={enrollForm.cas_stage || ""} onChange={(v) => setEnrollForm({ ...enrollForm, cas_stage: v })}
+                id="enroll-cas-stage" testId="enroll-cas-stage" label="Cas du stage" />
+            )}
             {formulesDe(formations.find((f) => f.id === enrollForm.formation_id)).length > 0 && (
               <div>
                 <label className="text-sm font-medium">Formule</label>
@@ -1371,6 +1382,10 @@ export default function Inscriptions() {
               <label className="text-sm font-medium">Notes</label>
               <Textarea rows={2} value={walkinForm.notes} onChange={(e) => setWalkinForm({ ...walkinForm, notes: e.target.value })} data-testid="walkin-notes" />
             </div>
+            {estStagePoints(formations.find((f) => f.id === walkinForm.formation_id)) && (
+              <CasStagePicker value={walkinForm.cas_stage || ""} onChange={(v) => setWalkinForm({ ...walkinForm, cas_stage: v })}
+                id="walkin-cas-stage" testId="walkin-cas-stage" label="Cas du stage" />
+            )}
             {formulesDe(formations.find((f) => f.id === walkinForm.formation_id)).length > 0 && (
               <div>
                 <label className="text-sm font-medium">Formule</label>

@@ -109,7 +109,8 @@ def test_parcours_testeur_jusqu_a_la_carte(env):
     cert = db.caces_certificates.docs[0]
     assert len(db.caces_certificates.docs) == 1 and cert["student_id"] == "u1"
     assert cert["categories"][0]["category"] == "3" and cert["categories"][0]["date_obtention"] == EXAM
-    assert cert["categories"][0]["testeur_name"] == "Anas" and cert["expiration_date"] == "2031-11-24"
+    # Testeur de la carte : toujours le testeur CACES du centre (10/12/2026).
+    assert cert["categories"][0]["testeur_name"] == "CUCHE Anas" and cert["expiration_date"] == "2031-11-24"
     c1 = next(c for c in etat["candidats"] if c["inscription_id"] == "i1")
     # Signataire : toujours TAFIAL Roddy, Directeur (2026-12-09), plus à saisir.
     assert set(c1["manque"]) == {"date de naissance", "photo"}

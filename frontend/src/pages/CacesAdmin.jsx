@@ -17,6 +17,10 @@ import {
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
+// Testeur imprimé sur les cartes : toujours le testeur CACES (backend
+// services/caces.py TESTEUR_CARTE_NOM, 10/12/2026).
+const TESTEUR_CACES = "Anas CUCHE";
+
 // Gestion CACES R.489 (demande du 2026-11-04) : saisie des épreuves
 // théorique et pratique, envoi des résultats au candidat, téléchargement
 // des cartes. Règles (12 mois entre les deux épreuves, échéance de la carte)
@@ -289,7 +293,7 @@ function NewAttemptDialog({ open, onClose, candidats, testeurs, onCreated }) {
   const [testeur, setTesteur] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { if (open) { setDossierId(""); setCats([]); setDejaAdmis(false); setDate(today()); setTesteur(""); } }, [open]);
+  useEffect(() => { if (open) { setDossierId(""); setCats([]); setDejaAdmis(false); setDate(today()); setTesteur(TESTEUR_CACES); } }, [open]);
 
   const pick = (id) => {
     setDossierId(id);
@@ -422,7 +426,7 @@ function ResultDialog({ target, testeurs, onClose, onSaved }) {
     const part = target.attempt[target.epreuve];
     setPassed(part ? String(part.passed) : "true");
     setDate(part?.date || today());
-    setTesteur(part?.testeur_name || "");
+    setTesteur(part?.testeur_name || TESTEUR_CACES);
   }, [target]);
 
   const save = async () => {
@@ -491,7 +495,9 @@ function CategoriesEditor({ rows, setRows, categories, testeurs }) {
           </Select>
           <Input className="h-9 font-mono text-xs" value={r.numero_caces || ""} onChange={(e) => set(i, "numero_caces", e.target.value)} placeholder="N° généré si vide" />
           <Input className="h-9" type="date" value={r.date_obtention || ""} onChange={(e) => set(i, "date_obtention", e.target.value)} />
-          <Input className="h-9" list="caces-testeurs-cert" value={r.testeur_name || ""} onChange={(e) => set(i, "testeur_name", e.target.value)} placeholder="Testeur" />
+          {r.external
+            ? <Input className="h-9" list="caces-testeurs-cert" value={r.testeur_name || ""} onChange={(e) => set(i, "testeur_name", e.target.value)} placeholder="Testeur" />
+            : <Input className="h-9 bg-gray-50" value="CUCHE Anas" readOnly title="Toujours le testeur CACES du centre" />}
           <Button type="button" variant="ghost" size="sm" disabled={rows.length <= 1} onClick={() => setRows(rows.filter((_, j) => j !== i))} title="Retirer la catégorie">✕</Button>
         </div>
       ))}
@@ -521,7 +527,7 @@ function CertificateDialog({ certificate, categories, testeurs, onClose, onSaved
         otc_numero_inrs: certificate.otc_numero_inrs || "",
       });
       setRows((certificate.categories || []).map((c) => ({
-        category: c.category, numero_caces: c.numero_caces || "", date_obtention: c.date_obtention || "", testeur_name: c.testeur_name || "",
+        category: c.category, numero_caces: c.numero_caces || "", date_obtention: c.date_obtention || "", testeur_name: c.testeur_name || "", external: !!c.external,
       })));
     }
   }, [certificate]);

@@ -33,6 +33,18 @@ CARTE_VALIDITE_ANS = 5
 SIGNATAIRE_NOM = "TAFIAL Roddy"  # nom puis prénom (demande du 10/12/2026)
 SIGNATAIRE_QUALITE = "Directeur"
 
+# Testeur imprimé sur les cartes : toujours le testeur CACES du centre, jamais
+# le formateur ni la personne qui a saisi le résultat (demande du 10/12/2026 ;
+# seul testeur à ce jour : Anas CUCHE). Une catégorie obtenue dans un autre
+# OTC (entrée « external ») garde son propre testeur.
+TESTEUR_CARTE_NOM = "CUCHE Anas"
+
+
+def testeur_carte(entry: dict) -> Optional[str]:
+    if entry.get("external"):
+        return entry.get("testeur_name")
+    return TESTEUR_CARTE_NOM
+
 
 def _parse_date(value: Optional[str]) -> Optional[datetime]:
     if not value:
@@ -163,7 +175,7 @@ async def finalize_category(attempt: dict, testeur_name: Optional[str] = None, d
         "category": category,
         "numero_caces": numero_caces,
         "date_obtention": date_obtention,
-        "testeur_name": testeur_name or (attempt.get("pratique") or {}).get("testeur_name"),
+        "testeur_name": TESTEUR_CARTE_NOM,
         "dossier_id": attempt.get("dossier_id"),
         # Lien vers la tentative d'examen d'origine — permet de retracer
         # l'examen complet (dates théorie/pratique, testeur) depuis la carte,
