@@ -40,6 +40,12 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "tdl-formation.fr" }],
+      "destination": "https://www.tdl-formation.fr/",
+      "statusCode": 301
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "tdl-formation.fr" }],
       "destination": "https://www.tdl-formation.fr/:path*",
