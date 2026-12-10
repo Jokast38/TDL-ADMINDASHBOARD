@@ -251,3 +251,62 @@ def test_note_de_rdv_ajoutee_au_rdv_et_au_prospect(monkeypatch):
     assert out["notes_history"][-1]["text"] == "Intéressé par la passerelle" and out["notes_history"][-1]["by_name"] == "Agent"
     lead = Db.leads.docs[0]
     assert "RDV du" in lead["notes_history"][-1]["text"] and "passerelle" in lead["notes"]
+
+
+def test_qualification_rdv_avec_une_personne_deja_inscrite(monkeypatch):
+    """2026-12-10 : RDV placé avec une personne déjà inscrite (compte apprenant,
+    pas de fiche prospect) — avant, « Prospect du rendez-vous introuvable »."""
+    from routers import call_center
+
+    def match(d, q):
+        for k, v in q.items():
+            if isinstance(v, dict) and "$in" in v:
+                if d.get(k) not in v["$in"]:
+                    return False
+            elif d.get(k) != v:
+                return False
+        return True
+
+    class Coll:
+        def __init__(self, docs):
+            self.docs = docs
+
+        def find(self, q, _p=None):
+            docs = [dict(d) for d in self.docs if match(d, q)]
+
+            class C:
+                async def to_list(self, _n):
+                    return docs
+            return C()
+
+        async def find_one(self, q, _p=None):
+            return next((dict(d) for d in self.docs if match(d, q)), None)
+
+        async def update_one(self, q, u):
+            for d in self.docs:
+                if match(d, q):
+                    for k, v in u.get("$push", {}).items():
+                        d.setdefault(k, []).append(v)
+                    d.update(u.get("$set", {}))
+
+    class Db:
+        call_appointments = Coll([{**RDV, "lead_id": "u1", "person_type": "inscrit", "lead_email": "jod@x.fr"}])
+        leads = Coll([])
+        meta_lead_imports = Coll([])
+        users = Coll([{"id": "u1", "role": "etudiant"}])
+        inscriptions = Coll([{"id": "i1", "student_id": "u1", "payment_status": "cpf_valide"}])
+
+    async def noop(*_a, **_k):
+        return None
+    monkeypatch.setattr(call_center, "db", Db)
+    monkeypatch.setattr(call_center, "log_action", noop)
+    import services.session_inscrit as si
+    monkeypatch.setattr(si, "ajouter_sessions", noop)
+    user = {"id": "a1", "name": "Anaïs", "role": "agent_telephonique"}
+
+    appts = [dict(a) for a in Db.call_appointments.docs]
+    asyncio.run(call_center._avec_qualification(appts))
+    assert appts[0]["lead_qualification"] == "paye"  # inscription réglée (CPF validé)
+
+    out = asyncio.run(call_center.qualifier_rendez_vous("r1", call_center.RdvQualificationIn(qualification="inscrit"), user))
+    assert out["lead_qualification"] == "inscrit" and out["qualification_rdv"]["by_name"] == "Anaïs"

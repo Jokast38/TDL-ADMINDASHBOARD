@@ -408,6 +408,17 @@ async def _avec_auteur(appts: list) -> None:
             a["place_le"] = a.get("created_at")
 
 
+async def _fiche_prospect_de(appt: dict):
+    """Fiche prospect (db.leads) d'une personne inscrite, retrouvée par email
+    puis téléphone — None si elle n'en a pas."""
+    for champ, val in (("email", (appt.get("lead_email") or "").strip().lower()), ("phone", (appt.get("lead_phone") or "").strip())):
+        if val:
+            lead = await db.leads.find_one({champ: val}, {"_id": 0, "id": 1})
+            if lead:
+                return lead["id"]
+    return None
+
+
 async def _avec_qualification(appts: list) -> None:
     """Qualification actuelle du prospect de chaque RDV (même vocabulaire et
     même source que les pages Leads et Marketing : statut unifié traduit par
@@ -424,8 +435,20 @@ async def _avec_qualification(appts: list) -> None:
     if reste:
         for lead in await db.meta_lead_imports.find({"id": {"$in": reste}}, {"_id": 0, "id": 1, "qualification": 1}).to_list(len(reste)):
             quals[lead["id"]] = lead.get("qualification") or "a_contacter"
+    # Personne déjà inscrite (compte apprenant, 2026-12-10) : « Payé » si une
+    # inscription est réglée, sinon « Inscrit » — ou ce qui a été choisi sur le RDV.
+    reste = [i for i in ids if i not in quals]
+    if reste:
+        payes = {i["student_id"] for i in await db.inscriptions.find(
+            {"student_id": {"$in": reste}, "payment_status": {"$in": ["paid", "cpf_valide"]}}, {"_id": 0, "student_id": 1}).to_list(500)}
+        for u in await db.users.find({"id": {"$in": reste}, "role": "etudiant"}, {"_id": 0, "id": 1}).to_list(len(reste)):
+            quals[u["id"]] = "paye" if u["id"] in payes else "inscrit"
     for a in appts:
-        a["lead_qualification"] = quals.get(a.get("lead_id"))
+        choisie = (a.get("qualification_rdv") or {}).get("qualification")
+        if a.get("person_type") == "inscrit" and choisie:
+            a["lead_qualification"] = choisie
+        else:
+            a["lead_qualification"] = quals.get(a.get("lead_id"))
     # Session de l'inscription sous « Inscrit » / « Payé » (2026-12-08).
     from services.session_inscrit import ajouter_sessions
     await ajouter_sessions(appts, qualif_key="lead_qualification", email_key="lead_email",
@@ -455,6 +478,18 @@ async def qualifier_rendez_vous(appointment_id: str, payload: RdvQualificationIn
             "qualification": payload.qualification, "qualified_by": user["id"], "qualified_by_name": user.get("name", ""),
             "qualified_at": now_iso(), "updated_at": now_iso()}})
         await log_action(user, "lead_qualifie", "lead", lead_id, {"name": appt.get("lead_name"), "qualification": payload.qualification, "rdv_id": appointment_id})
+    elif lead_id and await db.users.find_one({"id": lead_id, "role": "etudiant"}, {"_id": 0, "id": 1}):
+        # RDV avec une personne déjà inscrite (compte apprenant, pas de fiche
+        # prospect) — 2026-12-10 : avant, « Prospect du rendez-vous introuvable ».
+        # Sa fiche prospect, s'il en a une (même email / téléphone), suit ;
+        # sinon la qualification reste sur le rendez-vous.
+        fiche = await _fiche_prospect_de(appt)
+        if fiche:
+            from models.lead import LeadUpdate
+            from routers.leads import update_lead
+            await update_lead(fiche, LeadUpdate(qualification=payload.qualification), user)
+        await log_action(user, "lead_qualifie", "lead", lead_id, {"name": appt.get("lead_name"), "qualification": payload.qualification,
+                                                                  "rdv_id": appointment_id, "inscrit": True})
     else:
         raise HTTPException(status_code=404, detail="Prospect du rendez-vous introuvable")
     entry = {"qualification": payload.qualification, "at": now_iso(), "by_id": user["id"], "by_name": user.get("name", "")}
