@@ -199,8 +199,20 @@ async def _page_article(slug: str) -> dict:
     return {"status": 200, "head_html": head, "body_html": "".join(corps)}
 
 
-def _prix(f: dict) -> str:
+# Formule Silver de la VTC en ligne (10/12/2026) : vendue sur formationvtc.fr,
+# donc pas dans formation.formules, mais affichée avec les autres.
+SILVER_VTC = {"cle": "silver", "libelle": "Silver", "prix": 199}
+
+
+def _formules_affichees(f: dict) -> list:
     formules = [x for x in (f.get("formules") or []) if x.get("prix")]
+    if f.get("slug") == "formation-vtc-en-ligne":
+        formules = [SILVER_VTC] + [x for x in formules if x.get("cle") != "silver"]
+    return formules
+
+
+def _prix(f: dict) -> str:
+    formules = _formules_affichees(f)
     if formules:
         return " · ".join(f"{e(x.get('libelle') or '')} : {x['prix']:g} €" for x in formules)
     return f"{f['price']:g} €" if f.get("price") else ""
@@ -223,7 +235,10 @@ async def _page_formation(ident: str) -> dict:
     image = f.get("image_url") or HERO.get(f.get("category")) or HERO["VTC_TAXI"]
     cours = {"@context": "https://schema.org", "@type": "Course", "name": titre, "description": description,
              "provider": EDITEUR, "url": f"{SITE}{path}", "inLanguage": "fr-FR", "image": _abs(image)}
-    if f.get("price"):
+    if _formules_affichees(f):
+        cours["offers"] = [{"@type": "Offer", "name": x.get("libelle"), "price": x["prix"], "priceCurrency": "EUR",
+                            "category": "Paid", "url": f"{SITE}{path}"} for x in _formules_affichees(f)]
+    elif f.get("price"):
         cours["offers"] = {"@type": "Offer", "price": f["price"], "priceCurrency": "EUR", "category": "Paid",
                            "url": f"{SITE}{path}"}
     head = _head(title=f"{titre} — TDL Formation", description=description, path=path, image=image,

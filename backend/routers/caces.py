@@ -165,6 +165,9 @@ async def _card_pdf(certificate: dict) -> bytes:
     """PDF de la carte avec la photo d'identité du premier dossier lié à une
     de ses catégories (un seul dossier porte la photo, voir
     _store_dossier_photo) — absente si jamais capturée."""
+    # Signataire toujours celui du moment (« TAFIAL Roddy », nom puis prénom
+    # depuis le 10/12/2026), même pour une carte enregistrée avant.
+    certificate = {**certificate, "signataire_name": SIGNATAIRE_NOM, "signataire_qualite": SIGNATAIRE_QUALITE}
     photo_bytes = None
     dossier_id = next((c.get("dossier_id") for c in certificate.get("categories", []) if c.get("dossier_id")), None)
     if dossier_id:

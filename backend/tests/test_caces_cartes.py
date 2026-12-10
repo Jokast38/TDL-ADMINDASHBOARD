@@ -111,7 +111,7 @@ def test_parcours_testeur_jusqu_a_la_carte(env):
     assert cert["categories"][0]["category"] == "3" and cert["categories"][0]["date_obtention"] == EXAM
     assert cert["categories"][0]["testeur_name"] == "Anas" and cert["expiration_date"] == "2031-11-24"
     c1 = next(c for c in etat["candidats"] if c["inscription_id"] == "i1")
-    # Signataire : toujours Roddy TAFIAL, Directeur (2026-12-09), plus à saisir.
+    # Signataire : toujours TAFIAL Roddy, Directeur (2026-12-09), plus à saisir.
     assert set(c1["manque"]) == {"date de naissance", "photo"}
     att2 = next(a for a in db.caces_exam_attempts.docs if a["student_id"] == "u2")
     assert att2["pratique"]["passed"] is False and not att2.get("finalized_certificate_id")
@@ -121,7 +121,7 @@ def test_parcours_testeur_jusqu_a_la_carte(env):
     assert "date de naissance" in e.value.detail
 
     run(cc.infos_carte("s1", "i1", cc.CarteInfosIn(date_naissance="1990-04-12"), TESTEUR))
-    assert db.caces_certificates.docs[0]["signataire_name"] == "Roddy TAFIAL"
+    assert db.caces_certificates.docs[0]["signataire_name"] == "TAFIAL Roddy"
     assert db.caces_certificates.docs[0]["signataire_qualite"] == "Directeur"
 
     # Le testeur corrige le nom / prénom : inscription, fiche et carte.

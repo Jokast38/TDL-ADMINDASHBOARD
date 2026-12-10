@@ -1,25 +1,74 @@
 import {
   House, GraduationCap, Folders, IdentificationCard, UsersThree, FilePdf, FileText,
-  Archive, ShoppingCart, Storefront, Robot, Article, Users, Gear, ChartBar,
+  Archive, ShoppingCart, Storefront, Article, Users, Gear, ChartBar,
   CalendarCheck, PenNib, TrendUp, LinkSimple, Student, Signature, ArrowsClockwise,
-  CreditCard, ListChecks, Exam, SteeringWheel, Calendar,
+  CreditCard, ListChecks, Exam, SteeringWheel, Calendar, Phone, ClockCounterClockwise,
+  UserPlus, ChatText,
 } from "@phosphor-icons/react";
 
 // Contenu du Centre d'aide (visites guidées) — une catégorie par profil
 // d'employé, chacune listant les fonctionnalités importantes de ce profil
-// sous forme d'étapes (voir components/GuidedTour.jsx). Chaque étape porte
+// sous forme d'étapes (voir components/TourOverlay.jsx). Chaque étape porte
 // aussi un `question` formulé comme une question métier ("Comment... ?") —
 // affiché comme bouton dans HelpCenter.jsx pour lancer directement la visite
 // sur cette fonctionnalité précise, sans avoir à parcourir toute la
 // catégorie. Pensé pour former rapidement un nouvel employé sans avoir à
 // repasser derrière lui pour chaque fonctionnalité.
+// Mise à jour complète le 2026-12-10 : téléphone obligatoire, formules
+// (CACES initial / recyclage), cas du stage de récupération de points,
+// sessions passées (inscrits oubliés), Rendez-vous, Rappels, Centre d'appel,
+// réponses SMS, cartes CACES, exports à l'heure de Paris.
+// `targetSelector` doit viser un élément visible à l'arrivée sur la page
+// (pas dans une fenêtre fermée), sinon la visite affiche « Élément introuvable ».
+
+// Étapes partagées par plusieurs profils.
+const RENDEZ_VOUS = {
+  title: "Rendez-vous",
+  question: "Comment suivre mes rendez-vous et saisir leur résultat ?",
+  icon: Calendar,
+  route: "/admin/rendez-vous",
+  targetSelector: '[data-testid="rdv-table"]',
+  description:
+    "Tous les rendez-vous placés (appel, visite au centre…). Après le rendez-vous, le badge « Résultat à saisir » vous rappelle de le qualifier (intéressé, inscrit, payé, pas intéressé…) — y compris pour une personne déjà inscrite. Un rendez-vous déplacé affiche « Replanifié » avec l'historique des dernières dates et le motif. Basculez entre « Mes rendez-vous » et « Équipe » en haut de page.",
+};
+
+const RAPPELS = {
+  title: "Rappels",
+  question: "Comment ne pas oublier de rappeler quelqu'un ?",
+  icon: ClockCounterClockwise,
+  route: "/admin/rappels",
+  targetSelector: '[data-testid="rappels-table"]',
+  description:
+    "La liste des personnes à rappeler, avec la date prévue. Notez chaque tentative (répondu, messagerie, pas de réponse…) : le rappel suivant est replanifié et tout est tracé dans le suivi de l'équipe. Les personnes déjà inscrites peuvent être clôturées en un clic.",
+};
+
+const AGENDA_APPEL = {
+  title: "Agenda d'appel",
+  question: "Comment voir et prendre les créneaux d'appel ?",
+  icon: CalendarCheck,
+  route: "/admin/agenda-appel",
+  targetSelector: '[data-testid="call-agenda-page"]',
+  description:
+    "Chaque lead Cosmosia importé crée un créneau d'appel « disponible » : le premier agent qui clique dessus se l'attribue. Vous pouvez aussi créer un créneau vous-même pour un prospect (bouton « Nouveau »).",
+};
+
+const INSCRIRE_SUR_PLACE = {
+  title: "Inscrire un apprenant sur place",
+  question: "Comment inscrire un apprenant qui se présente en agence ?",
+  icon: CreditCard,
+  route: "/admin/inscriptions",
+  targetSelector: '[data-testid="walkin-btn"]',
+  description:
+    "Un candidat se présente ou appelle ? Ce bouton crée son inscription. Le téléphone est obligatoire (format français ou international) ; pour un CACES, la date de naissance aussi (elle est imprimée sur la carte) et la formule : formation initiale ou recyclage. Vous pouvez encaisser tout de suite par carte, envoyer un lien de paiement par SMS/email, ou noter le financement (CPF, CMA). Rappel : aucune convocation ne part tant que l'inscription n'est pas « Payé » (ou CPF validé).",
+};
+
 export const HELP_CATEGORIES = [
   {
     key: "admission",
     label: "Chargé(e) d'admission / Agent administratif",
     roles: ["responsable_admission", "agent_admin"],
     icon: IdentificationCard,
-    description: "Inscriptions, dossiers candidats, documents et sessions de stage.",
+    description: "Inscriptions, sessions, rendez-vous, dossiers candidats, documents et CACES.",
     steps: [
       {
         title: "Demandes de rappel",
@@ -30,24 +79,45 @@ export const HELP_CATEGORIES = [
         description:
           "Liste de toutes les inscriptions (en ligne ou saisies par vous) et, encadré ici, les demandes de rappel non traitées — pensez à les marquer « traité » une fois le candidat rappelé. La section se replie automatiquement dès qu'il n'y a plus de nouvelle demande.",
       },
+      INSCRIRE_SUR_PLACE,
       {
-        title: "Inscrire un apprenant sur place",
-        question: "Comment inscrire un apprenant qui se présente en agence ?",
-        icon: CreditCard,
+        title: "Modifier une inscription",
+        question: "Comment corriger une inscription (email, formule, cas du stage) ?",
+        icon: PenNib,
         route: "/admin/inscriptions",
-        targetSelector: '[data-testid="walkin-btn"]',
+        targetSelector: '[data-testid="search-input"]',
         description:
-          "Un candidat se présente en agence ? Ce bouton crée son inscription et peut lancer immédiatement le paiement par carte (Stripe) — vous revenez ensuite automatiquement sur la liste, avec un reçu téléchargeable. Dans la colonne « Session », affectez-le à une session existante (ou changez-en pour un repassage d'examen).",
+          "Retrouvez la personne avec la recherche, puis « Modifier » sur sa ligne : nom, téléphone, email (pour remplacer une adresse provisoire), prix, formule (ex. CACES initial ou recyclage), catégories CACES passées et, pour un stage de récupération de points, le cas du stage (n°1 volontaire, n°2 permis probatoire, n°3 composition pénale, n°4 peine complémentaire) — c'est ce cas qui est imprimé sur l'attestation.",
       },
       {
-        title: "Filtres et statut de contact",
+        title: "Affecter une session (même passée)",
+        question: "Comment affecter une session, ou ajouter un inscrit oublié à une session passée ?",
+        icon: CalendarCheck,
+        route: "/admin/inscriptions",
+        targetSelector: '[data-testid="filter-formation"]',
+        description:
+          "Dans la colonne « Session » d'une inscription, choisissez la session (ou changez-en pour un repassage). Une personne venue sur place mais jamais saisie ? Cochez « Afficher aussi les sessions passées » : elle est ajoutée à la session terminée, sans quota et sans convocation.",
+      },
+      {
+        title: "Filtres et export",
         question: "Comment retrouver rapidement une inscription précise ?",
         icon: IdentificationCard,
         route: "/admin/inscriptions",
         targetSelector: '[data-testid="filter-contact"]',
         description:
-          "Filtrez les inscriptions par payé/non payé (dont CPF Validé/en attente), traité/non traité, clôturée/active, par formation, par origine (site internet / sur place / import Excel) et par statut de contact — pratique pour retrouver rapidement un profil d'inscription. Pagination automatique par 25.",
+          "Filtrez par paiement (dont CPF validé/en attente), traité/non traité, formation, origine (site / sur place / import), mois de session et statut de contact. Le bouton d'export télécharge la sélection en CSV (dates à l'heure de Paris).",
       },
+      {
+        title: "Sessions de formation",
+        question: "Comment planifier une session et gérer ses inscrits ?",
+        icon: CalendarCheck,
+        route: "/admin/stages",
+        targetSelector: '[data-testid="new-stage-btn"]',
+        description:
+          "Calendrier des sessions, par mois. Ce bouton crée une session : dates, horaires, centre, capacité et formateurs. Dans « Modifier la session », la partie « Inscrits de la session » liste les inscrits et permet d'ajouter quelqu'un d'oublié (recherche par nom, email ou téléphone), même si la session est passée. Le bouton « Générer les sessions récup » prépare d'un coup les stages de récupération de points.",
+      },
+      RENDEZ_VOUS,
+      RAPPELS,
       {
         title: "Dossiers (Kanban)",
         question: "Comment suivre l'avancement d'un dossier candidat ?",
@@ -55,7 +125,7 @@ export const HELP_CATEGORIES = [
         route: "/admin/dossiers",
         targetSelector: '[data-testid="kanban-board"]',
         description:
-          "Chaque inscription génère automatiquement un dossier avec sa liste de documents requis et une carte Trello. Faites glisser les dossiers d'une colonne à l'autre selon l'avancement (nouveau → en cours → validé...) ; vérifiez et validez/rejetez les documents déposés par l'élève. Une barre de recherche par nom d'apprenant est disponible en haut, et chaque colonne se charge par 5 avec « Afficher plus ».",
+          "Chaque inscription génère automatiquement un dossier avec sa liste de documents requis. Faites glisser les dossiers d'une colonne à l'autre selon l'avancement ; vérifiez et validez/rejetez les documents déposés par l'élève. Pour un stage de points, un badge « Cas 1 à 4 » rappelle le cas du stage. Recherche par nom en haut, chaque colonne se charge par 5 avec « Afficher plus ».",
       },
       {
         title: "Apprenants",
@@ -64,7 +134,7 @@ export const HELP_CATEGORIES = [
         route: "/admin/apprenants",
         targetSelector: '[data-testid="students-page"]',
         description:
-          "Vue unifiée de chaque apprenant : résultats d'examen CMA (VTC/Taxi, permis B), rendez-vous, documents manquants. Depuis cette page vous pouvez ouvrir le dossier, envoyer un email avec le template de la marque (dont un modèle « Convocation à un examen »), et — pour les stages de récupération de points terminés — déclencher la notification de disponibilité de l'attestation de stage à signer.",
+          "Vue unifiée de chaque apprenant : résultats d'examen, rendez-vous, documents manquants. Ouvrez le dossier, envoyez un email avec le modèle de la marque (dont « Convocation à un examen ») et, pour un stage de récupération de points terminé, déclenchez la notification de l'attestation à signer.",
       },
       {
         title: "Dossier ANTS en un clic",
@@ -73,16 +143,16 @@ export const HELP_CATEGORIES = [
         route: "/admin/apprenants",
         targetSelector: '[data-testid="students-page"]',
         description:
-          "Pour un dossier « Récupération de points » validé, session terminée et attestation signée par toutes les parties : ouvrez le dossier de l'apprenant, un bouton « Télécharger le dossier ANTS » apparaît — un zip nommé à son nom avec l'attestation signée et toutes ses pièces, prêt à envoyer. Idem au niveau d'une session entière depuis la page Sessions de formation (feuilles d'émargement signées de tous les participants).",
+          "Pour un dossier « Récupération de points » validé, session terminée et attestation signée : ouvrez le dossier, « Télécharger le dossier ANTS » produit un zip à son nom (attestation signée + pièces). Idem pour une session entière depuis la page Sessions (feuilles d'émargement signées).",
       },
       {
-        title: "Sessions de formation",
-        question: "Comment planifier une session de stage ?",
-        icon: CalendarCheck,
-        route: "/admin/stages",
-        targetSelector: '[data-testid="new-stage-btn"]',
+        title: "CACES (administration)",
+        question: "Où gérer les sessions, attestations et questions CACES ?",
+        icon: ListChecks,
+        route: "/admin/caces",
+        targetSelector: '[data-testid="caces-page"]',
         description:
-          "Calendrier des sessions (stage récupération de points, formations groupées...), sous-groupé par mois avec un badge JOUR/☀️ ou SOIR/🌙. Ce bouton crée une session : fixez ses dates, son centre et un ou plusieurs formateurs. Cliquez sur le compteur « X/25 » d'une session pour voir la liste des candidats inscrits.",
+          "Sessions CACES® R489 (candidats, résultats), attestations et certificats, et banque de questions théoriques (avec les avis des formateurs). Le signataire des cartes et attestations est toujours TAFIAL Roddy, Directeur : rien à saisir.",
       },
       {
         title: "Formateurs",
@@ -91,7 +161,7 @@ export const HELP_CATEGORIES = [
         route: "/admin/formateurs",
         targetSelector: '[data-testid="add-formateur-btn"]',
         description:
-          "Répertoire des formateurs, animateurs et psychologues (créez un compte psychologue comme un formateur classique, avec l'intitulé « Psychologue »). Pour chacun : intitulé affiché sur les attestations, checklist des 10 pièces justificatives (identité, BAFM/PSY, GTA, KBIS...), et statut de la convention de collaboration. Le formateur a 24h après la création de son compte pour tout compléter depuis son espace (« Mon dossier ») — vous êtes notifié dès qu'il signe.",
+          "Répertoire des formateurs, animateurs et psychologues. Pour chacun : intitulé affiché sur les attestations, pièces justificatives, et convention de collaboration (une par année, validée par le formateur). Le formateur complète son dossier depuis son espace — vous êtes notifié dès qu'il signe.",
       },
       {
         title: "Bibliothèque PDF",
@@ -100,7 +170,7 @@ export const HELP_CATEGORIES = [
         route: "/admin/documents-library",
         targetSelector: '[data-testid="gen-doc-btn"]',
         description:
-          "Ce bouton génère un document officiel (attestation, convention, contrat, facture...) depuis un modèle : choisissez le modèle, remplissez le formulaire (plus besoin de taper du JSON), prévisualisez avant de générer, puis signez électroniquement si besoin. Un peu plus haut, un autre bouton permet de créer et envoyer un lien de test de positionnement à un candidat.",
+          "Ce bouton génère un document officiel (attestation, convention, contrat, facture...) depuis un modèle : choisissez le modèle, remplissez le formulaire, prévisualisez, puis signez électroniquement si besoin. Un autre bouton crée et envoie un lien de test de positionnement à un candidat.",
       },
       {
         title: "Documents entreprise",
@@ -118,17 +188,47 @@ export const HELP_CATEGORIES = [
     label: "Commercial / Responsable commercial",
     roles: ["commercial", "responsable_commercial"],
     icon: UsersThree,
-    description: "Leads, relances, KAMI STREET et suivi des commandes.",
+    description: "Prospects, rendez-vous, rappels, suivi de l'équipe, KAMI STREET.",
     steps: [
       {
-        title: "Leads",
-        question: "Comment relancer les leads efficacement ?",
+        title: "Prospects par origine",
+        question: "Comment retrouver mes prospects (Meta, Cosmosia, site) ?",
+        icon: UsersThree,
+        route: "/admin/leads",
+        targetSelector: '[data-testid="leads-origin-tabs"]',
+        description:
+          "Tous les contacts arrivent ici : pubs Meta (synchronisées automatiquement toutes les 15 min), Cosmosia, site internet, saisies sur place… Ces onglets filtrent par origine. La colonne « Traité par » montre qui a contacté le prospect en dernier et combien de fois. Qualifier un prospect ici le met à jour partout (Centre d'appel, Rendez-vous).",
+      },
+      {
+        title: "Réponses SMS",
+        question: "Comment voir les prospects qui ont répondu au SMS ?",
+        icon: ChatText,
+        route: "/admin/leads",
+        targetSelector: '[data-testid="leads-sms-qualif"]',
+        description:
+          "Les nouveaux prospects reçoivent un SMS de qualification (réponse 1, 2 ou OUI). Ce filtre affiche ceux qui ont répondu : « Qualifiés par SMS — à rappeler » en priorité.",
+      },
+      {
+        title: "Relances et export",
+        question: "Comment relancer ou exporter des prospects ?",
         icon: UsersThree,
         route: "/admin/leads",
         targetSelector: '[data-testid="broadcast-btn"]',
         description:
-          "Tous les contacts collectés (site, chatbot, formulaires) atterrissent ici — et aussi dans les demandes de rappel sur la page Inscriptions, les deux sont synchronisées. Filtrez par intérêt/date, marquez un lead « contacté »/« intéressé », et utilisez ce bouton pour lancer une campagne de relance groupée par email.",
+          "Filtrez (intérêt, ville, dates, statut), puis ce bouton lance une relance groupée par email. L'export CSV télécharge la sélection filtrée. Le téléphone est obligatoire pour créer un prospect.",
       },
+      {
+        title: "Suivi de l'équipe",
+        question: "Comment suivre le travail de l'équipe sur les prospects ?",
+        icon: TrendUp,
+        route: "/admin/leads",
+        targetSelector: '[data-testid="leads-tab-suivi"]',
+        description:
+          "Réservé aux responsables : classement des employés par prospects traités (par jour et sur la période), avec notes, qualifications, rendez-vous placés et rappels.",
+      },
+      RENDEZ_VOUS,
+      RAPPELS,
+      AGENDA_APPEL,
       {
         title: "Demandes de rappel",
         question: "Comment traiter les demandes de rappel qui me sont assignées ?",
@@ -136,7 +236,7 @@ export const HELP_CATEGORIES = [
         route: "/admin/inscriptions",
         targetSelector: '[data-testid="callback-requests-card"]',
         description:
-          "Les demandes de rappel qui vous sont assignées (selon votre catégorie de formation) apparaissent ici avec notification email/push. Traitez-les rapidement : un lead qui attend trop longtemps reçoit une relance automatique après 1h.",
+          "Les demandes de rappel du site apparaissent ici. Traitez-les rapidement, puis marquez-les « traité ». Les demandes urgentes vous sont signalées immédiatement, le reste est dans le récap du matin.",
       },
       {
         title: "KAMI STREET",
@@ -159,11 +259,42 @@ export const HELP_CATEGORIES = [
     ],
   },
   {
+    key: "agent_telephonique",
+    label: "Agent téléphonique (Centre d'appel)",
+    roles: ["agent_telephonique"],
+    icon: Phone,
+    description: "Appels des prospects, rendez-vous, rappels et inscriptions.",
+    steps: [
+      {
+        title: "Centre d'appel",
+        question: "Comment organiser mes appels de la journée ?",
+        icon: Phone,
+        route: "/admin/centre-appel",
+        targetSelector: '[data-testid="centre-appel-kanban"]',
+        description:
+          "Chaque prospect est une carte, rangée par étape : à recontacter dans la journée, 1re / 2e / 3e relance, pas de réponse, lead tiède… Faites glisser la carte au fil des appels et ajoutez une note à chaque échange. Depuis une carte, vous pouvez envoyer la demande de documents ou « Finaliser l'inscription ».",
+      },
+      {
+        title: "Filtres du Centre d'appel",
+        question: "Comment ne voir que mes prospects ou une formation ?",
+        icon: UsersThree,
+        route: "/admin/centre-appel",
+        targetSelector: '[data-testid="centre-appel-origin-tabs"]',
+        description:
+          "Filtrez par origine (Meta, Cosmosia, site…), par formation, par centre et par agent ; la recherche retrouve un prospect par nom ou téléphone.",
+      },
+      AGENDA_APPEL,
+      RENDEZ_VOUS,
+      RAPPELS,
+      INSCRIRE_SUR_PLACE,
+    ],
+  },
+  {
     key: "employe",
     label: "Employé (polyvalent)",
     roles: ["employe"],
     icon: House,
-    description: "Formations, inscriptions, dossiers, leads et blog.",
+    description: "Formations, inscriptions, rendez-vous, dossiers, prospects et blog.",
     steps: [
       {
         title: "Tableau de bord",
@@ -180,8 +311,10 @@ export const HELP_CATEGORIES = [
         route: "/admin/formations",
         targetSelector: '[data-testid="add-formation-btn"]',
         description:
-          "Catalogue des formations proposées (CACES, permis, auto-école, SSIAP, VTC/Taxi...). Ce bouton crée/modifie une fiche formation : prix, catégorie, documents requis, éligibilité CPF.",
+          "Catalogue des formations (CACES, récupération de points, SSIAP, VTC/Taxi...). Ce bouton crée/modifie une fiche : prix, catégorie, documents requis, éligibilité CPF et formules (ex. CACES R489 : initial 1 190 €, recyclage 890 €) — la formule choisie fixe le prix de l'inscription.",
       },
+      INSCRIRE_SUR_PLACE,
+      RENDEZ_VOUS,
       {
         title: "Dossiers (Kanban)",
         question: "Comment suivre un dossier candidat au quotidien ?",
@@ -192,12 +325,12 @@ export const HELP_CATEGORIES = [
           "Une fois l'inscription créée (page Inscriptions), suivez le dossier du candidat ici : glissez-le d'une colonne à l'autre selon l'avancement, vérifiez les documents déposés.",
       },
       {
-        title: "Leads",
-        question: "Comment recontacter un lead ?",
+        title: "Prospects",
+        question: "Comment recontacter un prospect ?",
         icon: UsersThree,
         route: "/admin/leads",
-        targetSelector: '[data-testid="broadcast-btn"]',
-        description: "Contacts à recontacter — les mêmes règles que pour l'équipe commerciale : filtrez, marquez, relancez (ce bouton lance une campagne groupée).",
+        targetSelector: '[data-testid="leads-origin-tabs"]',
+        description: "Contacts à recontacter, triés par origine (Meta, Cosmosia, site…) : filtrez, qualifiez, notez vos appels — même règles que pour l'équipe commerciale.",
       },
       {
         title: "Blog",
@@ -206,16 +339,16 @@ export const HELP_CATEGORIES = [
         route: "/admin/blog",
         targetSelector: '[data-testid="ai-generate-btn"]',
         description:
-          "Rédigez un article vous-même ou laissez l'IA en générer un brouillon à partir d'un sujet et de mots-clés avec ce bouton (relisez toujours avant de publier).",
+          "Rédigez un article ou laissez l'IA en générer un brouillon (relisez toujours avant de publier). Seuls les articles « Publié » sont visibles sur le site ; un brouillon n'apparaît jamais publiquement. Changer l'adresse d'un article garde l'ancienne en redirection.",
       },
       {
-        title: "Synchro auto WordPress",
-        question: "Comment récupérer automatiquement les articles WordPress ?",
+        title: "Synchro WordPress",
+        question: "Faut-il activer la synchro WordPress ?",
         icon: ArrowsClockwise,
         route: "/admin/blog",
         targetSelector: '[data-testid="wp-autosync-toggle"]',
         description:
-          "Activez ce bouton pour importer automatiquement, toutes les 15 min, les nouveaux articles publiés sur WordPress (en brouillon, à relire avant publication). Désactivez-le si vous préférez importer manuellement via « Importer depuis WordPress ».",
+          "Désactivée depuis le 10/12/2026 : le blog se gère directement ici, WordPress n'est plus utilisé. Laissez-la éteinte : allumée, elle réimporterait en brouillon les anciens articles WordPress, y compris ceux supprimés volontairement.",
       },
     ],
   },
@@ -240,9 +373,9 @@ export const HELP_CATEGORIES = [
         question: "Comment faire signer la présence de mes stagiaires ?",
         icon: CalendarCheck,
         route: "/espace-animateur",
-        targetSelector: '[data-testid="generate-emargement-pdf"]',
+        targetSelector: '[data-testid="animateur-sessions"]',
         description:
-          "Pour chaque session, ouvrez la liste des stagiaires : marquez chacun présent/absent et faites-le signer directement à l'écran (signature tactile). Une fois tous les stagiaires traités, ce bouton génère la feuille d'émargement PDF officielle.",
+          "Pour chaque session, ouvrez la liste des stagiaires : marquez chacun présent/absent et faites-le signer directement à l'écran (signature tactile). Une fois tous les stagiaires traités, générez la feuille d'émargement PDF officielle. Un stagiaire manque à la liste ? Prévenez l'équipe TDL : elle peut l'ajouter, même après la session.",
       },
       {
         title: "Ma signature",
@@ -260,7 +393,7 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="tab-dossier"]',
         description:
-          "À compléter dans les 24h suivant la création de votre compte : chargez vos 10 pièces justificatives (identité, diplôme BAFM/PSY, GTA, KBIS...) puis signez la convention de collaboration directement à l'écran (signature tactile). L'agent qui vous a créé est notifié dès que c'est fait.",
+          "Chargez vos pièces justificatives (identité, diplôme BAFM/PSY, GTA, KBIS...) puis validez votre convention de collaboration de l'année directement à l'écran. Vous recevez une demande de confirmation 8 jours avant chacune de vos sessions.",
       },
     ],
   },
@@ -272,7 +405,7 @@ export const HELP_CATEGORIES = [
     label: "Formateur / Testeur CACES®",
     roles: ["animateur"],
     icon: ListChecks,
-    description: "Validation des questions, planning, sessions, épreuves théoriques et pratiques, documents.",
+    description: "Questions, planning, sessions, candidats, épreuves, cartes CACES et documents.",
     steps: [
       {
         title: "Bienvenue dans votre espace",
@@ -281,7 +414,7 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="animateur-page"]',
         description:
-          "Votre espace TDL Formation : vous y choisissez vos dates, retrouvez vos sessions CACES®, faites passer les épreuves (théorie sur papier, pratique sur tablette) et retrouvez les documents archivés à votre nom. Cette visite vous montre chaque partie en 2 minutes ; vous pouvez la relancer avec le bouton « Visite guidée ».",
+          "Votre espace TDL Formation : vous y choisissez vos dates, retrouvez vos sessions CACES®, faites passer les épreuves (théorie sur papier, pratique sur tablette), éditez les cartes CACES® et retrouvez les documents archivés à votre nom. Vous pouvez relancer cette visite avec le bouton « Visite guidée ».",
       },
       {
         title: "Validation des questions",
@@ -290,7 +423,7 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="tab-revue-caces"]',
         description:
-          "Première chose à faire : les 4 grilles de 100 questions vrai/faux de l'épreuve théorique R489. Pour chaque question, vérifiez l'affirmation et la réponse attendue, puis cliquez sur « Correcte » ou « À corriger » (avec votre remarque). Vos avis sont enregistrés au fur et à mesure. Quand vous avez fini, cliquez sur « Envoyer mes remarques à l'équipe » : TDL corrige et les questions modifiées reviennent dans « À revoir ».",
+          "Les 4 grilles de 100 questions vrai/faux de l'épreuve théorique R489 : pour chaque question, cliquez sur « Correcte » ou « À corriger » (avec votre remarque). Vos avis sont enregistrés au fur et à mesure ; « Envoyer mes remarques à l'équipe » quand vous avez fini. Les questions modifiées reviennent dans « À revoir ».",
       },
       {
         title: "Planning : choisir vos dates",
@@ -299,7 +432,7 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="tab-planning"]',
         description:
-          "Chaque session CACES® a une place « Formateur » et une place « Testeur ». Dans Planning, cliquez sur « Me placer » sur les sessions qui vous conviennent. Rappel R489 : le testeur ne fait pas passer l'examen aux candidats qu'il a lui-même formés, l'équipe TDL veille à la bonne répartition.",
+          "Chaque session CACES® a une place « Formateur » et une place « Testeur ». Cliquez sur « Me placer » sur les sessions qui vous conviennent. Rappel R489 : le testeur ne fait pas passer l'examen aux candidats qu'il a lui-même formés.",
       },
       {
         title: "Vos sessions",
@@ -308,7 +441,16 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="animateur-sessions"]',
         description:
-          "Vos sessions apparaissent ici. Elles s'ouvrent le jour même à 8h30 (ou plus tôt si l'équipe TDL les ouvre) et se ferment à 16h45. Dans une session ouverte : feuille d'émargement (présence et signature des candidats à l'écran — 10 candidats maximum par session CACES®), puis le bloc « Épreuves de la session », avec 4 onglets : Théorie, Pratique, Examen d'adéquation et Documents.",
+          "Vos sessions s'ouvrent le jour même à 8h30 (ou plus tôt si l'équipe TDL les ouvre) et se ferment à 16h45. Dans une session ouverte : feuille d'émargement (10 candidats maximum par session CACES®), puis le bloc « Épreuves de la session », avec les onglets Candidats, Théorie, Pratique, Examen d'adéquation et Documents.",
+      },
+      {
+        title: "Candidats : corriger un nom",
+        question: "Comment corriger le nom ou le prénom d'un candidat ?",
+        icon: UserPlus,
+        route: "/espace-animateur",
+        targetSelector: '[data-testid="animateur-sessions"]',
+        description:
+          "Dans la session, onglet « Candidats » (ouvert par défaut) : la liste des candidats de la session. Si un nom ou un prénom est mal orthographié, « Corriger nom / prénom » le modifie avant l'édition des documents et des cartes — vérifiez avec la pièce d'identité. Un candidat absent de la liste ? Prévenez l'équipe TDL.",
       },
       {
         title: "Examen d'adéquation du chariot",
@@ -317,7 +459,7 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="animateur-sessions"]',
         description:
-          "Chaque jour d'épreuve pratique, avant de commencer : dans la session, onglet « Examen d'adéquation », cochez la liste de contrôle du chariot (documents, état, équipements). « Chariot apte — enregistrer » archive un PDF à votre nom ; en cas de problème, « Chariot non apte ».",
+          "Chaque jour d'épreuve pratique, avant de commencer : onglet « Examen d'adéquation », cochez la liste de contrôle du chariot (documents, état, équipements). « Chariot apte — enregistrer » archive un PDF à votre nom ; en cas de problème, « Chariot non apte ».",
       },
       {
         title: "Épreuve théorique (papier)",
@@ -326,7 +468,7 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="animateur-sessions"]',
         description:
-          "Le jour de l'examen théorique uniquement (date fixée par TDL), le bouton « Générer les questionnaires » apparaît dans l'onglet « Théorie » de la session : une copie par candidat, grille tirée au sort et questions dans un ordre aléatoire. Imprimez les questionnaires et les corrigés, faites composer sur papier, puis saisissez les réponses de chaque candidat avec « Corriger la copie » : la note et la réussite (70 % et la moyenne dans chaque thème) sont calculées automatiquement.",
+          "Le jour de l'examen théorique uniquement, « Générer les questionnaires » apparaît dans l'onglet « Théorie » : une copie par candidat, grille tirée au sort et questions mélangées. Imprimez questionnaires et corrigés, faites composer sur papier, puis « Corriger la copie » : la note et la réussite (70 % et la moyenne dans chaque thème) sont calculées automatiquement.",
       },
       {
         title: "Épreuve pratique (tablette)",
@@ -335,7 +477,16 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="animateur-sessions"]',
         description:
-          "Dans l'onglet « Pratique », « Noter une épreuve pratique » ouvre pour chaque candidat la grille officielle de la catégorie (1A, 1B, 3, 5…) : notez chaque point pendant l'épreuve, directement sur la tablette. Astuce : « Tout mettre au maximum, puis retirer les points ». Un point à zéro entraîne l'échec. « Enregistrer et archiver » produit le PDF à votre nom, avec votre signature.",
+          "Onglet « Pratique », « Noter une épreuve pratique » ouvre la grille officielle de la catégorie (1A, 1B, 3, 5…) : notez chaque point pendant l'épreuve sur la tablette. Astuce : « Tout mettre au maximum, puis retirer les points ». Un point à zéro entraîne l'échec. « Enregistrer et archiver » produit le PDF à votre nom, avec votre signature.",
+      },
+      {
+        title: "Cartes CACES®",
+        question: "Comment éditer les cartes CACES® de mes candidats ?",
+        icon: IdentificationCard,
+        route: "/espace-animateur",
+        targetSelector: '[data-testid="tab-cartes-caces"]',
+        description:
+          "Réservé au testeur : déclarez pour chaque candidat les catégories obtenues (Admis) ou non (Ajourné), enregistrez, puis « Générer la carte ». Possible le jour de l'examen et le lendemain ; ensuite, demandez l'autorisation à l'équipe TDL. Le signataire (TAFIAL Roddy, Directeur) est rempli automatiquement.",
       },
       {
         title: "Documents CACES",
@@ -362,7 +513,7 @@ export const HELP_CATEGORIES = [
     label: "Administrateur",
     roles: ["admin"],
     icon: Gear,
-    description: "Pilotage complet : équipe, paramètres, modèles PDF, activité.",
+    description: "Pilotage complet : équipe, activité, paramètres, modèles PDF, marketing.",
     steps: [
       {
         title: "Tableau de bord",
@@ -379,7 +530,7 @@ export const HELP_CATEGORIES = [
         route: "/admin/activite",
         targetSelector: '[data-testid="activity-page"]',
         description:
-          "Mesure la productivité par employé (leads traités, demandes de rappel gérées, charge en attente) — utile pour répartir le travail et détecter une surcharge.",
+          "Productivité par employé (prospects traités, demandes de rappel, appels du jour, charge en attente). Cliquez sur un employé pour son activité détaillée : choisissez une période libre (du… au…), puis exportez — toutes les heures sont à l'heure de Paris.",
       },
       {
         title: "Employés",
@@ -388,7 +539,7 @@ export const HELP_CATEGORIES = [
         route: "/admin/employees",
         targetSelector: '[data-testid="add-employee-btn"]',
         description:
-          "Ce bouton crée un compte pour un membre de votre équipe : attribuez son rôle (agent admin, commercial, animateur...) et ses catégories/centres assignés — c'est ce qui détermine quels leads et demandes de rappel chaque personne reçoit.",
+          "Ce bouton crée un compte pour un membre de votre équipe : attribuez son rôle (agent admin, commercial, agent téléphonique, animateur...) et ses catégories/centres assignés — c'est ce qui détermine quels prospects et demandes de rappel chaque personne reçoit.",
       },
       {
         title: "Modèles PDF",
@@ -404,9 +555,18 @@ export const HELP_CATEGORIES = [
         question: "Où configurer email, paiement et intégrations techniques ?",
         icon: Gear,
         route: "/admin/settings",
-        targetSelector: '[data-testid="email-provider"]',
+        targetSelector: '[data-testid="settings-tabs"]',
         description:
-          "Configuration technique du site : email (SMTP/Brevo/Resend, visible ici), paiement Stripe, Trello, n8n, Analytics (Google Analytics, Meta Pixel), Limova. À ne modifier qu'en connaissance de cause.",
+          "Configuration technique : email (SMTP, secours Brevo), paiement Stripe, Analytics (un seul tag Google Analytics G-BX8G7G1CZS — n'en ajoutez pas un second ; les conversions « formulaire_inscription » et « appel » sont envoyées automatiquement), SEO, attestations, Trello, n8n. À ne modifier qu'en connaissance de cause.",
+      },
+      {
+        title: "SMS",
+        question: "Quels SMS partent et comment limiter le budget ?",
+        icon: ChatText,
+        route: "/admin/settings",
+        targetSelector: '[data-testid="tab-sms"]',
+        description:
+          "Onglet SMS : interrupteur général et catégories d'envoi. Par défaut, seuls les liens de paiement et les rappels de session partent ; les autres catégories (relances, qualification…) s'activent ou se coupent ici selon le budget.",
       },
       {
         title: "Marketing",
@@ -415,7 +575,7 @@ export const HELP_CATEGORIES = [
         route: "/admin/marketing",
         targetSelector: '[data-testid="marketing-page"]',
         description:
-          "Statistiques de trafic et de conversion du site public, campagnes email, automatisations de relance des leads.",
+          "Statistiques de trafic et de conversion du site public, campagnes email, automatisations de relance des prospects.",
       },
       {
         title: "Demandes de backlinks",

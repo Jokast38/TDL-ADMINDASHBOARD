@@ -4,7 +4,7 @@ from pydantic import BaseModel
 
 class FormuleIn(BaseModel):
     """Formule d'une formation à plusieurs prix (2026-11-30 : VTC en ligne
-    Standard 889 € / Premium tutoré 1 590 €). `elearning_tier` : niveau
+    Gold 790 € = standard / Platinum 1 450 € = premium, depuis le 10/12). `elearning_tier` : niveau
     d'accès e-learning correspondant (standard / premium)."""
     cle: str
     libelle: str

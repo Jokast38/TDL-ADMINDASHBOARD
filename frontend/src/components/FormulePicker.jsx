@@ -1,5 +1,5 @@
-// Choix de la formule d'une formation à plusieurs prix (2026-11-30 : VTC en
-// ligne Standard 889 € / Premium tutoré 1 590 €). Les formules viennent de
+// Choix de la formule d'une formation à plusieurs prix (VTC en ligne depuis le
+// 10/12/2026 : Gold 790 € / Platinum 1 450 €, Silver 199 € hors fiche). Les formules viennent de
 // la fiche formation (formation.formules) ; le prix de l'inscription suit.
 
 export const formulesDe = (formation) => formation?.formules || [];
@@ -9,7 +9,7 @@ export const formuleChoisie = (formation, cle) => {
   return fs.find((f) => f.cle === cle) || fs[0] || null;
 };
 
-// Prix affiché sur une carte formation : « 889 € » ou « 889 € à 1 590 € ».
+// Prix affiché sur une carte formation : « 790 € » ou « 790 € à 1 450 € ».
 export const prixFormation = (formation) => {
   const fs = formulesDe(formation);
   const eur = (n) => `${Number(n).toLocaleString("fr-FR")} €`;

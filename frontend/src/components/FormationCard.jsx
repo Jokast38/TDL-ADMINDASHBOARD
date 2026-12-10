@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { heroForCategory } from "@/constants/formationAssets";
+import { estElearningVtc, prixAffiche } from "@/constants/elearningVtc";
 
 // Carte formation réutilisée sur la page d'accueil et le catalogue public complet.
 export default function FormationCard({ formation: f, revealDelay }) {
@@ -29,7 +30,7 @@ export default function FormationCard({ formation: f, revealDelay }) {
         </Link>
         <p className="text-sm text-gray-600 mt-2 line-clamp-2">{f.description}</p>
         <div className="flex items-end justify-between mt-4 pt-4 border-t border-gray-100">
-          <p className="font-display font-bold text-2xl">{f.price > 0 ? `${f.price}€` : "Sur devis"}</p>
+          <p className="font-display font-bold text-2xl">{estElearningVtc(f) ? prixAffiche(f) : f.price > 0 ? `${f.price}€` : "Sur devis"}</p>
           <Link to={`/formations/${f.slug || f.id}`}>
             <Button size="sm" className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid={`inscr-${f.id}`}>
               En savoir plus

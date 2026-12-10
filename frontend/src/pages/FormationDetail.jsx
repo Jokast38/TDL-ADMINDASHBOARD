@@ -23,7 +23,8 @@ import UpcomingSessionsSection from "@/components/UpcomingSessions";
 import GoogleCentersMap from "@/components/GoogleCentersMap";
 import PricingTable from "@/components/PricingTable";
 import SideRail from "@/components/SideRail";
-import { ELEARNING_TIERS } from "@/components/FormationBookingWidget";
+import ElearningPricingCards from "@/components/ElearningPricingCards";
+import { ELEARNING_TIERS, PRIX_MIN_ELEARNING, eur } from "@/constants/elearningVtc";
 
 const { TopBar, StageNav, GOLD } = Kit;
 
@@ -87,9 +88,9 @@ export default function FormationDetail() {
   const gallery = galleryForCategory(f.category);
   const facts = [
     f.duration_hours > 0 && { icon: Clock, label: "Durée", value: `${f.duration_hours} heures` },
-    { icon: CurrencyEur, label: "Tarif", value: f.price > 0 ? `${f.price.toLocaleString("fr-FR")} € TTC` : "Sur devis" },
+    { icon: CurrencyEur, label: "Tarif", value: isOnlineFormation ? `Dès ${eur(PRIX_MIN_ELEARNING)} TTC` : f.price > 0 ? `${f.price.toLocaleString("fr-FR")} € TTC` : "Sur devis" },
     f.sessions_per_month > 0 && { icon: CalendarBlank, label: "Sessions", value: `${f.sessions_per_month} par mois` },
-    { icon: UsersThree, label: "Format", value: "Présentiel" },
+    { icon: UsersThree, label: "Format", value: isOnlineFormation ? "En ligne" : "Présentiel" },
     { icon: CheckCircle, label: "Centres", value: "93 & 60" },
   ].filter(Boolean);
   const courseJsonLd = {
@@ -98,9 +99,11 @@ export default function FormationDetail() {
     name: f.title,
     description: f.description || f.title,
     provider: { "@type": "EducationalOrganization", name: "TDL Formation", sameAs: "https://www.tdl-formation.fr" },
-    ...(f.price > 0 && {
-      offers: { "@type": "Offer", price: f.price, priceCurrency: "EUR", availability: "https://schema.org/InStock" },
-    }),
+    ...(isOnlineFormation
+      ? { offers: ELEARNING_TIERS.map((t) => ({ "@type": "Offer", name: t.label, price: t.price, priceCurrency: "EUR", availability: "https://schema.org/InStock" })) }
+      : f.price > 0 && {
+        offers: { "@type": "Offer", price: f.price, priceCurrency: "EUR", availability: "https://schema.org/InStock" },
+      }),
   };
 
   return (
@@ -209,26 +212,11 @@ export default function FormationDetail() {
             {isOnlineFormation && (
               <div className="mt-10 pt-8 border-t border-gray-200" id="formules-elearning">
                 <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: "#8A6400" }}>Formules e-learning</p>
-                <h2 className="font-display text-xl font-bold mb-2">Deux formules pour avancer à votre rythme</h2>
-                <p className="text-gray-500 text-sm mb-6">
-                  Que vous préfériez être totalement autonome ou accompagné par un formateur, choisissez la formule adaptée lors de votre inscription.
+                <h2 className="font-display text-xl font-bold mb-2">Trois formules pour avancer à votre rythme</h2>
+                <p className="text-gray-500 text-sm mb-8">
+                  Des cours et quiz en autonomie jusqu'à l'accompagnement par un formateur avec les frais d'examen inclus : choisissez la formule qui vous correspond.
                 </p>
-                <div className="grid sm:grid-cols-2 gap-5">
-                  {ELEARNING_TIERS.map((tier) => (
-                    <div key={tier.id} className="rounded-lg border-t-4 shadow-sm p-5 bg-white" style={{ borderTopColor: GOLD }}>
-                      <h3 className="font-display text-lg font-bold mb-1">{tier.label}</h3>
-                      <p className="text-xs text-gray-500 mb-3">{tier.tagline}</p>
-                      <ul className="space-y-1.5">
-                        {tier.features.map((feat) => (
-                          <li key={feat} className="text-sm text-gray-700 flex items-start gap-2">
-                            <CheckCircle size={15} weight="fill" className="mt-0.5 shrink-0" style={{ color: GOLD }} />
-                            {feat}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
+                <ElearningPricingCards formationId={f.id} testId="detail-elearning" />
               </div>
             )}
 
@@ -276,10 +264,14 @@ export default function FormationDetail() {
           <div>
             <Card id="inscription" className="p-6 border border-gray-200 rounded-md shadow-none sticky top-24">
               <p className="font-display text-3xl font-bold mb-1">
-                {f.price > 0 ? `${f.price.toLocaleString("fr-FR")}€` : "Sur devis"}
+                {isOnlineFormation
+                  ? <><span className="text-base font-medium text-gray-500">Dès </span>{eur(PRIX_MIN_ELEARNING)}</>
+                  : f.price > 0 ? `${f.price.toLocaleString("fr-FR")}€` : "Sur devis"}
               </p>
               <p className="text-xs text-gray-400 mb-5">
-                {f.price > 0 ? "TTC, financements possibles" : "Contactez-nous pour un devis personnalisé"}
+                {isOnlineFormation
+                  ? "TTC · Silver, Gold ou Platinum"
+                  : f.price > 0 ? "TTC, financements possibles" : "Contactez-nous pour un devis personnalisé"}
               </p>
 
               {f.duration_hours > 0 && (
@@ -293,11 +285,19 @@ export default function FormationDetail() {
                 </div>
               )}
 
-              <Link to={`/inscription?formation=${f.id}`} className="block">
-                <Button className="w-full bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="detail-inscription-cta">
-                  Je m'inscris <ArrowRight size={16} className="ml-2" />
-                </Button>
-              </Link>
+              {isOnlineFormation ? (
+                <a href="#formules-elearning" className="block">
+                  <Button className="w-full bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="detail-inscription-cta">
+                    Choisir ma formule <ArrowRight size={16} className="ml-2" />
+                  </Button>
+                </a>
+              ) : (
+                <Link to={`/inscription?formation=${f.id}`} className="block">
+                  <Button className="w-full bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="detail-inscription-cta">
+                    Je m'inscris <ArrowRight size={16} className="ml-2" />
+                  </Button>
+                </Link>
+              )}
               <a href="tel:+33180907249" className="block mt-2">
                 <Button variant="outline" className="w-full">01 80 90 72 49</Button>
               </a>

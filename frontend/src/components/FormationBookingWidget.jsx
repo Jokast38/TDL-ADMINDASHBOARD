@@ -10,6 +10,7 @@ import CacesCategoriesPicker, { isCacesR489 } from "@/components/caces/CacesCate
 import FormulePicker, { formulesDe, formuleChoisie } from "@/components/FormulePicker";
 import CasStagePicker from "@/components/CasStagePicker";
 import { CAS_STAGE_OPTIONS } from "@/constants/casStage";
+import { ELEARNING_TIERS, eur } from "@/constants/elearningVtc";
 
 const GOLD = "#d4af37";
 
@@ -24,37 +25,9 @@ const CENTERS = [
 
 const FINANCEMENTS = ["Personnel", "CPF", "France Travail", "Employeur"];
 
-// Les 2 formules de la "Formation VTC en ligne" (demandé le 26/11/2026) - mêmes
-// niveaux que candidates.elearning_tier côté TDL Brain (lib/elearningTier.ts) : le
-// choix fait ici n'active rien automatiquement (ce formulaire reste une demande de
-// rappel, voir submit() plus bas), il est juste transmis au conseiller qui active le
-// bon niveau depuis le dashboard (page E-learning) une fois le dossier confirmé.
-export const ELEARNING_TIERS = [
-  {
-    id: "standard",
-    label: "Standard",
-    price: "Tarif de base",
-    tagline: "Autonome, à votre rythme",
-    features: [
-      "Accès à tous les cours et modules en ligne",
-      "Assistant Brain disponible pour vous orienter vers le bon cours",
-      "QCM d'entraînement et examen blanc illimités",
-      "Suivi de votre progression (théorie, Ready Examen)",
-    ],
-  },
-  {
-    id: "premium",
-    label: "Premium",
-    price: "Avec suivi personnalisé",
-    tagline: "Accompagné par un formateur",
-    features: [
-      "Tout ce qui est inclus dans l'offre Standard",
-      "Suivi humain par un formateur dédié",
-      "Propositions de cours ciblées selon vos difficultés",
-      "Assistant Brain sans limite de conversation",
-    ],
-  },
-];
+// Formules de la « Formation VTC en ligne » : voir constants/elearningVtc.js
+// (Silver = lien vers formationvtc.fr ; Gold / Platinum = formules de la fiche).
+export { ELEARNING_TIERS };
 
 // Les 8 onglets attendus par le cahier des charges (maquette) — certains se
 // partagent une seule catégorie backend (VTC_TAXI), distingués ici par un
@@ -103,7 +76,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
   const [form, setForm] = useState({ prenom: "", nom: "", email: "", telephone: "" });
   // CACES R.489 : catégories souhaitées (1B, 3, 5), demande du 2026-11-26.
   const [cacesCategories, setCacesCategories] = useState([]);
-  const [elearningTier, setElearningTier] = useState("standard");
+  const [elearningTier, setElearningTier] = useState("gold");
   const [consent, setConsent] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -152,7 +125,10 @@ export default function FormationBookingWidget({ formationId: initialFormationId
   const showPermisField = activeTab.key === "VTC" || activeTab.key === "TAXI";
   const showCacesCategories = activeTab.key === "CACES" && (!selectedFormation || isCacesR489(selectedFormation));
   const isOnlineFormation = /en ligne/i.test(selectedFormation?.title || "");
-  const formuleSel = formuleChoisie(selectedFormation, formule);
+  const tierSel = ELEARNING_TIERS.find((t) => t.id === elearningTier);
+  // Silver : simple redirection vers formationvtc.fr, pas de demande chez nous.
+  const silverExterne = isOnlineFormation && !!tierSel?.externalUrl;
+  const formuleSel = formuleChoisie(selectedFormation, isOnlineFormation ? elearningTier : formule);
   const prix = formuleSel ? formuleSel.prix : selectedFormation?.price;
   const priceLabel = prix
     ? `${(prix * participants).toLocaleString("fr-FR")} € TTC`
@@ -248,7 +224,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
           permisAnnee && `Permis B obtenu en ${permisAnnee}`,
           `Financement envisagé : ${financement}`,
           `Participants : ${participants}`,
-          isOnlineFormation && `Formule e-learning souhaitée : ${ELEARNING_TIERS.find((t) => t.id === elearningTier)?.label}`,
+          isOnlineFormation && !formuleSel && tierSel && `Formule e-learning souhaitée : ${tierSel.label} (${tierSel.price} €)`,
         ].filter(Boolean).join(" · "),
         source,
         page_url: window.location.href,
@@ -354,7 +330,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
                     <label className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2 block">
                       Formule e-learning <span className="text-red-500">*</span>
                     </label>
-                    <div className="grid sm:grid-cols-2 gap-3">
+                    <div className="grid sm:grid-cols-3 gap-3">
                       {ELEARNING_TIERS.map((tier) => (
                         <button
                           key={tier.id}
@@ -369,6 +345,8 @@ export default function FormationBookingWidget({ formationId: initialFormationId
                             <span className="font-bold text-sm">{tier.label}</span>
                             {elearningTier === tier.id && <Check size={16} weight="bold" />}
                           </div>
+                          <p className="font-display text-xl font-extrabold">{eur(tier.price)}</p>
+                          {tier.badge && <p className="text-[11px] font-bold uppercase tracking-wide mb-1" style={{ color: "#8A6400" }}>{tier.badge}</p>}
                           <p className="text-xs text-gray-500 mb-2">{tier.tagline}</p>
                           <ul className="space-y-1">
                             {tier.features.map((f) => (
@@ -382,12 +360,14 @@ export default function FormationBookingWidget({ formationId: initialFormationId
                       ))}
                     </div>
                     <p className="text-xs text-gray-400 mt-2">
-                      La formule est confirmée avec vous par un conseiller lors de l'activation de votre accès e-learning.
+                      {silverExterne
+                        ? "L'offre Silver se souscrit directement sur formationvtc.fr."
+                        : "La formule est confirmée avec vous par un conseiller lors de l'activation de votre accès e-learning."}
                     </p>
                   </div>
                 )}
 
-                {formulesDe(selectedFormation).length > 0 && (
+                {!isOnlineFormation && formulesDe(selectedFormation).length > 0 && (
                   <div data-testid="booking-formule">
                     <label className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2 block">Formule <span className="text-red-500">*</span></label>
                     <FormulePicker formation={selectedFormation} value={formule} onChange={setFormule} testId="booking-formule" />
@@ -521,12 +501,21 @@ export default function FormationBookingWidget({ formationId: initialFormationId
 
                 <PrivacyConsentCheckbox checked={consent} onChange={setConsent} testId="booking-widget-consent" />
 
+                {silverExterne ? (
+                  <a href={tierSel.externalUrl} className="block" data-testid="booking-silver-link">
+                    <Button type="button" style={{ backgroundColor: GOLD }} className="w-full text-black font-bold uppercase text-xs tracking-wide py-6">
+                      Accéder à l'offre Silver ({eur(tierSel.price)})
+                      <CaretRight size={12} className="ml-1" weight="bold" />
+                    </Button>
+                  </a>
+                ) : (
                 <Button type="submit" disabled={sending || !consent} style={{ backgroundColor: GOLD }} className="w-full text-black font-bold uppercase text-xs tracking-wide py-6">
                   {sending
                     ? (payerEnLigne ? "Redirection vers le paiement..." : "Envoi...")
                     : (payerEnLigne ? `S'inscrire et payer ${priceLabel}` : "Envoyer ma demande d'inscription")}
                   <CaretRight size={12} className="ml-1" weight="bold" />
                 </Button>
+                )}
                 <p className="text-center text-xs text-gray-400">
                   {payerEnLigne ? "Paiement sécurisé par Stripe" : "Sans engagement · Réponse sous 24h ouvrées"} · Ou appelez le <a href="tel:0180907244" className="font-bold underline">01 80 90 72 49</a>
                 </p>

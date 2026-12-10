@@ -2,15 +2,18 @@
 
 ## Formation VTC (initiale, présentiel)
 - Durée : 50 heures
-- Prix : 1 490 € TTC
+- Prix : 1 650 € TTC, frais d'examen inclus
 - Rythme : jusqu'à 4 sessions par mois
 - Contenu : les 7 modules théoriques (réglementation, gestion, sécurité routière, anglais...) et l'épreuve pratique.
 - Taux de réussite à l'examen : 97%.
 
 ## Formation VTC en Ligne (100% à distance)
 - Durée : 50 heures, à son propre rythme
-- Prix : 990 € TTC
-- Même contenu pédagogique que le présentiel (théorie + pratique), accessible en ligne jusqu'à l'obtention de la carte VTC.
+- Trois formules :
+  - Silver — 199 € TTC : plateforme de cours en ligne simple, avec uniquement les cours et les quiz. Elle se souscrit directement sur https://formationvtc.fr/ (pas d'assistant Brain ni de formateur).
+  - Gold — 790 € TTC : accès complet à la plateforme TDL Brain (tous les cours et modules, assistant Brain, QCM et examens blancs illimités, suivi de progression), en autonomie.
+  - Platinum — 1 450 € TTC, frais d'examen inclus : tout Gold + suivi humain par un formateur dédié, cours ciblés selon les difficultés, assistant Brain sans limite.
+- Contenu accessible en ligne jusqu'à l'examen.
 - Éligible CPF.
 
 ## Formation Continue VTC (renouvellement obligatoire)

@@ -46,7 +46,7 @@ export default function TesteurCartes({ onCount }) {
       <Card className="p-4 border border-blue-200 bg-blue-50/50 shadow-none text-sm text-gray-700 space-y-1">
         <p className="font-medium">Comment faire les cartes CACES® de vos candidats</p>
         <p>1. Déclarez pour chaque candidat les catégories obtenues (Admis) ou non (Ajourné), puis enregistrez.</p>
-        <p>2. Pour chaque admis, vérifiez le nom et le prénom (bouton « Corriger nom / prénom »), complétez la date de naissance et prenez la photo en suivant le cadre. Le signataire (Roddy TAFIAL, Directeur) est mis automatiquement.</p>
+        <p>2. Pour chaque admis, vérifiez le nom et le prénom (bouton « Corriger nom / prénom »), complétez la date de naissance et prenez la photo en suivant le cadre. Le signataire (TAFIAL Roddy, Directeur) est mis automatiquement.</p>
         <p>3. Cliquez sur « Générer la carte ». Possible le jour de l'examen et le lendemain ; ensuite, demandez l'autorisation à l'équipe TDL.</p>
       </Card>
       {data.sessions.map((s) => <SessionCartes key={s.stage_id} session={s} onChanged={load} />)}
@@ -165,7 +165,7 @@ function CandidatCarte({ stageId, cand, ouvert, onChanged }) {
           <div className="grid sm:grid-cols-2 gap-3">
             <div><p className="text-xs font-medium mb-1">Nom et prénom (en toutes lettres)</p><p className="text-sm py-2">{carte.student_name || cand.student_name}</p></div>
             <div><p className="text-xs font-medium mb-1">Date de naissance <span className="text-red-500">*</span></p><Input type="date" disabled={!ouvert} value={infos.date_naissance || ""} onChange={(e) => setInfos({ ...infos, date_naissance: e.target.value })} data-testid={`carte-naissance-${cand.inscription_id}`} /></div>
-            <div><p className="text-xs font-medium mb-1">Signataire</p><p className="text-sm py-2 text-gray-600">Roddy TAFIAL, Directeur <span className="text-xs text-gray-400">(automatique)</span></p></div>
+            <div><p className="text-xs font-medium mb-1">Signataire</p><p className="text-sm py-2 text-gray-600">TAFIAL Roddy, Directeur <span className="text-xs text-gray-400">(automatique)</span></p></div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {ouvert && infosModifiees && (

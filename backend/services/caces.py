@@ -30,7 +30,7 @@ THEORIE_PRATIQUE_DELAI_JOURS = 365
 CARTE_VALIDITE_ANS = 5
 
 # Signataire des cartes CACES : toujours le directeur (demande du 2026-12-09).
-SIGNATAIRE_NOM = "Roddy TAFIAL"
+SIGNATAIRE_NOM = "TAFIAL Roddy"  # nom puis prénom (demande du 10/12/2026)
 SIGNATAIRE_QUALITE = "Directeur"
 
 

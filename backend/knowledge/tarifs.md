@@ -8,8 +8,8 @@
 | Stage de récupération de points de permis | 14h (2 jours) | 179 € (189 € tarif fidélité) |
 | Permis B - Forfait complet (auto-école) | 20h de conduite + code | 1 290 € |
 | ECSR - Enseignant de la Conduite (CCP1 + CCP2) | 1 190h | 6 990 € |
-| Formation VTC (présentiel) | 50h | 1 490 € |
-| Formation VTC en Ligne | 50h | 990 € |
+| Formation VTC (présentiel) | 50h | 1 650 € (frais d'examen inclus) |
+| Formation VTC en Ligne | 50h | Silver 199 € · Gold 790 € · Platinum 1 450 € (frais d'examen inclus) |
 | Formation Continue VTC (renouvellement) | 14h | 200 € |
 | Formation Taxi Initiale | 66h | 1 490 € |
 | Formation Continue Taxi (renouvellement) | 14h | 250 € |

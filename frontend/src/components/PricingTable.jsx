@@ -1,8 +1,11 @@
+import { estElearningVtc, prixAffiche } from "@/constants/elearningVtc";
+
 const GOLD = "#F5C518";
 
-function formatPrice(price) {
-  if (!price || price <= 0) return "Sur devis";
-  return `${price.toLocaleString("fr-FR")} € TTC`;
+function formatPrice(r) {
+  if (estElearningVtc(r)) return `${prixAffiche(r)} TTC`;
+  if (!r.price || r.price <= 0) return "Sur devis";
+  return `${r.price.toLocaleString("fr-FR")} € TTC`;
 }
 
 /**
@@ -56,7 +59,7 @@ export default function PricingTable({ formation, others = [], ctaHref = "#conta
                 <td className="py-3 px-4 text-gray-600">{r.sessions_per_month ? `${r.sessions_per_month} / mois` : "—"}</td>
                 <td className="py-3 px-4 text-gray-600">{r.cpf_eligible ? "Éligible" : "—"}</td>
                 <td className={`py-3 px-4 text-right font-display font-extrabold ${r.current ? "" : "text-gray-800"}`}>
-                  {formatPrice(r.price)}
+                  {formatPrice(r)}
                 </td>
               </tr>
             ))}
@@ -82,7 +85,7 @@ export default function PricingTable({ formation, others = [], ctaHref = "#conta
             </div>
             <div className="flex items-center justify-between text-xs text-gray-500">
               <span>{r.duration_hours ? `${r.duration_hours} h` : "—"} · {r.cpf_eligible ? "CPF éligible" : "Hors CPF"}</span>
-              <span className="font-display font-extrabold text-black text-sm">{formatPrice(r.price)}</span>
+              <span className="font-display font-extrabold text-black text-sm">{formatPrice(r)}</span>
             </div>
           </a>
         ))}

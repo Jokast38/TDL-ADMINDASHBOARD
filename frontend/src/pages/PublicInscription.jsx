@@ -206,7 +206,7 @@ export default function PublicInscription() {
 
   const selected = formations.find((f) => f.id === formationId);
   // Formule (formation à plusieurs prix, 2026-11-30) : prix affiché et payé.
-  const [formule, setFormule] = useState("");
+  const [formule, setFormule] = useState(params.get("formule") || "");
   const formuleSel = formuleChoisie(selected, formule);
   const prixChoisi = formuleSel ? formuleSel.prix : selected?.price;
   // Catégorie déjà écrite dans l'intitulé de la formation (« Cat. 3 ») : pré-cochée.

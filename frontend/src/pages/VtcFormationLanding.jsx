@@ -12,7 +12,9 @@ import GoogleCentersMap from "@/components/GoogleCentersMap";
 import SideRail from "@/components/SideRail";
 import UpcomingSessionsSection, { useUpcomingSessions, sessionLabel } from "@/components/UpcomingSessions";
 import PricingTable from "@/components/PricingTable";
-import FormationBookingWidget, { ELEARNING_TIERS } from "@/components/FormationBookingWidget";
+import FormationBookingWidget from "@/components/FormationBookingWidget";
+import ElearningPricingCards from "@/components/ElearningPricingCards";
+import { estElearningVtc } from "@/constants/elearningVtc";
 import { galleryForCategory } from "@/constants/formationAssets";
 import {
   CaretRight, ShieldCheck, CalendarBlank, Certificate, Car, ChatCircleText,
@@ -59,7 +61,7 @@ const FEATURES = [
 
 const FACTS = [
   { icon: Clock, label: "Durée", value: "50 heures" },
-  { icon: CurrencyEur, label: "Tarif", value: "1 490 € TTC" },
+  { icon: CurrencyEur, label: "Tarif (examen inclus)", value: "1 650 € TTC" },
   { icon: CalendarBlank, label: "Sessions", value: "2 par mois" },
   { icon: UsersThree, label: "Format", value: "Présentiel" },
   { icon: CheckCircle, label: "Centres", value: "93 & 60" },
@@ -109,13 +111,13 @@ export default function VtcFormationLanding() {
   const revealRef = useReveal();
   const { sessions } = useUpcomingSessions(formationId);
   const nextSession = sessions[0];
-  const priceLabel = formation?.price ? `${formation.price.toLocaleString("fr-FR")} €` : "1 490 €";
-  const facts = FACTS.map((f) => (f.label === "Tarif" ? { ...f, value: `${priceLabel} TTC` } : f));
+  const priceLabel = formation?.price ? `${formation.price.toLocaleString("fr-FR")} €` : "1 650 €";
+  const facts = FACTS.map((f) => (f.icon === CurrencyEur ? { ...f, value: `${priceLabel} TTC` } : f));
 
   useEffect(() => {
     api.get("/formations", { params: { active_only: true } }).then(({ data }) => {
       const vtcTaxi = (data || []).filter((f) => f.category === "VTC_TAXI");
-      const found = vtcTaxi.find((f) => /vtc/i.test(f.title) && !/taxi/i.test(f.title)) || vtcTaxi[0];
+      const found = vtcTaxi.find((f) => f.slug === "formation-vtc") || vtcTaxi.find((f) => /vtc/i.test(f.title) && !/taxi/i.test(f.title) && !estElearningVtc(f)) || vtcTaxi[0];
       if (found) {
         setFormationId(found.id);
         setFormation(found);
@@ -326,7 +328,7 @@ export default function VtcFormationLanding() {
         <div className="hidden lg:flex lg:flex-col lg:gap-5 lg:sticky lg:top-24 lg:pr-4">
           <StickyPriceCard
             price={`${priceLabel} TTC`}
-            priceNote="CPF, France Travail, OPCO, paiement en plusieurs fois"
+            priceNote="Frais d'examen inclus · CPF, France Travail, OPCO, paiement en plusieurs fois"
             facts={facts.slice(0, 4)}
             nextSessionLabel={nextSession ? `${sessionLabel(nextSession)} — ${nextSession.lieu_ville}` : NEXT_SESSION_LABEL}
           />
@@ -340,26 +342,11 @@ export default function VtcFormationLanding() {
       <section className="py-16 lg:py-20 bg-gray-50">
         <div className="max-w-5xl mx-auto px-6 lg:px-8">
           <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: GOLD }}>Formation VTC en ligne</p>
-          <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">Deux formules pour avancer à votre rythme.</h2>
-          <p className="text-gray-500 mb-10 max-w-2xl">
-            Que vous préfériez être totalement autonome ou accompagné par un formateur, choisissez la formule adaptée lors de votre inscription ci-dessous.
+          <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">Trois formules pour avancer à votre rythme.</h2>
+          <p className="text-gray-500 mb-12 max-w-2xl">
+            Des cours et quiz en autonomie jusqu'à l'accompagnement par un formateur avec les frais d'examen inclus : choisissez la formule qui vous correspond.
           </p>
-          <div className="grid sm:grid-cols-2 gap-6">
-            {ELEARNING_TIERS.map((tier) => (
-              <div key={tier.id} className="bg-white rounded-xl border-t-4 shadow-sm p-6" style={{ borderTopColor: GOLD }}>
-                <h3 className="font-display text-xl font-bold mb-1">{tier.label}</h3>
-                <p className="text-sm text-gray-500 mb-4">{tier.tagline}</p>
-                <ul className="space-y-2">
-                  {tier.features.map((f) => (
-                    <li key={f} className="text-sm text-gray-700 flex items-start gap-2">
-                      <CheckCircle size={16} weight="fill" className="mt-0.5 flex-none" style={{ color: GOLD }} />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <ElearningPricingCards formationId={siblingFormations.find(estElearningVtc)?.id} testId="landing-elearning" />
         </div>
       </section>
 
