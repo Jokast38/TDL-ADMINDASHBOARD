@@ -8,6 +8,7 @@ import GoogleReviewsCarousel from "@/components/GoogleReviewsCarousel";
 import SiteFooter from "@/components/SiteFooter";
 import PrivacyConsentCheckbox from "@/components/PrivacyConsentCheckbox";
 import { api } from "@/lib/api";
+import { CAS_STAGE_OPTIONS } from "@/constants/casStage";
 import "@/styles/stage-recuperation-points.css";
 import heroTrainingImage from "@/assets/hero-training.jpeg";
 import {
@@ -117,6 +118,9 @@ export default function OffreFlashPointsLanding() {
     if (!isValidPhone(form.telephone)) {
       return toast.error("Merci de vérifier votre numéro de téléphone (10 chiffres, ex : 06 12 34 56 78)");
     }
+    if (!form.cas_stage) {
+      return toast.error("Merci d'indiquer votre situation (cas n°1 à n°4)");
+    }
     if (!form.privacyConsent) {
       return toast.error("Merci d'accepter l'utilisation de vos données pour continuer");
     }
@@ -134,6 +138,7 @@ export default function OffreFlashPointsLanding() {
         student_phone: form.telephone.trim(),
         student_email: form.email.trim(),
         category: "PERMIS",
+        cas_stage: form.cas_stage,
         session: SESSION_LABEL,
         center: CENTER,
         source: SOURCE,
@@ -300,6 +305,20 @@ export default function OffreFlashPointsLanding() {
                 className="w-full border border-gray-300 rounded-md px-4 py-2.5 text-sm"
                 required
               />
+              <select
+                value={form.cas_stage || ""}
+                onChange={(e) => setForm({ ...form, cas_stage: e.target.value })}
+                className="w-full border border-gray-300 rounded-md px-4 py-2.5 text-sm bg-white"
+                aria-label="Votre situation"
+                required
+                data-testid="flash-cas-stage"
+              >
+                <option value="" disabled>Votre situation *</option>
+                {CAS_STAGE_OPTIONS.map((o) => <option key={o.value} value={o.value} title={o.description}>{o.shortName}</option>)}
+              </select>
+              {form.cas_stage && (
+                <p className="text-[11px] text-gray-500">{CAS_STAGE_OPTIONS.find((o) => o.value === form.cas_stage)?.description}</p>
+              )}
               <PrivacyConsentCheckbox
                 checked={form.privacyConsent}
                 onChange={(v) => setForm({ ...form, privacyConsent: v })}

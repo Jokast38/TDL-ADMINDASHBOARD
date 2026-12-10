@@ -19,6 +19,7 @@ import SessionCard from "@/components/stages/SessionCard";
 import SessionDrawer from "@/components/stages/SessionDrawer";
 import SessionsBilan from "@/components/stages/SessionsBilan";
 import GenerationRecupDialog from "@/components/stages/GenerationRecupDialog";
+import AjouterInscritsSession from "@/components/stages/AjouterInscritsSession";
 import { useAuth } from "@/contexts/AuthContext";
 import CalendarView from "@/components/stages/CalendarView";
 import {
@@ -688,6 +689,8 @@ export default function Stages() {
               <label className="text-sm font-medium">Notes</label>
               <Textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </div>
+
+            {editingId && <AjouterInscritsSession stage={items.find((i) => i.id === editingId)} onChange={load} />}
 
             {editingId && (
               <div className="sm:col-span-2 border-t border-gray-200 pt-4 mt-1">

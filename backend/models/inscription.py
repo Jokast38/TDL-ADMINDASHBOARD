@@ -110,6 +110,10 @@ class InscriptionUpdate(BaseModel):
     # qui ne dit pas COMMENT la personne a payé, saisi manuellement par
     # l'équipe comme cma/cpf.
     payment_method: Optional[str] = None
+    # Cas du stage de récupération de points (1 à 4, voir
+    # core/stage_recup_points.py) : corrigeable par l'équipe, imprimé sur
+    # l'attestation.
+    cas_stage: Optional[str] = None
 
 
 class StageAssignIn(BaseModel):

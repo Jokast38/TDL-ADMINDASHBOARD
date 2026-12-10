@@ -13,6 +13,7 @@ import { formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
 import { PAYMENT_LABEL, PAYMENT_PAID_LIKE, stripeStatusLabel } from "@/lib/paymentStatus";
 import InscriptionNotesDialog from "@/components/InscriptionNotesDialog";
 import CacesCategoriesPicker, { isCacesR489, categoriesDepuisTitre } from "@/components/caces/CacesCategoriesPicker";
+import { CAS_STAGE_OPTIONS, estStagePoints } from "@/constants/casStage";
 import FormulePicker, { formulesDe, formuleChoisie } from "@/components/FormulePicker";
 import PaiementInscriptionChoix, { PAIEMENT_INITIAL, erreurPaiement, envoyerLienPaiement } from "@/components/PaiementInscriptionChoix";
 import {
@@ -266,6 +267,8 @@ export default function Inscriptions() {
   const [stages, setStages] = useState([]);
   const [assignTarget, setAssignTarget] = useState(null); // inscription en cours de (ré)affectation
   const [assignStageId, setAssignStageId] = useState("");
+  // Sessions passées proposées aussi (inscrit oublié, venu sur place).
+  const [assignPassees, setAssignPassees] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [enrollCallback, setEnrollCallback] = useState(null);
@@ -367,6 +370,7 @@ export default function Inscriptions() {
 
   const openAssignStage = (i) => {
     setAssignTarget(i);
+    setAssignPassees(false);
     setAssignStageId(i.stage_id || "");
   };
 
@@ -599,6 +603,7 @@ export default function Inscriptions() {
       student_email: (i.student_email || "").endsWith(".invalid") ? "" : i.student_email || "",
       caces_categories: i.caces_categories?.length ? i.caces_categories : categoriesDepuisTitre(i.formation_title),
       formule: i.formule || "",
+      cas_stage: i.cas_stage || "",
     });
     setEditOpen(true);
   };
@@ -615,6 +620,7 @@ export default function Inscriptions() {
           ? editForm.student_email.trim() : undefined,
         caces_categories: isCacesR489({ category: editItem.category, title: editItem.formation_title }) ? editForm.caces_categories : undefined,
         formule: editForm.formule && editForm.formule !== editItem.formule ? editForm.formule : undefined,
+        cas_stage: editForm.cas_stage && editForm.cas_stage !== editItem.cas_stage ? editForm.cas_stage : undefined,
       };
       await api.put(`/inscriptions/${editItem.id}`, payload);
       toast.success("Inscription mise à jour");
@@ -1181,6 +1187,20 @@ export default function Inscriptions() {
                 </div>
               </div>
             )}
+            {editItem && estStagePoints(editItem) && (
+              <div>
+                <label className="text-sm font-medium">Cas du stage (imprimé sur l'attestation)</label>
+                <select
+                  className="mt-1 w-full border border-input rounded-md px-3 py-2 text-sm bg-white"
+                  value={editForm.cas_stage || ""}
+                  onChange={(e) => setEditForm({ ...editForm, cas_stage: e.target.value })}
+                  data-testid="edit-cas-stage"
+                >
+                  <option value="" disabled>Non renseigné (Cas n°1 par défaut)</option>
+                  {CAS_STAGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.shortName}</option>)}
+                </select>
+              </div>
+            )}
             {isCacesR489({ category: editItem?.category, title: editItem?.formation_title }) && (
               <div>
                 <label className="text-sm font-medium">Catégories CACES passées</label>
@@ -1293,12 +1313,19 @@ export default function Inscriptions() {
               <SelectTrigger data-testid="assign-stage-select"><SelectValue placeholder="Choisir une session" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Aucune (retirer l'affectation)</SelectItem>
-                {selectableStages(stages.filter((s) => s.formation_id === assignTarget?.formation_id), assignTarget?.stage_id).map((s) => (
+                {(assignPassees
+                  ? stages.filter((s) => s.formation_id === assignTarget?.formation_id && s.statut !== "annule" && !s.is_test)
+                    .sort((a, b) => (b.date_debut || "").localeCompare(a.date_debut || ""))
+                  : selectableStages(stages.filter((s) => s.formation_id === assignTarget?.formation_id), assignTarget?.stage_id)).map((s) => (
                   <SelectItem key={s.id} value={s.id}>{s.date_debut} → {s.date_fin} — {s.lieu_ville}{s.creneau ? ` (${s.creneau === "JOUR" ? "Jour" : "Soir"})` : ""}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {assignTarget && !selectableStages(stages.filter((s) => s.formation_id === assignTarget.formation_id)).length && (
+            <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+              <input type="checkbox" checked={assignPassees} onChange={(e) => setAssignPassees(e.target.checked)} data-testid="assign-stage-passees" />
+              Afficher aussi les sessions passées (inscrit oublié, venu sur place) — ajouté sans quota ni convocation
+            </label>
+            {assignTarget && !assignPassees && !selectableStages(stages.filter((s) => s.formation_id === assignTarget.formation_id)).length && (
               <p className="text-xs text-amber-600">Aucune session à venir pour cette formation — créez-en une depuis la page Sessions de formation.</p>
             )}
           </div>

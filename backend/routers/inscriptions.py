@@ -11,6 +11,7 @@ from fastapi.responses import Response
 
 from core.database import db
 from core.phone import telephone_obligatoire
+from core.stage_recup_points import cas_stage_valide
 from core.security import hash_password, get_current_user, get_optional_user, require_role
 from core.utils import now_iso, format_date_long_fr
 from core.config import ROLES_DOSSIERS_MGMT, PUBLIC_FRONTEND_URL, effective_assigned_categories
@@ -238,7 +239,7 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         "from_meta_ads": bool(payload.fbc),
         "session": payload.session or "", "center": payload.center or "",
         "stage_id": payload.stage_id, "stage_titre": stage_titre,
-        "cas_stage": payload.cas_stage,
+        "cas_stage": cas_stage_valide(payload.cas_stage),
         "caces_categories": _caces_categories(payload.caces_categories, formation),
         **_champs_formule(formation, payload.formule),
         "financing_mode": payload.financing_mode or "",
@@ -286,7 +287,7 @@ async def create_inscription(payload: InscriptionIn, request: Request):
         "formation_id": payload.formation_id, "formation_title": formation["title"],
         "category": formation["category"], "student_name": payload.student_name,
         "student_email": payload.student_email.lower(),
-        "cas_stage": payload.cas_stage,
+        "cas_stage": cas_stage_valide(payload.cas_stage),
         "status": "nouveau", "notes": "", "assigned_to": None,
         "documents_requis": formation.get("documents_requis", []),
         "trello_card_id": trello_card["id"] if trello_card else None,
@@ -713,6 +714,16 @@ async def update_inscription(iid: str, payload: InscriptionUpdate, user: dict = 
         update.update(_champs_formule(formation, update["formule"]))
         if existing.get("payment_status") not in ("paid", "cpf_valide") and "price" not in update:
             update["price"] = _formule(formation, update["formule"])["prix"]
+    if "cas_stage" in update:
+        if not cas_stage_valide(update["cas_stage"]):
+            raise HTTPException(status_code=400, detail="Cas de stage inconnu")
+        if update["cas_stage"] == existing.get("cas_stage"):
+            update.pop("cas_stage")
+        else:
+            # L'attestation lit le cas sur le dossier : on garde les deux alignés.
+            await db.dossiers.update_many({"inscription_id": iid}, {"$set": {"cas_stage": update["cas_stage"]}})
+            await log_action(user, "inscription_cas_stage", "inscription", iid, {
+                "student_name": existing.get("student_name"), "cas_stage": update["cas_stage"]})
     if "caces_categories" in update:
         update["caces_categories"] = _caces_categories(update["caces_categories"], {"category": "CACES"}) or []
         if update["caces_categories"] != (existing.get("caces_categories") or []):
@@ -852,10 +863,16 @@ async def assign_inscription_stage(iid: str, payload: StageAssignIn, user: dict 
         raise HTTPException(status_code=404, detail="Inscription introuvable")
 
     stage_titre = None
+    # Session déjà terminée (2026-12-10) : rattrapage d'un inscrit oublié,
+    # venu sur place sans être saisi. Placé directement (pas de quota, pas
+    # d'attente de paiement) et sans convocation.
+    session_passee = False
     if payload.stage_id:
         stage = await db.stages.find_one({"id": payload.stage_id}, {"_id": 0})
         if not stage:
             raise HTTPException(status_code=404, detail="Session introuvable")
+        from core.paris import aujourd_hui_iso
+        session_passee = (stage.get("date_fin") or stage.get("date_debut") or "9999")[:10] < aujourd_hui_iso()
         if stage["formation_id"] != inscription["formation_id"]:
             raise HTTPException(status_code=400, detail="Cette session ne correspond pas à la formation de cette inscription")
         stage_titre = stage.get("formation_titre")
@@ -871,7 +888,7 @@ async def assign_inscription_stage(iid: str, payload: StageAssignIn, user: dict 
         # Un inscrit pas encore réglé ne prend pas de place (2026-12-07) : il
         # peut rejoindre une session pleine, en attente, sans la bloquer.
         from services.session_bilan import place_prise, places_prises
-        if inscription.get("stage_id") != payload.stage_id and place_prise(inscription):
+        if inscription.get("stage_id") != payload.stage_id and place_prise(inscription) and not session_passee:
             if stage.get("statut") == "complet":
                 raise HTTPException(status_code=409, detail="Cette session est complète — déverrouillez-la d'abord si vous voulez vraiment y affecter ce candidat.")
             nb_inscrits = await places_prises(payload.stage_id, sauf_inscription=iid)
@@ -879,7 +896,7 @@ async def assign_inscription_stage(iid: str, payload: StageAssignIn, user: dict 
                 raise HTTPException(status_code=409, detail=f"Cette session est à son quota ({await _capacite(stage)} places, dont {stage.get('external_reserved') or 0} réservée(s) ailleurs) — augmentez la capacité ou choisissez une autre session.")
 
     from services.reservations_non_payees import reservation_non_payee
-    if reservation_non_payee(inscription) and payload.stage_id:
+    if reservation_non_payee(inscription) and payload.stage_id and not session_passee:
         # Pas encore payé : on change seulement la session choisie ; la
         # personne y entrera au passage à « Payé ».
         await db.inscriptions.update_one({"id": iid}, {"$set": {
@@ -892,6 +909,12 @@ async def assign_inscription_stage(iid: str, payload: StageAssignIn, user: dict 
     else:
         upd.update({"stage_choisi_id": None, "stage_choisi_titre": None})
     await db.inscriptions.update_one({"id": iid}, {"$set": upd})
+    if session_passee and inscription.get("stage_id") != payload.stage_id:
+        await log_action(user, "inscription_ajout_session_passee", "inscription", iid, {
+            "student_name": inscription.get("student_name"), "stage_id": payload.stage_id,
+            "stage_titre": stage_titre, "date_debut": stage.get("date_debut"),
+        })
+        return await db.inscriptions.find_one({"id": iid}, {"_id": 0})
 
     # Envoyer la convocation immédiatement à l'affectation plutôt que
     # d'attendre la relance automatique J-7 (voir send_convocations dans

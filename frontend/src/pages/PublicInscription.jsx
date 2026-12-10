@@ -17,6 +17,8 @@ import ContactBubble from "@/components/ContactBubble";
 import { SESSIONS_PAR_PAGE } from "@/components/UpcomingSessions";
 import FormulePicker, { formulesDe, formuleChoisie, prixFormation } from "@/components/FormulePicker";
 import CacesCategoriesPicker, { CACES_CATEGORIES_PROPOSEES, isCacesR489, categoriesDepuisTitre } from "@/components/caces/CacesCategoriesPicker";
+import CasStagePicker from "@/components/CasStagePicker";
+import { estStagePoints } from "@/constants/casStage";
 
 // Validation basique : téléphone français (avec ou sans +33, espaces/points/
 // tirets tolérés) et email — pour éviter les dossiers avec un numéro
@@ -37,6 +39,7 @@ export default function PublicInscription() {
   const [step, setStep] = useState(1);
   const [formationId, setFormationId] = useState(params.get("formation") || "");
   const [form, setForm] = useState({ prenom: "", nom: "", student_email: "", student_phone: "", notes: "" });
+  const [casStage, setCasStage] = useState("");
   const [success, setSuccess] = useState(null);
   const [paymentsEnabled, setPaymentsEnabled] = useState(false);
   const [allowKlarna, setAllowKlarna] = useState(false);
@@ -167,6 +170,9 @@ export default function PublicInscription() {
     if (!isValidPhone(form.student_phone)) {
       return toast.error("Merci de vérifier votre numéro de téléphone (10 chiffres, ex : 06 12 34 56 78)");
     }
+    if (estStagePoints(selected) && !casStage) {
+      return toast.error("Merci d'indiquer votre situation (cas n°1 à n°4)");
+    }
     setSubmitting(true);
     try {
       const leadEventId = newEventId();
@@ -180,6 +186,7 @@ export default function PublicInscription() {
         financing_mode: selected?.cpf_eligible ? financingMode : undefined,
         caces_categories: isCacesR489(selected) ? cacesCategories : undefined,
         date_naissance: selected?.category === "CACES" ? dateNaissance : undefined,
+        cas_stage: estStagePoints(selected) ? casStage : undefined,
         formule: formuleSel?.cle,
       });
       setSuccess(data);
@@ -437,6 +444,10 @@ export default function PublicInscription() {
                   <label className="text-sm font-medium block mb-2">Catégorie(s) CACES® que vous souhaitez passer *</label>
                   <CacesCategoriesPicker value={cacesCategories} onChange={setCacesCategories} testId="inscr-caces-categories" />
                 </div>
+              )}
+
+              {estStagePoints(selected) && (
+                <CasStagePicker className="mt-4" value={casStage} onChange={setCasStage} id="inscr-cas-stage" testId="inscr-cas-stage" />
               )}
 
               {selected?.category === "CACES" && (

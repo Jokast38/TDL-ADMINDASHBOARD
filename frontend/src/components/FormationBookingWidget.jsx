@@ -8,6 +8,8 @@ import { useUpcomingSessions, sessionLabel } from "@/components/UpcomingSessions
 import { trackLead, trackSchedule, trackInitiateCheckout, newEventId, getFbCookies } from "@/lib/metaPixel";
 import CacesCategoriesPicker, { isCacesR489 } from "@/components/caces/CacesCategoriesPicker";
 import FormulePicker, { formulesDe, formuleChoisie } from "@/components/FormulePicker";
+import CasStagePicker from "@/components/CasStagePicker";
+import { CAS_STAGE_OPTIONS } from "@/constants/casStage";
 
 const GOLD = "#d4af37";
 
@@ -108,6 +110,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
   // CACES (2026-12-09) : date de naissance obligatoire (imprimée sur la carte)
   // et possibilité de payer en ligne tout de suite au lieu d'attendre le rappel.
   const [dateNaissance, setDateNaissance] = useState("");
+  const [casStage, setCasStage] = useState("");
   const [paymentsEnabled, setPaymentsEnabled] = useState(false);
   const [modeCaces, setModeCaces] = useState("payer");
   // Formule (ex. CACES Initial 1 190 € / Recyclage 890 €, 2026-12-09).
@@ -155,6 +158,8 @@ export default function FormationBookingWidget({ formationId: initialFormationId
     ? `${(prix * participants).toLocaleString("fr-FR")} € TTC`
     : "Sur devis";
   const isCaces = activeTab.key === "CACES";
+  // Onglet « Points » : le cas du stage (n°1 à n°4) est demandé.
+  const isPoints = activeTab.key === "PERMIS";
   // Paiement en ligne : une personne, financement personnel, formation à prix fixe.
   const canPayOnline = isCaces && paymentsEnabled && !!prix
     && financement === "Personnel" && participants === 1;
@@ -196,6 +201,10 @@ export default function FormationBookingWidget({ formationId: initialFormationId
       toast.error("Merci de renseigner votre date de naissance");
       return;
     }
+    if (isPoints && !casStage) {
+      toast.error("Merci d'indiquer votre situation (cas n°1 à n°4)");
+      return;
+    }
     if (payerEnLigne && !EMAIL_RE.test(form.email.trim())) {
       toast.error("Merci de renseigner un e-mail valide pour recevoir votre reçu de paiement");
       return;
@@ -235,6 +244,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
           showCacesCategories && cacesCategories.length > 0 && `Catégories CACES : ${cacesCategories.join(", ")}`,
           formuleSel && `Formule : ${formuleSel.libelle} (${formuleSel.prix} €)`,
           isCaces && dateNaissance && `Date de naissance : ${dateNaissance.split("-").reverse().join("/")}`,
+          isPoints && casStage && `Cas du stage : ${CAS_STAGE_OPTIONS.find((o) => o.value === casStage)?.shortName}`,
           permisAnnee && `Permis B obtenu en ${permisAnnee}`,
           `Financement envisagé : ${financement}`,
           `Participants : ${participants}`,
@@ -450,6 +460,9 @@ export default function FormationBookingWidget({ formationId: initialFormationId
                       <p className="text-xs text-red-500 mt-1">Format invalide (ex : 06 12 34 56 78)</p>
                     )}
                   </div>
+                  {isPoints && (
+                    <CasStagePicker className="sm:col-span-2" value={casStage} onChange={setCasStage} id="booking-cas-stage" testId="booking-cas-stage" />
+                  )}
                   {isCaces && (
                     <div className="sm:col-span-2">
                       <label htmlFor="booking-date-naissance" className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2 block">

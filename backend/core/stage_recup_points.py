@@ -13,7 +13,10 @@ tel quel par l'équipe — jamais reformulé, document officiel) :
   l'attestation — en son absence, seul le libellé court sans citation
   d'article est utilisé, jamais une référence inventée."""
 
-CAS_STAGE_CHOICES = ("volontaire", "obligatoire_probatoire")
+# Ordre = numéro du cas (Cas n°1 à n°4), utilisé tel quel par la feuille
+# d'émargement (routers/emargements.py). Cas 3 et 4 ajoutés le 2026-12-10 :
+# stages imposés par la justice, qui ne rendent pas de points.
+CAS_STAGE_CHOICES = ("volontaire", "obligatoire_probatoire", "composition_penale", "peine_complementaire")
 
 # Libellé court imprimé sur l'attestation individuelle (PDF officiel) — garder
 # la citation d'article UNIQUEMENT si elle a été explicitement confirmée par
@@ -21,6 +24,8 @@ CAS_STAGE_CHOICES = ("volontaire", "obligatoire_probatoire")
 CAS_STAGE_LABELS = {
     "volontaire": "Cas n°1 : Stage volontaire (art. L.223-6 alinéa 4 et R.223-8 du code de la route).",
     "obligatoire_probatoire": "Cas n°2 : Stage obligatoire en période probatoire, suite à la réception de la lettre 48N du ministère de l'Intérieur.",
+    "composition_penale": "Cas n°3 : Stage effectué en alternative aux poursuites ou dans le cadre d'une composition pénale.",
+    "peine_complementaire": "Cas n°4 : Stage effectué en exécution d'une peine complémentaire ou d'une obligation prononcée par le tribunal.",
 }
 
 # Texte explicatif complet, fourni par l'équipe (demande du 2026-11-02),
@@ -38,12 +43,28 @@ CAS_STAGE_DESCRIPTIONS = {
         "l'obligation de vous inscrire au stage dans un délai de 4 mois. Ce stage vous permet également de récupérer "
         "jusqu'à 4 points et d'obtenir le remboursement de l'amende forfaitaire."
     ),
+    # Cas 3 et 4 (2026-12-10) : texte à faire valider par l'équipe.
+    "composition_penale": (
+        "Le procureur de la République vous propose ce stage à la place de poursuites (alternative aux poursuites) "
+        "ou dans le cadre d'une composition pénale. Ce stage ne permet pas de récupérer de points."
+    ),
+    "peine_complementaire": (
+        "Le tribunal vous a condamné à suivre ce stage, comme peine complémentaire ou comme obligation "
+        "(par exemple dans le cadre d'un sursis probatoire). Ce stage ne permet pas de récupérer de points."
+    ),
 }
 
 CAS_STAGE_SHORT_NAMES = {
     "volontaire": "Stage volontaire (Cas n°1)",
     "obligatoire_probatoire": "Stage obligatoire en période probatoire (Cas n°2)",
+    "composition_penale": "Alternative aux poursuites / composition pénale (Cas n°3)",
+    "peine_complementaire": "Peine complémentaire ou obligation judiciaire (Cas n°4)",
 }
+
+
+def cas_stage_valide(cas_stage):
+    """Cas reconnu, sinon None (valeur inconnue ignorée plutôt que stockée)."""
+    return cas_stage if cas_stage in CAS_STAGE_CHOICES else None
 
 
 def cas_stage_label(cas_stage) -> str:

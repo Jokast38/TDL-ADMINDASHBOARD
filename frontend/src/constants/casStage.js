@@ -21,4 +21,32 @@ export const CAS_STAGE_OPTIONS = [
       "l'obligation de vous inscrire au stage dans un délai de 4 mois. Ce stage vous permet également de récupérer " +
       "jusqu'à 4 points et d'obtenir le remboursement de l'amende forfaitaire.",
   },
+  // Cas 3 et 4 (2026-12-10) : stages imposés par la justice, sans
+  // récupération de points. Texte à faire valider par l'équipe.
+  {
+    value: "composition_penale",
+    shortName: "Alternative aux poursuites / composition pénale (Cas n°3)",
+    description:
+      "Le procureur de la République vous propose ce stage à la place de poursuites (alternative aux poursuites) " +
+      "ou dans le cadre d'une composition pénale. Ce stage ne permet pas de récupérer de points.",
+  },
+  {
+    value: "peine_complementaire",
+    shortName: "Peine complémentaire ou obligation judiciaire (Cas n°4)",
+    description:
+      "Le tribunal vous a condamné à suivre ce stage, comme peine complémentaire ou comme obligation " +
+      "(par exemple dans le cadre d'un sursis probatoire). Ce stage ne permet pas de récupérer de points.",
+  },
 ];
+
+// Numéro du cas (1 à 4) ou "" si non renseigné.
+export const numeroCasStage = (value) => {
+  const i = CAS_STAGE_OPTIONS.findIndex((o) => o.value === value);
+  return i >= 0 ? String(i + 1) : "";
+};
+
+// Inscription / formation « stage de récupération de points ».
+export const STAGE_POINTS_FORMATION_ID = "e22bcca0-6656-4335-b6a6-8a06235a2770";
+export const estStagePoints = (x = {}) =>
+  x.formation_id === STAGE_POINTS_FORMATION_ID || x.id === STAGE_POINTS_FORMATION_ID ||
+  /r[ée]cup[ée]ration de points|stage.*points/i.test(x.formation_title || x.title || "");

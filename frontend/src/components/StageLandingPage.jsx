@@ -806,7 +806,7 @@ function BookingForm({
     }
 
     if (!form.cas_stage) {
-      toast.error("Merci d'indiquer votre situation (stage volontaire ou obligatoire)");
+      toast.error("Merci d'indiquer votre situation (cas n°1 à n°4)");
       return;
     }
 
