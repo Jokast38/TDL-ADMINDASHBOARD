@@ -36,6 +36,48 @@ const AI_UA_REGEX = /chatgpt-user|claude-user|claude-web|anthropic-ai|perplexity
 // Chromium. Voir api/page.js.
 const PAGE_SSR_REGEX = /^\/(blog|formations)\/[^/]+\/?$/;
 
+// Pages connues du site (voir les <Route> de src/App.js). Toute autre
+// adresse reçoit un vrai 404 (2026-12-10) au lieu d'un 200 avec la page
+// d'erreur : avant, /page-xyz répondait 200 et pouvait être indexée.
+// Penser à ajouter ici toute nouvelle page publique créée dans App.js.
+const PAGES_FIXES = new Set([
+  "/", "/login", "/forgot-password", "/reset-password", "/change-password",
+  "/inscription", "/formations", "/kami-street", "/blog", "/offre-fidelite",
+  "/stage-recuperation-points", "/stage-recuperation-points/merci",
+  "/offre-flash-point", "/offre-flash-points", "/offre-flash-points/merci",
+  "/formation-ssiap", "/formation-taxi", "/mobilite-taxi", "/passerelle-taxi-banlieue-parisien",
+  "/formation-vtc", "/formation-caces", "/mentions-legales", "/politique-de-confidentialite",
+  "/faq", "/contact", "/verif-caces", "/espace-eleve", "/espace-animateur",
+]);
+// Anciennes adresses redirigées en 301 par vercel.json (« redirects ») :
+// à garder ici pour qu'elles ne reçoivent jamais le 404.
+const ANCIENNES_ADRESSES = [
+  "/caces-debouches-metiers-cariste",
+  "/passerelle-vtc-taxi",
+  "/formation-caces-r489-chariots",
+  "/financement-formation-taxi-cpf",
+  "/renouvellement-carte-taxi",
+  "/formation-caces-guide-complet",
+  "/prix-formation-caces-financement-cpf",
+  "/formation-caces-r482-engins-chantier",
+  "/formation-caces-r486-nacelles",
+  "/formation-taxi-initiale-programme",
+  "/formation-taxi-guide-complet",
+  "/licence-ads-taxi",
+];
+for (const a of ANCIENNES_ADRESSES) PAGES_FIXES.add(a);
+
+const PAGES_VARIABLES = [
+  /^\/(test-positionnement|test-francais|verif-caces)\/[^/]+$/,
+  /^\/satisfaction\/[^/]+\/[^/]+$/,
+  /^\/admin(\/.*)?$/, // espace privé : ses propres erreurs, jamais indexé
+];
+
+export function pageConnue(pathname) {
+  const p = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return PAGES_FIXES.has(p) || PAGES_VARIABLES.some((re) => re.test(p));
+}
+
 function isBotRequest(ua) {
   return BOT_UA_REGEX.test(ua) || GENERIC_TOOL_UA_REGEX.test(ua) || AI_UA_REGEX.test(ua);
 }
@@ -49,6 +91,13 @@ export default function middleware(request) {
   if (PAGE_SSR_REGEX.test(url.pathname)) {
     const page = new URL("/api/page", url);
     page.searchParams.set("path", url.pathname + url.search);
+    return rewrite(page);
+  }
+
+  if (!pageConnue(url.pathname)) {
+    const page = new URL("/api/page", url);
+    page.searchParams.set("path", url.pathname);
+    page.searchParams.set("introuvable", "1");
     return rewrite(page);
   }
 

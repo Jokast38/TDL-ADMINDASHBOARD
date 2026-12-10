@@ -121,6 +121,9 @@ async def blog_list_public(category: str = None, tag: str = None, limit: int = 5
 
 @router.get("/posts/{slug}")
 async def blog_get_public(slug: str):
+    ailleurs = await blog_urls.destination(slug)
+    if ailleurs:  # ancien article en double : le site va à la bonne adresse
+        return {"redirect_path": ailleurs}
     post, canonique = await blog_urls.resoudre(slug)
     if not post:
         raise HTTPException(status_code=404, detail="Article introuvable")

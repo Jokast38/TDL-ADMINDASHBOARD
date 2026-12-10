@@ -17,6 +17,9 @@
  *
  * Anciennes adresses (espaces, doublons, article renommé, formation par
  * identifiant) : redirection 301 vers la bonne.
+ *
+ * Sert aussi les adresses inconnues du site (?introuvable=1, posé par
+ * middleware.js) : index.html avec le statut 404 et noindex.
  */
 const API = (process.env.SSR_API_URL || process.env.REACT_APP_BACKEND_URL || "https://api.tdl-formation.fr").replace(/\/+$/, "");
 
@@ -71,6 +74,14 @@ module.exports = async (req, res) => {
     console.warn("[page] index.html indisponible :", e.message);
     res.status(503).setHeader("Retry-After", "5");
     res.end("Service momentanément indisponible");
+    return;
+  }
+
+  // Adresse inconnue du site (voir pageConnue() dans middleware.js) :
+  // vrai 404, la page d'erreur React s'affiche par-dessus.
+  if (req.query.introuvable) {
+    const page = html.replace(/<\/head>/i, '<meta name="robots" content="noindex" />\n</head>');
+    envoyerHtml(res, 404, page, "public, max-age=0, s-maxage=300");
     return;
   }
 

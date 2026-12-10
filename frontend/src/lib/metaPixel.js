@@ -1,4 +1,5 @@
 import { hasConsent } from "@/lib/consent";
+import { gaFormulaire } from "@/lib/ga";
 
 // Wrapper sûr autour de window.fbq (Meta Pixel) — no-op si le pixel n'est pas
 // chargé (ID pas encore configuré dans Paramètres, ou script bloqué par un
@@ -35,10 +36,17 @@ export const trackPageView = () => trackMetaEvent("PageView");
 export const trackViewContent = (params) => trackMetaEvent("ViewContent", params);
 export const trackSearch = (searchString) => trackMetaEvent("Search", { search_string: searchString });
 export const trackSchedule = (params) => trackMetaEvent("Schedule", params);
-export const trackLead = (params, eventID) => trackMetaEvent("Lead", params, eventID);
+// Formulaire envoyé : aussi compté dans GA4 (évènement formulaire_inscription).
+export const trackLead = (params, eventID) => {
+  gaFormulaire("demande", { content_name: params?.content_name });
+  trackMetaEvent("Lead", params, eventID);
+};
 export const trackInitiateCheckout = (params) => trackMetaEvent("InitiateCheckout", params);
 export const trackPurchase = (params, eventID) => trackMetaEvent("Purchase", params, eventID);
-export const trackCompleteRegistration = (params) => trackMetaEvent("CompleteRegistration", params);
+export const trackCompleteRegistration = (params) => {
+  gaFormulaire("inscription", { content_name: params?.content_name });
+  trackMetaEvent("CompleteRegistration", params);
+};
 
 // Génère un identifiant unique côté navigateur, à envoyer tel quel au backend
 // (payload.event_id) pour que l'évènement CAPI corresponde exactement à

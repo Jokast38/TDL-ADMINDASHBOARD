@@ -40,6 +40,12 @@
   ],
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "tdl-formation.fr" }],
+      "destination": "https://www.tdl-formation.fr/:path*",
+      "statusCode": 301
+    },
+    {
       "source": "/kami-street",
       "destination": "https://kamistreet.fr/",
       "permanent": true
@@ -136,12 +142,12 @@
     },
     {
       "source": "/formation-taxi-initiale-programme/",
-      "destination": "/blog/formation-taxi-initiale-2026-programme-et-duree-complete",
+      "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
       "permanent": true
     },
     {
       "source": "/formation-taxi-initiale-programme",
-      "destination": "/blog/formation-taxi-initiale-2026-programme-et-duree-complete",
+      "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
       "permanent": true
     },
     {

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { api } from "@/lib/api";
 import { hasConsent, CONSENT_CHANGED_EVENT } from "@/lib/consent";
+import { gaAppel } from "@/lib/ga";
 
 // Le Meta Pixel était auparavant restreint à 2 routes ("landing page ciblée
 // par LA campagne du moment") — mais plusieurs autres landing pages
@@ -82,7 +83,20 @@ export default function AnalyticsLoader() {
     const onConsentChange = () => { if (cfgCache) inject(cfgCache); };
     window.addEventListener(CONSENT_CHANGED_EVENT, onConsentChange);
 
-    return () => { cancelled = true; window.removeEventListener(CONSENT_CHANGED_EVENT, onConsentChange); };
+    // Conversion GA4 « appel » : tout clic sur un numéro (lien tel:) du site
+    // public, quelle que soit la page (en-tête, bulle de contact, landings…).
+    const onClick = (ev) => {
+      const lien = ev.target?.closest?.('a[href^="tel:"]');
+      if (!lien || window.location.pathname.startsWith("/admin")) return;
+      gaAppel(lien.getAttribute("href").slice(4));
+    };
+    document.addEventListener("click", onClick, true);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(CONSENT_CHANGED_EVENT, onConsentChange);
+      document.removeEventListener("click", onClick, true);
+    };
   }, []);
 
   return null;

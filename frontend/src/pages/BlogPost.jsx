@@ -38,6 +38,11 @@ export default function BlogPost() {
 
   useEffect(() => {
     api.get(`/blog/posts/${slug}`).then((r) => {
+      // Ancien article en double : remplacé par l'article gardé (ou le blog).
+      if (r.data.redirect_path) {
+        navigate(r.data.redirect_path, { replace: true });
+        return;
+      }
       // Ancienne adresse (espaces, doublon, article renommé) : on affiche la bonne.
       if (r.data.redirect_to && r.data.redirect_to !== slug) {
         navigate(`/blog/${r.data.redirect_to}`, { replace: true });

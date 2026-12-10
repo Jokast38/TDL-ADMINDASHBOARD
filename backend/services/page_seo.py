@@ -135,6 +135,9 @@ async def formation_liee(formation_id: Optional[str]) -> Optional[dict]:
 
 
 async def _page_article(slug: str) -> dict:
+    ailleurs = await blog_urls.destination(slug)
+    if ailleurs:
+        return {"status": 301, "location": ailleurs}
     post, canon = await blog_urls.resoudre(slug)
     if not post:
         return {"status": 404}

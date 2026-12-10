@@ -86,7 +86,10 @@ def test_article_html_de_depart_complet():
     assert 'href="/formations/recuperation-points"' in body and "S&#x27;inscrire" in body
 
 
-def test_une_seule_adresse_par_article_et_301():
+def test_une_seule_adresse_par_article_et_301(monkeypatch):
+    # Données de test indépendantes de la vraie liste des redirections.
+    monkeypatch.setattr(blog_urls, "REDIRECTIONS", {})
+    blog_urls.vider_cache()
     assert _page("/blog/guide-points-2026-2") == {"status": 301, "location": "/blog/guide-points-2026"}
     assert _page("/blog/formation%20vtc%20paris") == {"status": 301, "location": "/blog/formation-vtc-paris"}
     assert _page("/blog/vtc-paris-ancien") == {"status": 301, "location": "/blog/formation-vtc-paris"}
