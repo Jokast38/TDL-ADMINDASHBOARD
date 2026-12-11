@@ -110,6 +110,21 @@ export default function CacesAdmin() {
     }
   };
 
+  const sendCardNow = async (cert) => {
+    const deja = cert.carte_envoyee_at ? ` Elle a déjà été envoyée le ${formatDateFR(cert.carte_envoyee_at.slice(0, 10))}.` : "";
+    if (!window.confirm(`Envoyer maintenant la carte CACES de ${cert.student_name} par email ?${deja}`)) return;
+    setBusy(`send-${cert.id}`);
+    try {
+      const { data } = await api.post(`/caces/certificates/${cert.id}/send-card`);
+      setCertificates((list) => list.map((c) => (c.id === cert.id ? { ...c, ...data } : c)));
+      toast.success(`Carte envoyée à ${data.carte_envoi_email}`);
+    } catch (e) {
+      toast.error(errorDetail(e, "Échec de l'envoi de la carte"));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const downloadCard = async (cert) => {
     setBusy(cert.id);
     try {
@@ -266,6 +281,9 @@ export default function CacesAdmin() {
                   <div className="flex flex-wrap gap-2 sm:shrink-0">
                     <Button size="sm" variant="outline" onClick={() => setEditCert(c)}><PencilSimple size={14} className="mr-1" /> Modifier</Button>
                     <Button size="sm" variant="outline" onClick={() => copyVerifLink(c)}><LinkIcon size={14} className="mr-1" /> Lien de vérification</Button>
+                    <Button size="sm" variant="outline" disabled={busy === `send-${c.id}`} onClick={() => sendCardNow(c)} data-testid={`caces-send-card-${c.id}`}>
+                      <PaperPlaneTilt size={14} className="mr-1" /> {busy === `send-${c.id}` ? "Envoi..." : c.carte_envoyee_at ? "Renvoyer la carte" : "Envoyer la carte"}
+                    </Button>
                     <Button size="sm" disabled={busy === c.id} onClick={() => downloadCard(c)} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid={`caces-card-${c.id}`}>
                       <DownloadSimple size={14} className="mr-1" /> Télécharger la carte
                     </Button>

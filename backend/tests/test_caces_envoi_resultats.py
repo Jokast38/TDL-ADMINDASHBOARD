@@ -190,3 +190,40 @@ def test_carte_envoyee_dix_jours_apres(monkeypatch):
     assert c1["carte_envoyee_at"] and "photo" in c3["carte_envoi_bloque"]
     assert asyncio.run(ce.envoyer_cartes_prevues()) == 0 and len(envoyes) == 1
     assert ce.date_envoi_carte("2026-12-11") == "2026-12-21"
+
+
+def test_bouton_envoyer_la_carte_maintenant(monkeypatch):
+    """2026-12-11 : l'équipe peut envoyer la carte tout de suite (adresse retrouvée sur l'examen)."""
+    import pytest
+    from fastapi import HTTPException
+    from services import caces_cartes_envoi as ce
+    import services.email as se
+    db = _Db()
+    monkeypatch.setattr(ce, "db", db)
+    monkeypatch.setattr(caces, "db", db)
+    envoyes = []
+
+    async def mail(to, subject, body, attachment=None, **_k):
+        envoyes.append(to)
+        return {"status": "sent"}
+
+    async def carte(_cert):
+        return b"%PDF"
+
+    async def log(*_a, **_k):
+        return None
+    monkeypatch.setattr(se, "send_email", mail)
+    monkeypatch.setattr(caces, "_card_pdf", carte)
+    monkeypatch.setattr(caces, "log_action", log)
+    db.dossiers.docs.append({"id": "d1", "id_photo_path": "p.jpg"})
+    db.caces_exam_attempts.docs.append({"id": "a", "student_id": "u1", "student_email": "x@x.fr"})
+    db.caces_certificates.docs.extend([
+        {"id": "c1", "student_id": "u1", "student_name": "A", "date_naissance": "1990-01-01",
+         "categories": [{"category": "3", "dossier_id": "d1"}]},
+        {"id": "c2", "student_id": "u2", "student_name": "B", "categories": [{"category": "3", "dossier_id": "d1"}]},
+    ])
+    res = asyncio.run(caces.send_card_now("c1", {"id": "adm", "name": "Anaïs"}))
+    assert envoyes == ["x@x.fr"] and res["carte_envoyee_at"] and res["carte_envoi_email"] == "x@x.fr"
+    with pytest.raises(HTTPException) as e:
+        asyncio.run(caces.send_card_now("c2", {"id": "adm", "name": "Anaïs"}))
+    assert e.value.status_code == 400 and "date de naissance" in e.value.detail

@@ -40,6 +40,7 @@ async def theorie_reussie_recente(student_id: str):
     from routers.caces_exam import theorie_reussie_recente as _recent
     return await _recent(student_id)
 from services.email import send_email, is_placeholder_email
+from services.activity import log_action
 from services.email_template import render_branded_email
 from core.caces_verif import normalize_numero, name_matches
 from core.utils import format_date_long_fr
@@ -520,6 +521,26 @@ async def download_card_pdf(certificate_id: str, user: dict = Depends(require_ro
     pdf_bytes = await _card_pdf(certificate)
     filename = f"caces_{(certificate.get('student_name') or 'carte').replace(' ', '_')}.pdf"
     return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{filename}"'})
+
+
+@router.post("/certificates/{certificate_id}/send-card")
+async def send_card_now(certificate_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+    """Envoie la carte tout de suite, sans attendre les 10 jours (candidat
+    pressé, renvoi...) — demande du 2026-12-11."""
+    from services.caces_cartes_envoi import envoyer_carte
+    certificate = await db.caces_certificates.find_one({"id": certificate_id}, {"_id": 0})
+    if not certificate:
+        raise HTTPException(status_code=404, detail="Carte introuvable")
+    res = await envoyer_carte(certificate, manuel=True)
+    if res["status"] == "bloque":
+        raise HTTPException(status_code=400, detail=res["raison"])
+    if res["status"] != "sent":
+        detail = ("Pas d'adresse email pour ce titulaire : ajoutez-la sur son inscription, ou téléchargez la carte."
+                  if res.get("raison") == "pas d'adresse email" else "Échec de l'envoi de l'email")
+        raise HTTPException(status_code=400 if "adresse" in detail else 502, detail=detail)
+    await log_action(user, "caces_carte_envoyee", "caces_certificate", certificate_id,
+                     {"name": certificate.get("student_name"), "email": res["email"]})
+    return await db.caces_certificates.find_one({"id": certificate_id}, {"_id": 0})
 
 
 @router.post("/certificates/external")

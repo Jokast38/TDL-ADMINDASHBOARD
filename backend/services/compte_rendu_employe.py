@@ -24,7 +24,7 @@ ACTION_LABELS = {
     "rappel_tentative": "Rappel — résultat", "rappel_planifie": "Rappel planifié",
     "rappel_pris_en_charge": "Rappel pris en charge", "lead_cree": "Prospect créé",
     "lead_assigne": "Prospect attribué", "lead_pipeline_status": "Statut du prospect",
-    "inscription_caces_categories": "Catégories CACES", "inscription_cas_stage": "Cas du stage (points)", "inscription_ajout_session_passee": "Inscrit oublié ajouté à une session passée", "paiement_lien_envoye": "Lien de paiement envoyé",
+    "inscription_caces_categories": "Catégories CACES", "inscription_cas_stage": "Cas du stage (points)", "inscription_ajout_session_passee": "Inscrit oublié ajouté à une session passée", "caces_carte_envoyee": "Carte CACES envoyée", "paiement_lien_envoye": "Lien de paiement envoyé",
     "rdv_replanifie": "Rendez-vous replanifié", "rdv_effectue": "Rendez-vous effectué", "rdv_absent": "Lead absent au RDV",
     "inscription_identite_corrigee": "Nom / prénom corrigé",
 }
@@ -41,7 +41,7 @@ DOSSIER_LABELS = {
     "soumis_ants": "Soumis ANTS", "termine": "Dossier terminé", "rejete": "Dossier à corriger",
 }
 INSCRIPTION_ACTIONS = ("inscription_creee", "dossier_traite", "inscription_note", "inscription_note_modifiee",
-                       "inscription_caces_categories", "inscription_cas_stage", "inscription_ajout_session_passee")
+                       "inscription_caces_categories", "inscription_cas_stage", "inscription_ajout_session_passee", "caces_carte_envoyee")
 
 
 def label_action(action: str) -> str:

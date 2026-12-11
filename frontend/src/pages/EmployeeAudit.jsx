@@ -42,6 +42,7 @@ const ACTION_META = {
   inscription_caces_categories: { label: "Catégories CACES", icon: ListChecks, color: "#0B7238" },
   inscription_cas_stage: { label: "Cas du stage (points)", icon: ListChecks, color: "#0B7238" },
   inscription_ajout_session_passee: { label: "Inscrit oublié ajouté (session passée)", icon: ListChecks, color: "#0B7238" },
+  caces_carte_envoyee: { label: "Carte CACES envoyée", icon: ListChecks, color: "#0B7238" },
   paiement_lien_envoye: { label: "Lien de paiement envoyé", icon: Clock, color: "#0B7238" },
 };
 
@@ -49,7 +50,7 @@ const ACTION_META = {
 const FILTRES = [
   ["", "Toutes les actions"],
   ["lead_note,lead_note_modifiee,inscription_note,inscription_note_modifiee,rdv_note,rappel_tentative", "Notes"],
-  ["inscription_creee,paiement_lien_envoye,dossier_traite,inscription_caces_categories,inscription_cas_stage,inscription_ajout_session_passee", "Inscriptions & paiements"],
+  ["inscription_creee,paiement_lien_envoye,dossier_traite,inscription_caces_categories,inscription_cas_stage,inscription_ajout_session_passee,caces_carte_envoyee", "Inscriptions & paiements"],
   ["lead_contacte,lead_qualifie,lead_cree,lead_assigne,lead_pipeline_status,appel,appel_attribue", "Prospects & appels"],
   ["rappel_traite,rappel_tentative,rappel_planifie,rappel_pris_en_charge,rdv_appel_cree,rdv_note", "Rappels & RDV"],
 ];

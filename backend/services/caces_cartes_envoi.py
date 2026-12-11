@@ -46,8 +46,39 @@ def _manque(cert: dict, photo: bool) -> list:
     return out
 
 
-async def envoyer_carte(cert: dict) -> dict:
-    """Envoie la carte maintenant. Renvoie {"status": "sent" | "bloque" | "echec", ...}."""
+async def email_du_titulaire(cert: dict) -> str | None:
+    """Adresse du titulaire : celle des résultats, sinon examens, dossier,
+    inscription ou compte (jamais une adresse provisoire « sans-email »)."""
+    from services.email import is_placeholder_email
+
+    def reel(e):
+        return e if e and not is_placeholder_email(e) else None
+    if reel(cert.get("carte_envoi_email")):
+        return cert["carte_envoi_email"]
+    sid = cert.get("student_id")
+    if sid:
+        for a in await db.caces_exam_attempts.find({"student_id": sid}, {"_id": 0, "student_email": 1}).to_list(20):
+            if reel(a.get("student_email")):
+                return a["student_email"]
+    dossier_ids = [c.get("dossier_id") for c in cert.get("categories") or [] if c.get("dossier_id")]
+    if dossier_ids:
+        for d in await db.dossiers.find({"id": {"$in": dossier_ids}}, {"_id": 0, "student_email": 1}).to_list(20):
+            if reel(d.get("student_email")):
+                return d["student_email"]
+    if sid:
+        for i in await db.inscriptions.find({"student_id": sid}, {"_id": 0, "student_email": 1}).to_list(20):
+            if reel(i.get("student_email")):
+                return i["student_email"]
+        u = await db.users.find_one({"id": sid}, {"_id": 0, "email": 1}) or {}
+        if reel(u.get("email")):
+            return u["email"]
+    return None
+
+
+async def envoyer_carte(cert: dict, manuel: bool = False) -> dict:
+    """Envoie la carte maintenant. Renvoie {"status": "sent" | "bloque" | "echec", ...}.
+    `manuel` : bouton « Envoyer la carte » de l'équipe (pas de notification
+    d'équipe si incomplète, l'erreur s'affiche directement)."""
     from routers.caces import _card_pdf
     from services.email import send_email
     from services.email_template import render_branded_email
@@ -57,6 +88,8 @@ async def envoyer_carte(cert: dict) -> dict:
     manque = _manque(cert, await _photo(cert))
     if manque:
         raison = f"À compléter avant l'envoi de la carte : {', '.join(manque)}"
+        if manuel:
+            return {"status": "bloque", "raison": raison}
         if cert.get("carte_envoi_bloque") != raison:
             await db.caces_certificates.update_one({"id": cert["id"]}, {"$set": {"carte_envoi_bloque": raison}})
             try:
@@ -72,7 +105,7 @@ async def envoyer_carte(cert: dict) -> dict:
                 logger.warning(f"Carte CACES {cert['id']} : notification équipe impossible — {e}")
         return {"status": "bloque", "raison": raison}
 
-    email = cert.get("carte_envoi_email")
+    email = await email_du_titulaire(cert)
     if not email:
         return {"status": "echec", "raison": "pas d'adresse email"}
     cats = [c["category"] for c in cert.get("categories") or []]
@@ -94,8 +127,9 @@ async def envoyer_carte(cert: dict) -> dict:
     if log.get("status") not in ("sent", "mocked"):
         return {"status": "echec", "raison": log.get("status")}
     await db.caces_certificates.update_one({"id": cert["id"]}, {"$set": {
-        "carte_envoyee_at": now_iso(), "carte_envoi_bloque": None, "updated_at": now_iso()}})
-    return {"status": "sent"}
+        "carte_envoyee_at": now_iso(), "carte_envoi_bloque": None, "carte_envoi_email": email,
+        "updated_at": now_iso()}})
+    return {"status": "sent", "email": email}
 
 
 async def envoyer_cartes_prevues() -> int:
