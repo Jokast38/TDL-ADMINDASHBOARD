@@ -221,8 +221,8 @@ async def _examens_du_candidat(attempt: dict) -> List[dict]:
 async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
     """Envoie au candidat les résultats de son examen CACES (demande du
     2026-11-04) — depuis le 2026-12-01 en UN seul email pour toutes ses
-    catégories, avec sa carte (qui porte toutes les catégories obtenues) en
-    pièce jointe."""
+    catégories. Depuis le 2026-12-11 : résultats + attestation de formation
+    seulement, la carte part 10 jours plus tard (services/caces_cartes_envoi.py)."""
     attempt = await db.caces_exam_attempts.find_one({"id": attempt_id}, {"_id": 0})
     if not attempt:
         raise HTTPException(status_code=404, detail="Tentative introuvable")
@@ -292,16 +292,20 @@ async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES
     attachment = None
     attestation = {}
     if obtenues:
-        sur_la_carte = ", ".join(sur_carte)
+        # Depuis le 2026-12-11 : la carte n'est plus jointe aux résultats, elle
+        # part toute seule 10 jours plus tard (services/caces_cartes_envoi.py).
+        # Ici : message de réussite + attestation de formation.
+        from services.caces_cartes_envoi import date_envoi_carte
+        envoi_le = date_envoi_carte()
         lignes.append(
-            f"Félicitations ! Votre carte CACES® ({'catégories' if len(sur_carte) > 1 else 'catégorie'} {sur_la_carte}) "
-            f"est valable jusqu'au {format_date_long_fr(certificate.get('expiration_date', ''))}.\n"
-            "Elle est en pièce jointe. Son authenticité peut être vérifiée à tout moment "
-            f"en scannant son QR code, ou avec son numéro sur {PUBLIC_FRONTEND_URL}/verif-caces."
+            f"Félicitations ! Vous avez obtenu votre CACES® ({'catégories' if len(obtenues) > 1 else 'catégorie'} "
+            f"{', '.join(sorted(obtenues))}).\n"
+            f"Votre carte CACES® vous sera envoyée par email le {format_date_long_fr(envoi_le)}."
         )
-        pdf = await _card_pdf(certificate)
-        attachment = [{"filename": "carte_caces.pdf", "content_b64": base64.b64encode(pdf).decode()}]
-        # Attestation de formation jointe aussi (demande du 2026-12-02).
+        await db.caces_certificates.update_one({"id": certificate["id"]}, {"$set": {
+            "carte_envoi_prevu_le": envoi_le, "carte_envoi_email": email, "carte_envoyee_at": None,
+            "carte_envoi_bloque": None, "updated_at": now_iso()}})
+        attachment = []
         from routers.caces_attestations import attestation_pour_resultats
         dossier_id = next((a.get("dossier_id") for a in examens if a.get("dossier_id")), None) \
             or next((c.get("dossier_id") for c in sur_carte.values() if c.get("dossier_id")), None)
@@ -310,7 +314,8 @@ async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES
         if attestation.get("pdf"):
             attachment.append({"filename": "attestation_formation_caces.pdf",
                                "content_b64": base64.b64encode(attestation["pdf"]).decode()})
-            lignes.append("Vous trouverez également votre attestation de formation en pièce jointe.")
+            lignes.append("Vous trouverez votre attestation de formation en pièce jointe.")
+        attachment = attachment or None
     lignes.append("\nPour toute question, contactez-nous : contact@tdl-formation.fr.")
 
     log = await send_email(
@@ -327,7 +332,8 @@ async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES
         )
     attempt.update({"results_sent_at": sent_at, "results_sent_by": user.get("name"), "status": statuts[attempt["id"]],
                     "envoyes_ids": [a["id"] for a in examens], "categories_envoyees": [a["category"] for a in examens],
-                    "carte_jointe": bool(attachment),
+                    "carte_jointe": False,
+                    "carte_envoi_prevu_le": envoi_le if obtenues else None,
                     "attestation_jointe": bool(attestation.get("pdf")),
                     "attestation_absente_raison": attestation.get("raison")})
     return attempt

@@ -942,7 +942,10 @@ async def send_session_reminders() -> int:
                     f"<p>Rappel : votre session <b>{stage.get('formation_titre', '')}</b> débute le "
                     f"<b>{date_debut_fr}</b> (fin le {date_fin_fr}), à <b>{lieu}</b>.</p>"
                     f"<p>Horaires : <b>{horaires}</b>.</p>"
-                    f"<p>À bientôt !<br>TDL Formation</p>"
+                    + ("<p><b>Équipements obligatoires : chaussures de sécurité et gilet de sécurité (haute visibilité).</b> "
+                       "Sans ces équipements, vous ne pourrez pas participer aux épreuves pratiques.</p>"
+                       if insc.get("category") == "CACES" else "")
+                    + f"<p>À bientôt !<br>TDL Formation</p>"
                 ),
             )
             if insc.get("student_id"):

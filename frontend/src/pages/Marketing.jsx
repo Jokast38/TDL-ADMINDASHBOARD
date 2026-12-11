@@ -25,7 +25,7 @@ import {
   ChartLineUp, MagnifyingGlass, Megaphone, EnvelopeSimple, ShareNetwork, Sparkle,
   EnvelopeOpen, Cursor, PaperPlaneTilt, WarningCircle, Paperclip, X as XIcon, PencilSimple,
   Browser, ArrowSquareOut, Robot, PhoneCall, LinkedinLogo, Phone, Headset, NotePencil,
-  LinkSimple, UploadSimple, Tag, CalendarPlus, CreditCard, CheckCircle, PhoneOutgoing, DownloadSimple,
+  LinkSimple, UploadSimple, Tag, CalendarPlus, CreditCard, CheckCircle, PhoneOutgoing, DownloadSimple, GraduationCap,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { telechargerCsv, toutesLesPages, dansPeriode } from "@/lib/exportCsv";
@@ -33,6 +33,7 @@ import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import ScheduleCallbackDialog from "@/components/ScheduleCallbackDialog";
 import { TraiteParCell } from "@/components/SuiviProspect";
 import SendPaymentLinkDialog from "@/components/SendPaymentLinkDialog";
+import LeadEnrollDialog from "@/components/LeadEnrollDialog";
 import SessionInscrit from "@/components/SessionInscrit";
 import { canonicalizeInterest } from "@/lib/leadInterest";
 import {
@@ -664,6 +665,7 @@ function CosmosiaTab() {
   const [bookTarget, setBookTarget] = useState(null);
   const [callbackTarget, setCallbackTarget] = useState(null);
   const [paymentLinkTarget, setPaymentLinkTarget] = useState(null);
+  const [enrollTarget, setEnrollTarget] = useState(null);
   const [relanceDueCount, setRelanceDueCount] = useState(0);
 
   // Cartes KPI + CA potentiel (même maquette que Leads.jsx) — mêmes
@@ -1021,6 +1023,14 @@ function CosmosiaTab() {
                   <td className="py-2.5 px-4 text-right">
                     <div className="flex justify-end items-center gap-1">
                       <button
+                        onClick={() => setEnrollTarget(l)}
+                        className="p-1.5 text-[#0a0a0a] hover:bg-gray-100 rounded"
+                        title="Inscrire à une formation"
+                        data-testid={`cosmosia-enroll-btn-${l.id}`}
+                      >
+                        <GraduationCap size={14} />
+                      </button>
+                      <button
                         onClick={() => setPaymentLinkTarget(l)}
                         className="p-1.5 text-[#0a0a0a] hover:bg-gray-100 rounded disabled:opacity-30"
                         disabled={!l.email}
@@ -1076,6 +1086,13 @@ function CosmosiaTab() {
         onOpenChange={(v) => !v && setCallbackTarget(null)}
         lead={callbackTarget}
         onCreated={() => load()}
+      />
+      <LeadEnrollDialog
+        open={!!enrollTarget}
+        onOpenChange={(v) => !v && setEnrollTarget(null)}
+        lead={enrollTarget}
+        source="cosmosia"
+        onEnrolled={() => load()}
       />
       <SendPaymentLinkDialog
         open={!!paymentLinkTarget}

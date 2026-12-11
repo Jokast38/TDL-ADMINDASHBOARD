@@ -93,10 +93,19 @@ def convocation_message(stage: dict, insc: dict) -> str:
         f"Dates : du {date_debut} au {date_fin}\n"
         f"Horaires : de {_hhmm_to_h(heure_debut)} à {_hhmm_to_h(heure_fin)}\n"
         f"Lieu : {lieu}\n\n"
-        + (_recup_ponctualite(heure_debut) if is_recup(stage) else "") +
+        + (_recup_ponctualite(heure_debut) if is_recup(stage) else "")
+        + (CACES_EPI if stage.get("formation_category") == "CACES" else "") +
         "Merci de vous présenter avec une pièce d'identité valide et les documents demandés dans votre dossier.\n\n"
         f"Pour toute question, contactez-nous : {CONTACT_EMAIL}."
     )
+
+
+# CACES (demande du 2026-12-11) : équipements de protection obligatoires.
+CACES_EPI = (
+    "ÉQUIPEMENTS OBLIGATOIRES : vous devez impérativement venir muni(e) de vos CHAUSSURES DE SÉCURITÉ "
+    "et de votre GILET de sécurité (haute visibilité). Sans ces équipements, vous ne pourrez pas "
+    "participer aux épreuves pratiques.\n\n"
+)
 
 
 def _recup_accueil(heure_debut: str) -> str:
@@ -135,6 +144,7 @@ def convocation_sms(stage: dict, insc: dict) -> str:
     return (
         f"TDL Formation : convocation confirmée pour {stage.get('formation_titre', '')} "
         f"le {date_debut} à {_hhmm_to_h(heure_debut)} — {lieu}. Pièce d'identité requise."
+        + (" Chaussures de sécurité et gilet OBLIGATOIRES." if stage.get("formation_category") == "CACES" else "")
     )
 
 

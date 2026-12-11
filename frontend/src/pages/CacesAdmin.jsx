@@ -95,9 +95,12 @@ export default function CacesAdmin() {
       setAttempts((list) => list.map((a) => (a.id === data.id ? { ...a, ...data }
         : envoyes.has(a.id) ? { ...a, results_sent_at: data.results_sent_at, results_sent_by: data.results_sent_by } : a)));
       const cats = (data.categories_envoyees || [attempt.category]).join(", ");
-      const joints = data.carte_jointe ? (data.attestation_jointe ? ", carte CACES et attestation de formation" : " et carte CACES") : "";
+      const joints = data.attestation_jointe ? " et attestation de formation" : "";
       toast.success(`Résultats${joints} envoyés au candidat — un seul email (cat. ${cats})`);
-      if (data.carte_jointe && !data.attestation_jointe) {
+      if (data.carte_envoi_prevu_le) {
+        toast.info(`La carte CACES partira automatiquement par email le ${formatDateFR(data.carte_envoi_prevu_le)}.`);
+      }
+      if (data.carte_envoi_prevu_le && !data.attestation_jointe) {
         toast.warning(`Attestation de formation non jointe : ${data.attestation_absente_raison || "raison inconnue"}. Générez-la depuis l'onglet Attestations.`);
       }
     } catch (e) {
@@ -252,6 +255,13 @@ export default function CacesAdmin() {
                     {(!c.date_naissance || !c.signataire_name) && (
                       <p className="text-xs text-amber-600">À compléter avant impression : {[!c.date_naissance && "date de naissance", !c.signataire_name && "signataire"].filter(Boolean).join(", ")}</p>
                     )}
+                    {c.carte_envoyee_at ? (
+                      <p className="text-xs text-green-700">Carte envoyée au candidat le {formatDateFR(c.carte_envoyee_at.slice(0, 10))}</p>
+                    ) : c.carte_envoi_bloque ? (
+                      <p className="text-xs text-red-600">Envoi de la carte bloqué — {c.carte_envoi_bloque}</p>
+                    ) : c.carte_envoi_prevu_le ? (
+                      <p className="text-xs text-gray-500">Envoi automatique de la carte prévu le {formatDateFR(c.carte_envoi_prevu_le)}</p>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2 sm:shrink-0">
                     <Button size="sm" variant="outline" onClick={() => setEditCert(c)}><PencilSimple size={14} className="mr-1" /> Modifier</Button>

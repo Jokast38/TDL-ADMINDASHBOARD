@@ -656,6 +656,25 @@ async def _wordpress_auto_sync_loop():
         await asyncio.sleep(15 * 60)
 
 
+async def _caces_cartes_envoi_loop():
+    """Cartes CACES® envoyées 10 jours après les résultats (2026-12-11, voir
+    services/caces_cartes_envoi.py). Vérifie toutes les 2 h, n'envoie qu'en
+    journée (8 h – 20 h, heure de Paris)."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from services.caces_cartes_envoi import envoyer_cartes_prevues
+    log = logging.getLogger(__name__)
+    while True:
+        try:
+            if 8 <= datetime.now(ZoneInfo("Europe/Paris")).hour < 20:
+                n = await envoyer_cartes_prevues()
+                if n:
+                    log.info(f"Cartes CACES : {n} carte(s) envoyée(s)")
+        except Exception as e:
+            log.warning(f"Cartes CACES : erreur — {e}")
+        await asyncio.sleep(2 * 3600)
+
+
 @app.on_event("startup")
 async def startup():
     asyncio.create_task(_background_init())
@@ -675,6 +694,7 @@ async def startup():
     asyncio.create_task(_weekly_admin_report_loop())
     asyncio.create_task(_leads_digest_loop())
     asyncio.create_task(_session_reminders_loop())
+    asyncio.create_task(_caces_cartes_envoi_loop())
     asyncio.create_task(_understaffed_session_alerts_loop())
     asyncio.create_task(_emargement_reminders_loop())
     asyncio.create_task(_appointment_reminders_loop())
