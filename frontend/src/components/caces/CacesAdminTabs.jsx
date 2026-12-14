@@ -230,13 +230,24 @@ function GridEditor({ numero, themes, onClose, onSaved }) {
   );
 }
 
-export function CacesSessionsTab() {
-  const [sessions, setSessions] = useState(null);
+const parisToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+
+/** Sessions CACES (2026-12-14) : `vue="actives"` = en cours puis à venir
+ * (réglages du jour d'examen et des cartes), `vue="archives"` = sessions
+ * passées avec le dossier complet ou ce qui manque. `onOpen(id)` ouvre la
+ * fiche de session (components/caces/CacesSessionFiche.jsx). */
+export function CacesSessionsTab({ vue = "actives", onOpen }) {
+  const [all, setAll] = useState(null);
   const [archivesFor, setArchivesFor] = useState(null);
   const [docs, setDocs] = useState([]);
 
-  const load = () => api.get("/caces/sessions").then((r) => setSessions(r.data)).catch(() => toast.error("Sessions non chargées"));
+  const load = () => api.get("/caces/sessions").then((r) => setAll(r.data)).catch(() => toast.error("Sessions non chargées"));
   useEffect(() => { load(); }, []);
+  if (vue === "archives") return <CacesArchives sessions={all} onOpen={onOpen} />;
+  const today = parisToday();
+  const sessions = all && [...all]
+    .filter((s) => (s.date_fin || s.date_debut || "").slice(0, 10) >= today)
+    .sort((a, b) => (a.date_debut || "").localeCompare(b.date_debut || ""));
 
   const setDate = async (s, date) => {
     try {
@@ -275,15 +286,22 @@ export function CacesSessionsTab() {
   return (
     <div className="space-y-2">
       <p className="text-sm text-gray-500">
-        Le testeur est un formateur de la session avec le titre « Testeur CACES » (il doit être différent du formateur).
-        Les questionnaires ne s'ouvrent pour lui que le jour de l'examen.
+        Sessions en cours puis à venir. Les sessions terminées sont dans l'onglet Archives.
+        Les questionnaires ne s'ouvrent pour le testeur que le jour de l'examen.
       </p>
-      {!sessions.length && <p className="text-sm text-gray-500">Aucune session CACES.</p>}
-      {sessions.map((s) => (
-        <Card key={s.id} className="p-4 border border-gray-200 shadow-none" data-testid={`caces-session-${s.id}`}>
+      {!sessions.length && <p className="text-sm text-gray-500">Aucune session CACES en cours ou à venir.</p>}
+      {sessions.map((s) => {
+        const enCours = (s.date_debut || "").slice(0, 10) <= today;
+        return (
+        <Card key={s.id} className={`p-4 border shadow-none ${enCours ? "border-[#0B7238]" : "border-gray-200"}`} data-testid={`caces-session-${s.id}`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <p className="font-medium">{s.formation_titre}</p>
+              <p className="font-medium flex items-center gap-2">
+                {s.formation_titre}
+                <Badge className={enCours ? "bg-green-100 text-green-800 hover:bg-green-100" : "bg-blue-100 text-blue-800 hover:bg-blue-100"}>
+                  {enCours ? "En cours" : "À venir"}
+                </Badge>
+              </p>
               <p className="text-xs text-gray-500">
                 {formatDateFR(s.date_debut)} → {formatDateFR(s.date_fin)} · {s.lieu_ville} ·{" "}
                 <span className={s.nb_candidats > s.max_candidats ? "text-red-600 font-semibold" : ""}>{s.nb_candidats}/{s.max_candidats} candidats</span>
@@ -299,7 +317,13 @@ export function CacesSessionsTab() {
                 <Input type="date" className="w-40 h-8" value={s.date_examen || ""} min={s.date_debut} max={s.date_fin}
                   onChange={(e) => e.target.value && setDate(s, e.target.value)} />
               </label>
-              <Button size="sm" variant="outline" onClick={() => openArchives(s)}><Archive size={14} className="mr-1" /> Archives</Button>
+              {onOpen ? (
+                <Button size="sm" onClick={() => onOpen(s.id)} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid={`caces-session-open-${s.id}`}>
+                  Ouvrir la fiche
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => openArchives(s)}><Archive size={14} className="mr-1" /> Archives</Button>
+              )}
             </div>
           </div>
           {s.cartes_testeur && (
@@ -321,13 +345,86 @@ export function CacesSessionsTab() {
           )}
           <EmargementDownload session={s} />
         </Card>
-      ))}
+        );
+      })}
       <Dialog open={!!archivesFor} onOpenChange={(o) => { if (!o) setArchivesFor(null); }}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle className="font-display">Archives — {archivesFor?.formation_titre} ({formatDateFR(archivesFor?.date_debut)})</DialogTitle></DialogHeader>
           <DocumentsList documents={docs} />
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Archives : une ligne par session commencée, dossier complet ou non,
+ * réussites, zip du dossier — GET /caces/sessions/bilans. */
+function CacesArchives({ sessions, onOpen }) {
+  const [bilans, setBilans] = useState(null);
+  const [q, setQ] = useState("");
+  const [zipping, setZipping] = useState(null);
+  useEffect(() => {
+    api.get("/caces/sessions/bilans").then((r) => setBilans(Object.fromEntries(r.data.map((b) => [b.id, b]))))
+      .catch(() => toast.error("Archives non chargées"));
+  }, []);
+  if (!sessions || !bilans) return <p className="text-sm text-gray-400">Chargement…</p>;
+  const today = parisToday();
+  const needle = q.trim().toLowerCase();
+  const rows = sessions
+    .filter((s) => (s.date_fin || s.date_debut || "").slice(0, 10) < today)
+    .filter((s) => !needle || [formatDateFR(s.date_debut), s.date_debut, s.lieu_ville, s.formation_titre, ...(s.testeurs || [])]
+      .join(" ").toLowerCase().includes(needle));
+  const zip = async (s) => {
+    setZipping(s.id);
+    await downloadPdf(`/caces/sessions/${s.id}/dossier.zip`, `dossier_caces_${(s.date_debut || "").slice(0, 10)}.zip`);
+    setZipping(null);
+  };
+  return (
+    <div className="space-y-3" data-testid="caces-archives">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-gray-500">Sessions terminées : dossier complet ou ce qui manque, et tous les documents réunis.</p>
+        <Input className="w-64" placeholder="Rechercher (date, ville, testeur…)" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {!rows.length && <p className="text-sm text-gray-500">Aucune session archivée.</p>}
+      {rows.length > 0 && (
+        <Card className="border border-gray-200 rounded-md shadow-none overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 text-xs text-gray-500 text-left">
+              <tr><th className="p-3">Session</th><th className="p-3">Candidats</th><th className="p-3">Dossier</th><th className="p-3 text-right">Actions</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((s) => {
+                const b = bilans[s.id] || { manques: [], nb_reussis: 0, nb_candidats: s.nb_candidats };
+                return (
+                  <tr key={s.id} className="border-t border-gray-100 align-top" data-testid={`caces-archive-${s.id}`}>
+                    <td className="p-3">
+                      <p className="font-medium">{formatDateFR(s.date_debut)} → {formatDateFR(s.date_fin)}</p>
+                      <p className="text-xs text-gray-500">{s.lieu_ville} · Testeur : {(s.testeurs || []).join(", ") || "—"}</p>
+                    </td>
+                    <td className="p-3 text-xs">{b.nb_candidats} candidat(s) · <span className="text-green-700">{b.nb_reussis} réussite(s)</span></td>
+                    <td className="p-3 text-xs">
+                      {b.complet ? <span className="text-green-700 font-medium">✓ Complet</span> : (
+                        <details>
+                          <summary className="cursor-pointer text-amber-700 font-medium">⚠ {b.manques.length} manque(s)</summary>
+                          <ul className="mt-1 list-disc pl-4 text-gray-600">{b.manques.map((m) => <li key={m}>{m}</li>)}</ul>
+                        </details>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button size="sm" variant="outline" disabled={zipping === s.id} onClick={() => zip(s)}>
+                          <DownloadSimple size={14} className="mr-1" /> {zipping === s.id ? "…" : "Zip"}
+                        </Button>
+                        {onOpen && <Button size="sm" onClick={() => onOpen(s.id)} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white">Ouvrir</Button>}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Card>
+      )}
     </div>
   );
 }

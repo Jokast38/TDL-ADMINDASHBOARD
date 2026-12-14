@@ -8,9 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
 from core.database import db
-from core.security import require_role
+from core.security import get_current_user, require_role
 from core.storage import get_object
 from core.utils import now_iso, format_date_long_fr
+from core.caces_access import admin_caces_sur, caces_formation_ids, est_admin_caces
 from core.config import ROLES_ALL_STAFF, ROLES_SESSIONS_CONTROL, ROLES_FORMATEURS_EDIT, PUBLIC_FRONTEND_URL
 from core.placement_rules import formateur_categories, place_for, places_of_category
 from core.stage_hours import DEFAULT_HOURS, RECUP_HOURS
@@ -112,6 +113,9 @@ async def list_stages(
     if statut: q["statut"] = statut
     if user["role"] == "animateur":
         q["$or"] = [{"animateur_ids": user["id"]}, {"animateur_id": user["id"]}]
+        if est_admin_caces(user):
+            # Admin CACES : toutes les sessions CACES en plus des siennes.
+            q["$or"].append({"formation_id": {"$in": await caces_formation_ids()}})
     elif animateur_id:
         q["$or"] = [{"animateur_ids": animateur_id}, {"animateur_id": animateur_id}]
     stages = await db.stages.find(q, {"_id": 0}).sort("date_debut", -1).to_list(500)
@@ -135,6 +139,13 @@ async def list_stages(
             s["nb_en_attente"] = attente.get(s["id"], 0)
             s["places_restantes"] = max(0, (s.get("capacite_max") or 0) - s["nb_inscrits"] - (s.get("external_reserved") or 0))
             s["acces_formateur"] = access_status(s)
+        # Catégorie de la formation (CACES…) : l'espace formateur ouvre la
+        # fiche de session CACES pour ces sessions (2026-12-14).
+        fids = list({s.get("formation_id") for s in stages if s.get("formation_id")})
+        cats = {f["id"]: f.get("category") for f in await db.formations.find(
+            {"id": {"$in": fids}}, {"_id": 0, "id": 1, "category": 1}).to_list(len(fids) + 1)}
+        for s in stages:
+            s["category"] = cats.get(s.get("formation_id"))
     return stages
 
 
@@ -151,6 +162,17 @@ def require_formateur_access(user: dict, stage: dict, session_date: Optional[str
         raise HTTPException(status_code=403, detail=f"Session fermée — {status['message']}")
     if session_date and session_date != status["jour"]:
         raise HTTPException(status_code=403, detail="Vous ne pouvez émarger que pour la journée en cours")
+
+
+async def verifier_acces_formateur(user: dict, stage: dict, session_date: Optional[str] = None) -> bool:
+    """require_formateur_access, sauf pour l'Admin CACES sur une session
+    CACES (core/caces_access.py) : il consulte et émarge tous les jours, même
+    une session fermée ou passée. Renvoie True si l'accès est libre (équipe
+    ou Admin CACES), False pour un formateur limité au jour même."""
+    if user["role"] != "animateur" or await admin_caces_sur(user, stage):
+        return True
+    require_formateur_access(user, stage, session_date)
+    return False
 
 
 def _annee_generation(year: int) -> int:
@@ -179,13 +201,16 @@ async def generation_recup(payload: GenerationRecupIn, user: dict = Depends(requ
 
 
 @router.post("/{sid}/acces")
-async def set_formateur_access(sid: str, payload: StageAccessIn, user: dict = Depends(require_role(*ROLES_SESSIONS_CONTROL))):
+async def set_formateur_access(sid: str, payload: StageAccessIn, user: dict = Depends(get_current_user)):
     """Ouvre ou ferme l'accès des formateurs à la session pour aujourd'hui
-    (page Sessions de formation). Ouvrir n'est possible que le jour même et
-    avant la fermeture automatique de 16h45."""
+    (page Sessions de formation, et fiche de session CACES pour l'Admin
+    CACES). Ouvrir n'est possible que le jour même et avant la fermeture
+    automatique de 16h45."""
     stage = await db.stages.find_one({"id": sid}, {"_id": 0})
     if not stage:
         raise HTTPException(status_code=404, detail="Stage introuvable")
+    if user.get("role") not in ROLES_SESSIONS_CONTROL and not await admin_caces_sur(user, stage):
+        raise HTTPException(status_code=403, detail="Accès refusé")
     status = access_status(stage)
     if status["raison"] in ("pas_le_jour", "terminee", "annulee"):
         raise HTTPException(status_code=400, detail=f"Impossible aujourd'hui — {status['message']}")
@@ -593,7 +618,7 @@ async def stage_inscrits(sid: str, session_date: Optional[str] = None, periode: 
     stage = await db.stages.find_one({"id": sid}, {"_id": 0})
     if not stage:
         raise HTTPException(status_code=404, detail="Stage introuvable")
-    if user["role"] == "animateur":
+    if user["role"] == "animateur" and not await admin_caces_sur(user, stage):
         session_date = session_date or access_status(stage)["jour"]
         require_formateur_access(user, stage, session_date)
     session_date = session_date or _stage_days(stage)[0]
@@ -611,6 +636,27 @@ async def stage_inscrits(sid: str, session_date: Optional[str] = None, periode: 
         ins["emarge"] = bool(em)
         ins["present"] = em.get("present") if em else None
     return inscrits
+
+
+@router.get("/{sid}/recap")
+async def recap_session(sid: str, user: dict = Depends(require_role(*ROLES_ALL_STAFF))):
+    """Consultation en lecture seule d'une session (archives de l'espace
+    formateur, 2026-12-14) : inscrits et émargements par jour, sans rien
+    pouvoir modifier — permis au formateur même session fermée ou passée."""
+    stage = await db.stages.find_one({"id": sid}, {"_id": 0})
+    if not stage:
+        raise HTTPException(status_code=404, detail="Stage introuvable")
+    if user["role"] == "animateur" and user["id"] not in _stage_animateur_ids(stage) and not await admin_caces_sur(user, stage):
+        raise HTTPException(status_code=403, detail="Accès refusé")
+    inscrits = await db.inscriptions.find({"stage_id": sid, "status": "active"},
+                                          {"_id": 0, "id": 1, "student_name": 1}).sort("student_name", 1).to_list(500)
+    ems = await db.emargements.find({"stage_id": sid}, {"_id": 0, "inscription_id": 1, "session_date": 1,
+                                                        "periode": 1, "present": 1}).to_list(5000)
+    for i in inscrits:
+        i["emargements"] = [{"jour": e.get("session_date"), "periode": e.get("periode") or "journee", "present": e.get("present")}
+                            for e in ems if e["inscription_id"] == i["id"]]
+    return {"stage": {k: stage.get(k) for k in ("id", "formation_titre", "date_debut", "date_fin", "lieu_adresse", "lieu_ville", "statut")},
+            "jours": _stage_days(stage), "inscrits": inscrits}
 
 
 @router.get("/{sid}/ants-bundle")

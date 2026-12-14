@@ -46,6 +46,10 @@ class EmployeeTitreIn(BaseModel):
     assigned_categories: Optional[List[str]] = None
 
 
+class AdminCacesIn(BaseModel):
+    admin_caces: bool
+
+
 class MatriculeIn(BaseModel):
     matricule: Optional[str] = None
 

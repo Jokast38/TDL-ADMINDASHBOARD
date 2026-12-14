@@ -25,7 +25,8 @@ from pydantic import BaseModel
 
 from core.config import ROLES_DOSSIERS_MGMT
 from core.database import db
-from core.security import get_current_user, require_role
+from core.caces_access import require_caces_gestion
+from core.security import get_current_user
 from core.storage import get_object
 from core.utils import now_iso
 from models.caces import CACES_CATEGORIES
@@ -165,7 +166,7 @@ class ModeIn(BaseModel):
 
 
 @router.put("/sessions/{sid}/cartes-testeur")
-async def set_mode(sid: str, payload: ModeIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def set_mode(sid: str, payload: ModeIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Bouton de l'équipe : « auto » (24 h après l'examen), « autorise »
     (le testeur peut générer, même session terminée) ou « bloque »."""
     if payload.mode not in MODES:

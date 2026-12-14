@@ -47,7 +47,8 @@ export async function downloadPdf(url, filename) {
 
 const DOC_LABELS = {
   questionnaires: "Questionnaires", corriges: "Corrigés", feuilles_reponses: "Feuilles de réponses", resultat_theorie: "Résultat théorie",
-  grille_pratique: "Grille pratique", adequation: "Examen d'adéquation",
+  grille_pratique: "Grille pratique", adequation: "Examen d'adéquation", copie_theorie: "Copie corrigée",
+  carte_caces: "Carte CACES", emargement_signe: "Émargement signé (déposé)", autre: "Document déposé",
 };
 
 export default function CacesExamPanel({ stage }) {
@@ -242,8 +243,8 @@ export function DocumentsList({ documents }) {
               {d.formation_titre ? ` · ${d.formation_titre}` : ""}
             </p>
           </div>
-          <Button size="sm" variant="ghost" onClick={() => downloadPdf(`/caces/documents/${d.id}/download`, `${d.date}_${d.type}.pdf`)}>
-            <FilePdf size={14} className="mr-1" /> PDF
+          <Button size="sm" variant="ghost" onClick={() => downloadPdf(`/caces/documents/${d.id}/download`, `${d.date}_${d.type}.${d.extension || "pdf"}`)}>
+            <FilePdf size={14} className="mr-1" /> {(d.extension || "pdf").toUpperCase()}
           </Button>
         </div>
       ))}

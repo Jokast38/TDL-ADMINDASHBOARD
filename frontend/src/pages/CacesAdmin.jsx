@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PhotoCapture from "@/components/PhotoCapture";
 import { QuestionBankTab, CacesSessionsTab } from "@/components/caces/CacesAdminTabs";
 import AttestationsFormationTab from "@/components/caces/AttestationsFormationTab";
+import CacesSessionFiche from "@/components/caces/CacesSessionFiche";
 import CacesCategoriesPicker, { CACES_CATEGORIES_PROPOSEES } from "@/components/caces/CacesCategoriesPicker";
 import { formatDateFR } from "@/lib/dateFormat";
 import {
@@ -47,8 +48,13 @@ function Epreuve({ label, part }) {
   );
 }
 
-export default function CacesAdmin() {
-  const [tab, setTab] = useState("examens");
+// Organisation par session depuis le 2026-12-14 : « Sessions » (en cours et
+// à venir) et « Archives » ouvrent la fiche de session ; les onglets
+// Candidats, Cartes, Attestations et Questions restent transverses.
+// `embedded` : affichée dans l'espace de l'Admin CACES (AnimateurSpace).
+export default function CacesAdmin({ embedded = false }) {
+  const [tab, setTab] = useState("sessions");
+  const [ficheId, setFicheId] = useState(null);
   const [attempts, setAttempts] = useState([]);
   const [certificates, setCertificates] = useState([]);
   const [candidats, setCandidats] = useState([]);
@@ -147,13 +153,19 @@ export default function CacesAdmin() {
     toast.success("Lien de vérification copié");
   };
 
+  if (ficheId) {
+    return <CacesSessionFiche sessionId={ficheId} onBack={() => { setFicheId(null); load(); }} />;
+  }
+
   return (
     <div className="space-y-6" data-testid="caces-page">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="overline">Certification</p>
-          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">CACES®</h1>
-          <p className="text-gray-500 mt-2">Résultats des épreuves, envoi au candidat et cartes CACES R.489.</p>
+          {!embedded && <p className="overline">Certification</p>}
+          {embedded
+            ? <h2 className="font-display text-2xl font-bold">Gestion CACES®</h2>
+            : <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">CACES®</h1>}
+          <p className="text-gray-500 mt-2">Sessions, examens, résultats, cartes et archives CACES R.489.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setNewCertOpen(true)} data-testid="caces-new-cert">
@@ -177,11 +189,12 @@ export default function CacesAdmin() {
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto">
-            <TabsTrigger value="examens">Examens ({attempts.length})</TabsTrigger>
-            <TabsTrigger value="cartes">Cartes ({certificates.length})</TabsTrigger>
             <TabsTrigger value="sessions" data-testid="caces-tab-sessions">Sessions</TabsTrigger>
-            <TabsTrigger value="questions" data-testid="caces-tab-questions">Questions théoriques</TabsTrigger>
+            <TabsTrigger value="archives" data-testid="caces-tab-archives">Archives</TabsTrigger>
+            <TabsTrigger value="examens">Tous les examens ({attempts.length})</TabsTrigger>
+            <TabsTrigger value="cartes">Cartes ({certificates.length})</TabsTrigger>
             <TabsTrigger value="attestations" data-testid="caces-tab-attestations">Attestations de formation</TabsTrigger>
+            <TabsTrigger value="questions" data-testid="caces-tab-questions">Questions théoriques</TabsTrigger>
           </TabsList>
         </Tabs>
         {(tab === "examens" || tab === "cartes") && (<>
@@ -199,7 +212,7 @@ export default function CacesAdmin() {
         </>)}
       </div>
 
-      {tab === "sessions" ? <CacesSessionsTab /> : tab === "questions" ? <QuestionBankTab /> : tab === "attestations" ? <AttestationsFormationTab candidats={candidats} /> : tab === "examens" ? (
+      {tab === "sessions" || tab === "archives" ? <CacesSessionsTab key={tab} vue={tab === "archives" ? "archives" : "actives"} onOpen={setFicheId} /> : tab === "questions" ? <QuestionBankTab /> : tab === "attestations" ? <AttestationsFormationTab candidats={candidats} /> : tab === "examens" ? (
         <div className="space-y-2">
           {shownAttempts.length === 0 && <p className="text-sm text-gray-500">Aucun examen CACES.</p>}
           {shownAttempts.map((a) => {

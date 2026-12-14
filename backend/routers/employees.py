@@ -10,7 +10,7 @@ from core.storage import put_object, get_object
 from core.utils import now_iso
 from core.config import APP_NAME, ROLES_ALL_STAFF, ROLES_TEAM_MGMT, effective_assigned_categories
 from core.placement_rules import PERMIS_ONLY_DOC_TYPES, formateur_is_permis
-from models.employee import MesInfosFormateurIn, EmployeeIn, AccountStatusIn, AssignedCategoriesIn, AssignedCentersIn, AssignedTrainingAssignmentsIn, AgrementBafmIn, EmployeeTitreIn, ConventionSignIn, DossierAdjustmentIn, AllowedPagesIn, MatriculeIn, RoleIn, IdentiteIn, QuotaIn
+from models.employee import AdminCacesIn, MesInfosFormateurIn, EmployeeIn, AccountStatusIn, AssignedCategoriesIn, AssignedCentersIn, AssignedTrainingAssignmentsIn, AgrementBafmIn, EmployeeTitreIn, ConventionSignIn, DossierAdjustmentIn, AllowedPagesIn, MatriculeIn, RoleIn, IdentiteIn, QuotaIn
 from services.password_reset import create_reset_token, send_reset_link_email, send_password_setup_email
 from services.pdf import generate_formateur_convention_pdf
 from services.email import send_email
@@ -301,6 +301,21 @@ async def update_employee_titre(uid: str, payload: EmployeeTitreIn, user: dict =
         update["assigned_categories"] = payload.assigned_categories
     await db.users.update_one({"id": uid}, {"$set": update})
     return await db.users.find_one({"id": uid}, {"_id": 0, "password_hash": 0})
+
+
+@router.put("/employees/{uid}/admin-caces")
+async def update_employee_admin_caces(uid: str, payload: AdminCacesIn, user: dict = Depends(require_role("admin", "responsable_admission"))):
+    """Rôle « Admin CACES » d'un formateur (core/caces_access.py, demande du
+    2026-12-14) : sessions, examens, résultats et archives du CACES."""
+    target = await db.users.find_one({"id": uid}, {"_id": 0, "role": 1, "name": 1})
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    if target.get("role") != "animateur":
+        raise HTTPException(status_code=400, detail="Le rôle Admin CACES se donne à un formateur")
+    await db.users.update_one({"id": uid}, {"$set": {"admin_caces": payload.admin_caces, "updated_at": now_iso()}})
+    from services.activity import log_action
+    await log_action(user, "admin_caces_donne" if payload.admin_caces else "admin_caces_retire", "user", uid, {"nom": target.get("name")})
+    return await db.users.find_one({"id": uid}, {"_id": 0, "password_hash": 0, "totp_secret": 0, "totp_pending_secret": 0})
 
 
 @router.put("/employees/{uid}/matricule")

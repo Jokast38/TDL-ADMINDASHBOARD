@@ -16,7 +16,8 @@ from services.email import send_email
 from services.email_template import render_branded_email
 from services.pdf import generate_attestation_pdf, render_html_pdf
 from services.push import send_push_to_user, send_push_to_users
-from routers.stages import _stage_days, _stage_animateur_ids, require_formateur_access
+from core.caces_access import admin_caces_sur
+from routers.stages import _stage_days, _stage_animateur_ids, require_formateur_access, verifier_acces_formateur
 from core.stage_recup_points import CAS_STAGE_CHOICES
 
 router = APIRouter(tags=["emargements"])
@@ -176,7 +177,7 @@ async def create_emargement(payload: EmargementIn, user: dict = Depends(require_
     stage = await db.stages.find_one({"id": payload.stage_id}, {"_id": 0})
     if not stage:
         raise HTTPException(status_code=404, detail="Stage introuvable")
-    require_formateur_access(user, stage, payload.session_date)
+    await verifier_acces_formateur(user, stage, payload.session_date)
     if payload.present and not (payload.signature_data_url or "").startswith("data:image"):
         raise HTTPException(status_code=400, detail="Une signature est requise lorsque le stagiaire est marqué présent")
     valid_days = _stage_days(stage)
@@ -347,7 +348,7 @@ async def generate_emargement_sheet_pdf(sid: str, session_date: Optional[str] = 
     stage = await db.stages.find_one({"id": sid}, {"_id": 0})
     if not stage:
         raise HTTPException(status_code=404, detail="Stage introuvable")
-    if user["role"] == "animateur":
+    if user["role"] == "animateur" and not await admin_caces_sur(user, stage):
         session_date = session_date or access_status(stage)["jour"]
         require_formateur_access(user, stage, session_date)
     valid_days = _stage_days(stage)

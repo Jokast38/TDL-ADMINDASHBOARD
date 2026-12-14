@@ -16,6 +16,7 @@ import FormateurTitrePicker from "@/components/FormateurTitrePicker";
 import FormateursAgenda from "@/components/FormateursAgenda";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConventionsDuFormateur } from "@/components/ConventionsFormateur";
+import { Switch } from "@/components/ui/switch";
 
 const emptyForm = { nom: "", prenom: "", email: "", phone: "", titre: "", matricule: "", assigned_categories: [] };
 
@@ -139,6 +140,19 @@ export default function Formateurs() {
       setSessions(s);
     } catch {
       toast.error("Erreur de chargement du profil");
+    }
+  };
+
+  // Rôle « Admin CACES » (backend core/caces_access.py, 2026-12-14).
+  const toggleAdminCaces = async (value) => {
+    if (!detail) return;
+    try {
+      const { data } = await api.put(`/employees/${detail.id}/admin-caces`, { admin_caces: value });
+      setDetail({ ...detail, ...data });
+      toast.success(value ? `${detail.name} est Admin CACES` : `${detail.name} n'est plus Admin CACES`);
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur");
     }
   };
 
@@ -438,6 +452,19 @@ export default function Formateurs() {
                     {detail.agrement_bafm_numero ? ` Actuellement : ${detail.agrement_bafm_numero}.` : " Aucun numéro renseigné pour l'instant."}
                   </p>
                 </div>
+
+                {(detail.assigned_categories || []).includes("CACES") && (
+                  <div className="rounded-md border border-gray-200 p-3" data-testid="formateur-admin-caces">
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="text-sm font-medium" htmlFor="admin-caces-switch">Rôle Admin CACES</label>
+                      <Switch id="admin-caces-switch" checked={!!detail.admin_caces} onCheckedChange={toggleAdminCaces} />
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Dans son espace : toutes les sessions CACES et leurs archives, ouverture des sessions aux formateurs,
+                      examens en tant que testeur, résultats, envoi des résultats et des cartes. Rien d'autre que le CACES.
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <label className="text-sm font-medium">Matricule (affiché sur la feuille d'émargement, à la place du nom)</label>

@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from core.config import APP_NAME, ROLES_DOSSIERS_MGMT
 from core.database import db
 from core.placement_rules import place_for, stage_nb_jours
-from core.security import require_role
+from core.caces_access import require_caces_gestion
 from core.storage import get_object, put_object
 from core.utils import MOIS_FR, now_iso
 from models.caces import CACES_CATEGORIES
@@ -151,12 +151,12 @@ async def _session_of(dossier: dict) -> Optional[dict]:
 
 
 @router.get("/formateurs")
-async def list_formateurs(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def list_formateurs(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     return await _formateurs_caces()
 
 
 @router.get("/prefill/{dossier_id}")
-async def prefill(dossier_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def prefill(dossier_id: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     dossier = await db.dossiers.find_one({"id": dossier_id, "category": "CACES"}, {"_id": 0})
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier CACES introuvable")
@@ -264,7 +264,7 @@ def _check_data(data: dict) -> dict:
 
 
 @router.post("")
-async def generate(payload: AttestationFormationIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def generate(payload: AttestationFormationIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     doc, _ = await _generer(_check(payload), user)
     return doc
 
@@ -346,12 +346,12 @@ async def attestation_pour_resultats(dossier_id: Optional[str], categories: List
 
 
 @router.get("")
-async def list_attestations(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def list_attestations(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     return await db.caces_attestations_formation.find({}, {"_id": 0, "donnees": 0}).sort("created_at", -1).to_list(500)
 
 
 @router.get("/{att_id}/download")
-async def download(att_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def download(att_id: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     doc = await db.caces_attestations_formation.find_one({"id": att_id}, {"_id": 0})
     if not doc:
         raise HTTPException(status_code=404, detail="Attestation introuvable")

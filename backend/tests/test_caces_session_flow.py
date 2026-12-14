@@ -1,10 +1,12 @@
 """Parcours complet du testeur CACES sur une base simulée en mémoire (aucune
 connexion réelle) — routers/caces_exam.py (demande du 2026-11-10)."""
 import asyncio
+import io
 import os
 import sys
 
 import pytest
+from PIL import Image as PILImage
 from fastapi import HTTPException
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -155,6 +157,11 @@ def env(monkeypatch):
     monkeypatch.setattr(ce, "_today", lambda: today["value"])
     monkeypatch.setattr(stages_router, "access_status", lambda s: {"ouvert": True, "jour": today["value"], "message": ""})
 
+    # Signature du testeur : obligatoire sur les documents d'examen (2026-12-14).
+    sig = io.BytesIO()
+    PILImage.new("RGBA", (60, 20), (0, 0, 0, 0)).save(sig, "PNG")
+    store["signatures/t1.png"] = sig.getvalue()
+    db.users.docs.append({"id": "t1", "name": "Testeur Un", "signature_path": "signatures/t1.png"})
     db.formations.docs.append({"id": "fc", "category": "CACES"})
     db.stages.docs.append({"id": "s1", "formation_id": "fc", "formation_titre": "CACES R489", "date_debut": "2026-11-10",
                            "date_fin": EXAM_DAY, "lieu_ville": "Épinay", "animateur_ids": ["f1", "t1"]})
@@ -171,6 +178,15 @@ def env(monkeypatch):
 
 def run(coro):
     return asyncio.run(coro)
+
+
+def test_documents_d_examen_refuses_sans_signature(env):
+    db, _today = env
+    db.users.docs.clear()
+    with pytest.raises(HTTPException) as e:
+        run(ce.record_adequation("s1", ce.AdequationIn(cases=[], conforme=False), TESTEUR))
+    assert e.value.status_code == 400 and "Ma signature" in e.value.detail
+    assert not db.caces_adequations.docs and not db.caces_documents.docs
 
 
 def test_parcours_complet(env):

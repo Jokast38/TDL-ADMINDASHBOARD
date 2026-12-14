@@ -17,7 +17,8 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import Response
 
 from core.database import db
-from core.security import require_role, get_current_user
+from core.caces_access import require_caces_gestion
+from core.security import get_current_user
 from core.utils import now_iso
 from core.config import ROLES_DOSSIERS_MGMT, PUBLIC_FRONTEND_URL, APP_NAME
 from core.storage import put_object, get_object
@@ -49,13 +50,13 @@ router = APIRouter(prefix="/caces", tags=["caces"])
 
 
 @router.get("/categories")
-async def list_categories(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def list_categories(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     return [{"category": c, "duree_pratique_min": CACES_PRATIQUE_DUREE_MIN.get(c), "proposee": c in CACES_CATEGORIES_PROPOSEES}
             for c in CACES_CATEGORIES]
 
 
 @router.get("/candidats")
-async def list_candidats(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def list_candidats(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Dossiers CACES pour la page CACES (demande du 2026-11-04) : c'est
     d'un dossier qu'on ouvre un examen pour une catégorie."""
     dossiers = await db.dossiers.find(
@@ -74,7 +75,7 @@ async def list_candidats(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT)
 
 
 @router.get("/testeurs")
-async def list_testeurs(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def list_testeurs(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Formateurs dont le titre est « Testeur CACES », proposés à la saisie
     de l'épreuve pratique (le nom reste modifiable à la main)."""
     users = await db.users.find({"titre": "Testeur CACES"}, {"_id": 0, "name": 1}).to_list(200)
@@ -91,7 +92,7 @@ async def _hydrate_attempt(attempt: dict) -> dict:
 
 
 @router.post("/exam-attempts")
-async def create_exam_attempt(payload: CacesExamAttemptIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def create_exam_attempt(payload: CacesExamAttemptIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     if payload.category not in CACES_CATEGORIES:
         raise HTTPException(status_code=400, detail="Catégorie CACES inconnue")
     existing = await db.caces_exam_attempts.find_one(
@@ -118,7 +119,7 @@ async def list_exam_attempts(
     category: Optional[str] = None,
     status: Optional[str] = None,
     q: Optional[str] = None,
-    user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT)),
+    user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT)),
 ):
     query: Dict[str, Any] = {}
     if category:
@@ -133,7 +134,7 @@ async def list_exam_attempts(
 
 
 @router.get("/exam-attempts/{attempt_id}")
-async def get_exam_attempt(attempt_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def get_exam_attempt(attempt_id: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     attempt = await db.caces_exam_attempts.find_one({"id": attempt_id}, {"_id": 0})
     if not attempt:
         raise HTTPException(status_code=404, detail="Tentative introuvable")
@@ -141,7 +142,7 @@ async def get_exam_attempt(attempt_id: str, user: dict = Depends(require_role(*R
 
 
 @router.post("/exam-attempts/{attempt_id}/theorie")
-async def record_theorie_result(attempt_id: str, payload: CacesTheorieResultIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def record_theorie_result(attempt_id: str, payload: CacesTheorieResultIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     attempt = await db.caces_exam_attempts.find_one({"id": attempt_id}, {"_id": 0})
     if not attempt:
         raise HTTPException(status_code=404, detail="Tentative introuvable")
@@ -152,7 +153,7 @@ async def record_theorie_result(attempt_id: str, payload: CacesTheorieResultIn, 
 
 
 @router.post("/exam-attempts/{attempt_id}/pratique")
-async def record_pratique_result(attempt_id: str, payload: CacesPratiqueResultIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def record_pratique_result(attempt_id: str, payload: CacesPratiqueResultIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     attempt = await db.caces_exam_attempts.find_one({"id": attempt_id}, {"_id": 0})
     if not attempt:
         raise HTTPException(status_code=404, detail="Tentative introuvable")
@@ -219,7 +220,7 @@ async def _examens_du_candidat(attempt: dict) -> List[dict]:
 
 
 @router.post("/exam-attempts/{attempt_id}/send-results")
-async def send_results(attempt_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def send_results(attempt_id: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Envoie au candidat les résultats de son examen CACES (demande du
     2026-11-04) — depuis le 2026-12-01 en UN seul email pour toutes ses
     catégories. Depuis le 2026-12-11 : résultats + attestation de formation
@@ -360,7 +361,7 @@ async def _maybe_finalize(attempt: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 @router.get("/certificates")
-async def list_certificates(category: Optional[str] = None, q: Optional[str] = None, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def list_certificates(category: Optional[str] = None, q: Optional[str] = None, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     query: Dict[str, Any] = {}
     if category:
         query["categories.category"] = category
@@ -370,7 +371,7 @@ async def list_certificates(category: Optional[str] = None, q: Optional[str] = N
 
 
 @router.get("/stats")
-async def caces_stats(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def caces_stats(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Nombre de titulaires par catégorie — vue filtre demandée pour la page
     de gestion CACES."""
     certs = await db.caces_certificates.find({}, {"_id": 0, "categories": 1}).to_list(5000)
@@ -383,7 +384,7 @@ async def caces_stats(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
 
 
 @router.get("/certificates/{certificate_id}")
-async def get_certificate(certificate_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def get_certificate(certificate_id: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     certificate = await db.caces_certificates.find_one({"id": certificate_id}, {"_id": 0})
     if not certificate:
         raise HTTPException(status_code=404, detail="Carte introuvable")
@@ -391,7 +392,7 @@ async def get_certificate(certificate_id: str, user: dict = Depends(require_role
 
 
 @router.put("/certificates/{certificate_id}")
-async def update_certificate(certificate_id: str, payload: CacesCertificateUpdateIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def update_certificate(certificate_id: str, payload: CacesCertificateUpdateIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     update = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not update:
         certificate = await db.caces_certificates.find_one({"id": certificate_id}, {"_id": 0})
@@ -446,7 +447,7 @@ def _echeance(cert: dict, categories: List[dict]) -> Optional[str]:
 
 
 @router.put("/certificates/{certificate_id}/categories")
-async def set_certificate_categories(certificate_id: str, payload: CacesCategoriesIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def set_certificate_categories(certificate_id: str, payload: CacesCategoriesIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     cert = await db.caces_certificates.find_one({"id": certificate_id}, {"_id": 0})
     if not cert:
         raise HTTPException(status_code=404, detail="Carte introuvable")
@@ -462,7 +463,7 @@ class CacesCertificateCreateIn(CacesCategoriesIn):
 
 
 @router.post("/certificates")
-async def create_certificate(payload: CacesCertificateCreateIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def create_certificate(payload: CacesCertificateCreateIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     dossier = await db.dossiers.find_one({"id": payload.dossier_id}, {"_id": 0})
     if not dossier or not dossier.get("student_id"):
         raise HTTPException(status_code=404, detail="Dossier introuvable")
@@ -486,7 +487,7 @@ class CacesAttemptUpdateIn(BaseModel):
 
 
 @router.patch("/exam-attempts/{attempt_id}")
-async def update_exam_attempt(attempt_id: str, payload: CacesAttemptUpdateIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def update_exam_attempt(attempt_id: str, payload: CacesAttemptUpdateIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Changer la catégorie d'un examen tant que la carte n'est pas délivrée."""
     attempt = await db.caces_exam_attempts.find_one({"id": attempt_id}, {"_id": 0})
     if not attempt:
@@ -503,7 +504,7 @@ async def update_exam_attempt(attempt_id: str, payload: CacesAttemptUpdateIn, us
 
 
 @router.delete("/exam-attempts/{attempt_id}")
-async def delete_exam_attempt(attempt_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def delete_exam_attempt(attempt_id: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     attempt = await db.caces_exam_attempts.find_one({"id": attempt_id}, {"_id": 0})
     if not attempt:
         raise HTTPException(status_code=404, detail="Tentative introuvable")
@@ -514,7 +515,7 @@ async def delete_exam_attempt(attempt_id: str, user: dict = Depends(require_role
 
 
 @router.get("/certificates/{certificate_id}/card.pdf")
-async def download_card_pdf(certificate_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def download_card_pdf(certificate_id: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     certificate = await db.caces_certificates.find_one({"id": certificate_id}, {"_id": 0})
     if not certificate:
         raise HTTPException(status_code=404, detail="Carte introuvable")
@@ -524,7 +525,7 @@ async def download_card_pdf(certificate_id: str, user: dict = Depends(require_ro
 
 
 @router.post("/certificates/{certificate_id}/send-card")
-async def send_card_now(certificate_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def send_card_now(certificate_id: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Envoie la carte tout de suite, sans attendre les 10 jours (candidat
     pressé, renvoi...) — demande du 2026-12-11."""
     from services.caces_cartes_envoi import envoyer_carte
@@ -544,7 +545,7 @@ async def send_card_now(certificate_id: str, user: dict = Depends(require_role(*
 
 
 @router.post("/certificates/external")
-async def register_external_certificate(payload: CacesExternalCertificateIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def register_external_certificate(payload: CacesExternalCertificateIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Enregistrement (pour audit) d'un CACES déjà délivré par un autre OTC —
     voir services.caces.add_external_category pour la règle d'échéance."""
     if payload.category not in CACES_CATEGORIES:
@@ -556,7 +557,7 @@ async def register_external_certificate(payload: CacesExternalCertificateIn, use
 
 
 @router.get("/certificates/{certificate_id}/categories/{category}/trace")
-async def trace_category_exam(certificate_id: str, category: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def trace_category_exam(certificate_id: str, category: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Retrace l'examen complet d'une catégorie de la carte : dates théorie/
     pratique, résultats, testeur — pour un audit interne (pas exposé sur la
     page de vérification publique, qui reste volontairement minimale)."""
@@ -613,7 +614,7 @@ async def upload_my_dossier_photo(dossier_id: str, file: UploadFile = File(...),
 
 
 @router.post("/dossiers/{dossier_id}/photo")
-async def upload_dossier_photo(dossier_id: str, file: UploadFile = File(...), user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def upload_dossier_photo(dossier_id: str, file: UploadFile = File(...), user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Capture sur place par un agent (smartphone de l'agence)."""
     dossier = await db.dossiers.find_one({"id": dossier_id}, {"_id": 0, "id": 1})
     if not dossier:
@@ -622,7 +623,7 @@ async def upload_dossier_photo(dossier_id: str, file: UploadFile = File(...), us
 
 
 @router.get("/dossiers/{dossier_id}/photo")
-async def get_dossier_photo(dossier_id: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def get_dossier_photo(dossier_id: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     dossier = await db.dossiers.find_one({"id": dossier_id}, {"_id": 0, "id_photo_path": 1})
     if not dossier or not dossier.get("id_photo_path"):
         raise HTTPException(status_code=404, detail="Aucune photo enregistrée")

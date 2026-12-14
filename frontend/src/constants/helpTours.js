@@ -366,7 +366,7 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="animateur-page"]',
         description:
-          "Votre espace dédié : votre dossier formateur (habilitations, coordonnées) et la liste de vos sessions de formation à venir ou en cours.",
+          "Votre espace dédié : votre dossier formateur (habilitations, coordonnées) et vos sessions, rangées en « Aujourd'hui », « À venir » et « Archives » (sessions passées, repliées, consultables en lecture seule).",
       },
       {
         title: "Feuille d'émargement",
@@ -441,7 +441,7 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="animateur-sessions"]',
         description:
-          "Vos sessions s'ouvrent le jour même à 8h30 (ou plus tôt si l'équipe TDL les ouvre) et se ferment à 16h45. Dans une session ouverte : feuille d'émargement (10 candidats maximum par session CACES®), puis le bloc « Épreuves de la session », avec les onglets Candidats, Théorie, Pratique, Examen d'adéquation et Documents.",
+          "Vos sessions s'ouvrent le jour même à 8h30 (ou plus tôt si l'équipe TDL ou l'Admin CACES les ouvre) et se ferment à 16h45. Une session CACES® ouvre sa fiche : onglets Candidats (le point sur chaque candidat), Émargement (signature à l'écran, dépôt de la feuille papier signée), Examens (Théorie, Pratique, Examen d'adéquation — 10 candidats maximum) et Documents. Les sessions passées restent consultables dans « Archives ».",
       },
       {
         title: "Candidats : corriger un nom",

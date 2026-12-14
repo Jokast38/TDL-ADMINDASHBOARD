@@ -6,16 +6,19 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, MapPin, CheckCircle, XCircle, Eraser, FilePdf, UserCircle, FileArrowUp, Signature, Lock, LockOpen } from "@phosphor-icons/react";
+import { Calendar, CheckCircle, XCircle, Eraser, FilePdf, UserCircle, FileArrowUp, Signature, LockOpen } from "@phosphor-icons/react";
 import { formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
 import { useTour } from "@/contexts/TourContext";
 import { HELP_CATEGORIES } from "@/constants/helpTours";
 import FormateurPlanningTab from "@/components/FormateurPlanningTab";
 import EmargementPanel from "@/components/stages/EmargementPanel";
-import CacesExamPanel, { DocumentsList } from "@/components/caces/CacesExamPanel";
+import { DocumentsList } from "@/components/caces/CacesExamPanel";
+import CacesSessionFiche from "@/components/caces/CacesSessionFiche";
+import CacesAdmin from "@/pages/CacesAdmin";
+import { SessionsSections, SessionRecap, sessionPhase } from "@/components/stages/FormateurSessions";
 import TesteurCartes from "@/components/caces/TesteurCartes";
-import { Archive, ListChecks, Compass, IdentificationCard } from "@phosphor-icons/react";
+import { Archive, ListChecks, Compass, IdentificationCard, ShieldCheck } from "@phosphor-icons/react";
 import QuestionsRevueTab from "@/components/caces/QuestionsRevueTab";
 import { MesConventions } from "@/components/ConventionsFormateur";
 
@@ -282,6 +285,8 @@ export default function AnimateurSpace() {
   const { user } = useAuth();
   const { startTour } = useTour();
   const isTesteur = user?.titre === "Testeur CACES";
+  // Rôle « Admin CACES » (backend core/caces_access.py, 2026-12-14).
+  const isAdminCaces = !!user?.admin_caces;
   // Cartes CACES à faire (sessions dont la génération est ouverte), en pastille sur l'onglet.
   const [cartesAFaire, setCartesAFaire] = useState(0);
   // Formateur CACES (testeur ou non) : onglet de validation des questions et
@@ -295,10 +300,12 @@ export default function AnimateurSpace() {
   // ?tab=planning : ouvert depuis le bouton du rappel « Choisissez vos dates ».
   const [tab, setTab] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get("tab");
-    return ["sessions", "planning", "dossier", "signature", "caces", "revue"].includes(requested) ? requested : "sessions";
+    return ["sessions", "planning", "dossier", "signature", "caces", "revue", "admin_caces"].includes(requested) ? requested : "sessions";
   }); // sessions | planning | dossier | signature
   const [stages, setStages] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [ficheCaces, setFicheCaces] = useState(null);
+  const [recapId, setRecapId] = useState(null);
 
   // Accès aux sessions (backend core/session_access.py) : fermées par défaut,
   // ouvertes le jour même par l'équipe TDL ou à 8h30, fermées à 16h45. On
@@ -342,7 +349,18 @@ export default function AnimateurSpace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
+  // Session CACES : fiche de session (émargement, épreuves, documents),
+  // quelle que soit la date. Autres formations : émargement quand la session
+  // est ouverte, consultation en lecture seule une fois passée.
   const openStage = (s) => {
+    if (s.category === "CACES") {
+      setFicheCaces(s.id);
+      return;
+    }
+    if (sessionPhase(s) === "terminee") {
+      setRecapId(s.id);
+      return;
+    }
     if (!s.acces_formateur?.ouvert) {
       toast.info(s.acces_formateur?.message || "Session fermée");
       return;
@@ -362,14 +380,19 @@ export default function AnimateurSpace() {
         <div>
           <p className="overline">Espace animateur</p>
           <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-1">
-            {tab === "sessions" ? "Mes sessions" : tab === "planning" ? "Mon planning" : tab === "dossier" ? "Mon dossier" : tab === "caces" ? "Mes documents CACES" : tab === "revue" ? "Validation des questions" : "Ma signature"}
+            {tab === "sessions" ? "Mes sessions" : tab === "admin_caces" ? "Admin CACES" : tab === "planning" ? "Mon planning" : tab === "dossier" ? "Mon dossier" : tab === "caces" ? "Mes documents CACES" : tab === "revue" ? "Validation des questions" : "Ma signature"}
           </h1>
           <p className="text-gray-500 mt-2">Bienvenue {user?.name}. {stages.length} session(s) attribuée(s).</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant={tab === "sessions" ? "default" : "outline"} size="sm" onClick={() => setTab("sessions")} className={tab === "sessions" ? "bg-[#0a0a0a] text-white" : ""}>
+          <Button variant={tab === "sessions" ? "default" : "outline"} size="sm" onClick={() => { setTab("sessions"); setFicheCaces(null); setRecapId(null); }} className={tab === "sessions" ? "bg-[#0a0a0a] text-white" : ""}>
             <Calendar size={14} className="mr-1" /> Sessions
           </Button>
+          {isAdminCaces && (
+            <Button variant={tab === "admin_caces" ? "default" : "outline"} size="sm" onClick={() => setTab("admin_caces")} className={tab === "admin_caces" ? "bg-[#0a0a0a] text-white" : ""} data-testid="tab-admin-caces">
+              <ShieldCheck size={14} className="mr-1" /> Admin CACES
+            </Button>
+          )}
           <Button variant={tab === "planning" ? "default" : "outline"} size="sm" onClick={() => setTab("planning")} className={tab === "planning" ? "bg-[#0a0a0a] text-white" : ""} data-testid="tab-planning">
             <Calendar size={14} className="mr-1" /> Planning
           </Button>
@@ -408,45 +431,14 @@ export default function AnimateurSpace() {
       {isTesteur && <div className={tab === "cartes" ? "" : "hidden"}><TesteurCartes key={tab === "cartes" ? "on" : "off"} onCount={setCartesAFaire} /></div>}
       {tab === "revue" && isCaces && <QuestionsRevueTab />}
 
-      {tab === "sessions" && (!selected ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="animateur-sessions">
-          {stages.map((s) => {
-            const acces = s.acces_formateur || {};
-            const ouvert = !!acces.ouvert;
-            return (
-              <Card
-                key={s.id}
-                className={`p-5 border rounded-md shadow-none transition-all ${ouvert
-                  ? "border-[#0B7238] hover:-translate-y-1 hover:shadow-lg cursor-pointer"
-                  : "border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed grayscale"}`}
-                onClick={() => openStage(s)}
-                aria-disabled={!ouvert}
-                data-testid={`stage-${s.id}`}
-              >
-                <div className="flex items-start justify-between mb-2">
-                  <Badge variant="outline">{s.statut}</Badge>
-                  <p className="text-xs text-gray-500">{s.nb_inscrits || 0}/{s.capacite_max}</p>
-                </div>
-                <h3 className="font-display font-bold leading-tight">{s.formation_titre}</h3>
-                <div className="flex items-center gap-1 text-xs text-gray-500 mt-3">
-                  <Calendar size={12} /> {s.date_debut} → {s.date_fin}
-                </div>
-                <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                  <MapPin size={12} /> {s.lieu_ville}
-                </div>
-                <p className={`flex items-center gap-1 text-xs font-medium mt-3 ${ouvert ? "text-[#0B7238]" : "text-gray-500"}`} data-testid={`stage-acces-${s.id}`}>
-                  {ouvert ? <LockOpen size={12} weight="bold" /> : <Lock size={12} weight="bold" />}
-                  {ouvert ? "Ouverte" : "Fermée"}{acces.message ? ` — ${acces.message}` : ""}
-                </p>
-              </Card>
-            );
-          })}
-          {!stages.length && (
-            <Card className="p-12 text-center border-dashed col-span-full">
-              <p className="text-gray-500">Aucune session attribuée pour l'instant.</p>
-            </Card>
-          )}
-        </div>
+      {tab === "admin_caces" && isAdminCaces && <CacesAdmin embedded />}
+
+      {tab === "sessions" && (ficheCaces ? (
+        <CacesSessionFiche sessionId={ficheCaces} onBack={() => { setFicheCaces(null); load(); }} />
+      ) : recapId ? (
+        <SessionRecap sessionId={recapId} onBack={() => setRecapId(null)} />
+      ) : !selected ? (
+        <SessionsSections stages={stages} onOpen={openStage} />
       ) : (
         <div>
           <Button variant="outline" size="sm" onClick={() => setSelected(null)} className="mb-4">← Retour aux sessions</Button>
@@ -455,7 +447,6 @@ export default function AnimateurSpace() {
             <p className="text-sm text-gray-500 mt-1">{selected.date_debut} au {selected.date_fin} · {selected.lieu_adresse}, {selected.lieu_ville}</p>
             <p className="text-xs text-[#0B7238] mt-1 flex items-center gap-1"><LockOpen size={12} /> {selected.acces_formateur?.message}</p>
             <EmargementPanel stage={selected} todayOnly today={selected.acces_formateur?.jour} onAccessLost={accessLost} />
-            <CacesExamPanel stage={selected} />
           </Card>
         </div>
       ))}

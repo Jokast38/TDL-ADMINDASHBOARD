@@ -33,7 +33,8 @@ from core.caces_grilles import (
 )
 from core.config import APP_NAME, ROLES_DOSSIERS_MGMT
 from core.database import db
-from core.security import get_current_user, require_role
+from core.caces_access import est_admin_caces, require_caces_gestion
+from core.security import get_current_user
 from core.session_access import paris_now
 from core.storage import get_object, put_object
 from core.utils import now_iso
@@ -108,20 +109,28 @@ async def _is_caces(stage: dict) -> bool:
 
 
 def _is_staff(user: dict) -> bool:
-    return user.get("role") in ROLES_DOSSIERS_MGMT
+    """Équipe TDL, ou Admin CACES (core/caces_access.py) : ces routes ne
+    portent que sur le CACES."""
+    return user.get("role") in ROLES_DOSSIERS_MGMT or est_admin_caces(user)
 
 
 def _is_testeur(user: dict, stage: dict) -> bool:
+    """Testeur affecté à la session ; l'Admin CACES l'est sur toutes les
+    sessions CACES (il fait passer les examens en qualité de testeur)."""
+    if est_admin_caces(user):
+        return True
     return (user.get("role") == "animateur" and user["id"] in _stage_animateur_ids(stage)
             and (user.get("titre") or "") == TITRE_TESTEUR)
 
 
 def _require_testeur(user: dict, stage: dict, *, exam_day: bool = False) -> None:
     """Testeur affecté, session ouverte (core/session_access.py) et, pour les
-    questionnaires, jour de l'examen uniquement."""
+    questionnaires, jour de l'examen uniquement. L'Admin CACES n'est pas
+    bloqué par l'ouverture de la session (il l'ouvre lui-même)."""
     if not _is_testeur(user, stage):
         raise HTTPException(status_code=403, detail="Réservé au testeur CACES affecté à cette session")
-    require_formateur_access(user, stage)
+    if not est_admin_caces(user):
+        require_formateur_access(user, stage)
     if exam_day and _today() != exam_date(stage):
         raise HTTPException(status_code=403, detail=f"Disponible uniquement le jour de l'examen ({exam_date(stage)})")
 
@@ -146,6 +155,21 @@ async def _signature(user_id: str) -> Optional[bytes]:
         return data
     except Exception:
         return None
+
+
+SIGNATURE_MANQUANTE = ("Enregistrez d'abord votre signature (onglet « Ma signature » de votre espace) : "
+                       "elle doit figurer sur les documents d'examen.")
+
+
+async def _signature_requise(user: dict) -> bytes:
+    """Signature du testeur, obligatoire sur l'adéquation, les grilles
+    pratiques et les résultats théoriques (2026-12-14 : l'adéquation d'Anas
+    est partie sans signature, enregistrée une minute après). Vérifiée AVANT
+    toute écriture, pour ne rien enregistrer à moitié."""
+    signature = await _signature(user["id"])
+    if not signature:
+        raise HTTPException(status_code=400, detail=SIGNATURE_MANQUANTE)
+    return signature
 
 
 async def _archive(kind: str, titre: str, stage: dict, user: dict, pdf: bytes, **extra) -> dict:
@@ -250,7 +274,7 @@ class RevueIn(BaseModel):
 
 
 @router.get("/theorie/grilles")
-async def list_grilles(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def list_grilles(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     docs = {d["numero"]: d for d in await db.caces_theorie_grilles.find({}, {"_id": 0}).to_list(10)}
     reviews = await _reviews()
     return {"themes": [{"key": k, "label": l, "bareme": b} for k, l, b in THEMES_THEORIE],
@@ -258,7 +282,7 @@ async def list_grilles(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT)))
 
 
 @router.get("/theorie/grilles/{numero}")
-async def get_grille(numero: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def get_grille(numero: str, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     if numero not in GRILLES_THEORIE:
         raise HTTPException(status_code=404, detail="Grille inconnue")
     doc = await db.caces_theorie_grilles.find_one({"numero": numero}, {"_id": 0}) or {}
@@ -268,7 +292,7 @@ async def get_grille(numero: str, user: dict = Depends(require_role(*ROLES_DOSSI
 
 
 @router.get("/theorie/grilles/{numero}/questionnaire.pdf")
-async def download_grille(numero: str, corrige: bool = False, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT)),
+async def download_grille(numero: str, corrige: bool = False, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT)),
                           feuille: bool = False):
     """Grille à imprimer depuis la page CACES (demande du 2026-11-16) :
     questionnaire vierge, questions dans l'ordre de la grille, en-tête du
@@ -309,7 +333,7 @@ def _bank_answers(questions: List[dict]) -> Dict[str, bool]:
 
 
 @router.post("/theorie/grilles/officielles")
-async def load_official_grids(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def load_official_grids(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Remplace la banque par les 5 grilles officielles R.489 (V1 - 12/2024) :
     énoncés, réponses, rubriques et illustrations, dans l'ordre de la grille."""
     keep = ("theme", "theme_num", "numero", "rubrique", "sous_rubrique", "points", "enonce", "reponse", "illustration")
@@ -342,7 +366,7 @@ async def _save_grille(numero: str, questions: List[dict], user: dict) -> None:
 
 
 @router.put("/theorie/grilles/{numero}")
-async def save_grille(numero: str, payload: GrilleIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def save_grille(numero: str, payload: GrilleIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     if numero not in GRILLES_THEORIE:
         raise HTTPException(status_code=404, detail="Grille inconnue")
     questions = []
@@ -461,7 +485,7 @@ def _norm(h) -> str:
 
 
 @router.post("/theorie/import")
-async def import_grilles(file: UploadFile = File(...), user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def import_grilles(file: UploadFile = File(...), user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Import Excel/CSV : une ligne par question, colonnes « grille »,
     « numéro » (facultatif, ordre), « thème », « question », « réponse »
     (V/F). Chaque grille présente dans le fichier est remplacée en entier ;
@@ -508,7 +532,7 @@ async def import_grilles(file: UploadFile = File(...), user: dict = Depends(requ
 
 
 @router.get("/theorie/modele.xlsx")
-async def import_template(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def import_template(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     import openpyxl
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -541,7 +565,7 @@ class ExamDateIn(BaseModel):
 
 
 @router.get("/sessions")
-async def list_caces_sessions(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def list_caces_sessions(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     ids = await _caces_formation_ids()
     stages = await db.stages.find({"formation_id": {"$in": ids}, "statut": {"$ne": "annule"}}, {"_id": 0}).sort("date_debut", -1).to_list(300)
     anim_ids = list({a for s in stages for a in _stage_animateur_ids(s)})
@@ -569,7 +593,7 @@ async def list_caces_sessions(user: dict = Depends(require_role(*ROLES_DOSSIERS_
 
 
 @router.put("/sessions/{sid}/date-examen")
-async def set_exam_date(sid: str, payload: ExamDateIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def set_exam_date(sid: str, payload: ExamDateIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     stage = await _stage(sid)
     if not (stage.get("date_debut") or "") <= payload.date <= (stage.get("date_fin") or payload.date):
         raise HTTPException(status_code=400, detail="Le jour de l'examen doit être pendant la session")
@@ -698,7 +722,7 @@ async def generate_papers(sid: str, payload: GenerateIn, user: dict = Depends(ge
 
 
 @router.get("/sessions/{sid}/emargement.pdf")
-async def download_emargement(sid: str, date: Optional[str] = None, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+async def download_emargement(sid: str, date: Optional[str] = None, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Feuille d'émargement papier d'un jour de la session, matin et
     après-midi (demande du 2026-11-16) — services/emargement_creneaux_pdf.py."""
     from core.utils import format_date_long_fr
@@ -785,6 +809,7 @@ async def correct_paper(sid: str, cid: str, payload: CorrectionIn, user: dict = 
     _require_testeur(user, stage)
     if _today() < (exam_date(stage) or ""):
         raise HTTPException(status_code=403, detail="La correction n'est possible qu'à partir du jour de l'examen")
+    signature = await _signature_requise(user)
     copie = await db.caces_theorie_copies.find_one({"id": cid, "stage_id": sid}, {"_id": 0})
     if not copie:
         raise HTTPException(status_code=404, detail="Copie introuvable")
@@ -808,7 +833,7 @@ async def correct_paper(sid: str, cid: str, payload: CorrectionIn, user: dict = 
             "passed": result["passed"], "date": result["date"], "testeur_name": user.get("name"),
             "source": "copie", "copie_id": cid, "pct": result["pct"]})
     await _archive("resultat_theorie", f"Résultat théorique — {copie.get('student_name')}", stage, user,
-                   pdfs.resultat_theorie_pdf(copie, result, stage, user.get("name") or "", await _signature(user["id"])),
+                   pdfs.resultat_theorie_pdf(copie, result, stage, user.get("name") or "", signature),
                    student_name=copie.get("student_name"))
     if result.get("reponses"):
         await _archive("copie_theorie", f"Copie corrigée (grille {copie['grille']}) — {copie.get('student_name')}", stage, user,
@@ -874,6 +899,7 @@ class PratiqueIn(BaseModel):
 async def record_practical(sid: str, payload: PratiqueIn, user: dict = Depends(get_current_user)):
     stage = await _stage(sid)
     _require_testeur(user, stage)
+    signature = await _signature_requise(user)
     cand = next((c for c in await _candidats(stage) if c["inscription_id"] == payload.inscription_id), None)
     if not cand or not cand.get("student_id"):
         raise HTTPException(status_code=404, detail="Candidat introuvable dans cette session")
@@ -913,7 +939,6 @@ async def record_practical(sid: str, payload: PratiqueIn, user: dict = Depends(g
     await _apply_result(cand["student_id"], payload.category, "pratique", {
         "passed": score["passed"], "date": evaluation["date"], "testeur_name": user.get("name"),
         "total": score["total"], "evaluation_id": evaluation["id"]})
-    signature = await _signature(user["id"])
     d = evaluation["date"]
     # Fiche officielle TDL (catégories 1B, 3, 5) remplie à l'identique, sinon la grille générique.
     pdf = pratique_doc.render(payload.category, grille, payload.notes, score, {
@@ -949,8 +974,9 @@ class AdequationIn(BaseModel):
 async def record_adequation(sid: str, payload: AdequationIn, user: dict = Depends(get_current_user)):
     stage = await _stage(sid)
     _require_testeur(user, stage)
+    signature = await _signature_requise(user)
     if payload.cases is not None:
-        return await _record_adequation_officielle(stage, payload, user)
+        return await _record_adequation_officielle(stage, payload, user, signature)
     if not (payload.chariot_numero or payload.chariot_modele):
         raise HTTPException(status_code=400, detail="Identifiez le chariot (modèle ou numéro de série)")
     checks = {k: bool(payload.checks.get(k)) for k in _CHECK_KEYS}
@@ -958,7 +984,7 @@ async def record_adequation(sid: str, payload: AdequationIn, user: dict = Depend
         raise HTTPException(status_code=400, detail="Un chariot avec un point non conforme ne peut pas être déclaré apte")
     entry = {**payload.model_dump(), "checks": checks, "id": str(uuid.uuid4()), "stage_id": sid, "date": _today(),
              "testeur_id": user["id"], "testeur_name": user.get("name"), "created_at": now_iso()}
-    pdf = pdfs.adequation_pdf(entry, ADEQUATION_CHECKLIST, stage, user.get("name") or "", await _signature(user["id"]))
+    pdf = pdfs.adequation_pdf(entry, ADEQUATION_CHECKLIST, stage, user.get("name") or "", signature)
     archived = await _archive("adequation", f"Examen d'adéquation — {entry.get('chariot_modele') or entry.get('chariot_numero')}",
                               stage, user, pdf)
     entry["document_id"] = archived["id"]
@@ -966,7 +992,7 @@ async def record_adequation(sid: str, payload: AdequationIn, user: dict = Depend
     return entry
 
 
-async def _record_adequation_officielle(stage: dict, payload: AdequationIn, user: dict) -> dict:
+async def _record_adequation_officielle(stage: dict, payload: AdequationIn, user: dict, signature: bytes) -> dict:
     """Examen d'adéquation sur le document officiel : cases cochées par le
     testeur, document regénéré à l'identique (nom, date, signature)."""
     unknown = [c for c in payload.cases if c not in adequation_doc.KEYS]
@@ -983,7 +1009,7 @@ async def _record_adequation_officielle(stage: dict, payload: AdequationIn, user
     entry = {"id": str(uuid.uuid4()), "stage_id": stage["id"], "date": today, "officiel": True, "cases": cases,
              "categories": ", ".join(resume["categories"]), "manquantes": resume["manquantes"], "conforme": payload.conforme,
              "observations": payload.observations, "testeur_id": user["id"], "testeur_name": user.get("name"), "created_at": now_iso()}
-    pdf = adequation_doc.render(cases, user.get("name") or "", f"{today[8:10]}/{today[5:7]}/{today[:4]}", await _signature(user["id"]))
+    pdf = adequation_doc.render(cases, user.get("name") or "", f"{today[8:10]}/{today[5:7]}/{today[:4]}", signature)
     archived = await _archive("adequation", f"Examen d'adéquation du {today[8:10]}/{today[5:7]}/{today[:4]} — catégories {entry['categories']}",
                               stage, user, pdf)
     entry["document_id"] = archived["id"]
@@ -1014,7 +1040,11 @@ async def download_document(doc_id: str, user: dict = Depends(get_current_user))
     if not doc:
         raise HTTPException(status_code=404, detail="Document introuvable")
     if not _is_staff(user):
-        if doc.get("testeur_id") != user["id"]:
+        stage = await _stage(doc["stage_id"])
+        # Feuille d'émargement déposée (routers/caces_sessions.py) : tous les
+        # formateurs de la session ; le reste : celui qui l'a produit.
+        partage = doc["type"] == "emargement_signe" and user["id"] in _stage_animateur_ids(stage)
+        if doc.get("testeur_id") != user["id"] and not partage:
             raise HTTPException(status_code=403, detail="Accès refusé")
         # Questionnaires et corrigés : pour le testeur, le jour de l'examen seulement.
         if doc["type"] in ("questionnaires", "corriges"):
@@ -1023,4 +1053,6 @@ async def download_document(doc_id: str, user: dict = Depends(get_current_user))
                 raise HTTPException(status_code=403, detail="Questionnaires et corrigés disponibles uniquement le jour de l'examen")
     data, _ = await get_object(doc["path"])
     safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in doc["titre"])[:80]
-    return _pdf_response(data, f"{doc['date']}_{safe}.pdf")
+    ext = doc.get("extension") or "pdf"
+    return Response(content=data, media_type=doc.get("content_type") or "application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{doc["date"]}_{safe}.{ext}"'})
