@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, PencilSimple, Trash, GraduationCap } from "@phosphor-icons/react";
+import { Plus, PencilSimple, Trash, GraduationCap, UploadSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { prixFormation } from "@/components/FormulePicker";
 
@@ -23,6 +23,26 @@ export default function Formations() {
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
+  const [imageUploading, setImageUploading] = useState(false);
+
+  // Même stockage que les images du blog (Supabase, /api/blog/images/…).
+  const uploadImage = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    setImageUploading(true);
+    try {
+      const { data } = await api.post("/blog/upload-image", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      setForm((f) => ({ ...f, image_url: data.url }));
+      toast.success("Image téléversée — enregistrez la formation");
+    } catch (err) {
+      toast.error(err.response?.data?.detail || "Erreur upload image");
+    } finally {
+      setImageUploading(false);
+      e.target.value = "";
+    }
+  };
   const [editId, setEditId] = useState(null);
 
   const load = () => api.get("/formations").then((r) => setItems(r.data));
@@ -144,8 +164,16 @@ export default function Formations() {
                 <Input type="number" value={form.sessions_per_month} onChange={(e) => setForm({ ...form, sessions_per_month: e.target.value })} data-testid="form-sessions" />
               </div>
               <div className="sm:col-span-2">
-                <label className="text-sm font-medium">Image (URL)</label>
-                <Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} data-testid="form-image" />
+                <label className="text-sm font-medium">Image</label>
+                {/* Téléversement hébergé chez nous (Supabase), plutôt qu'un lien vers un autre site (2026-12-14). */}
+                <div className="flex gap-2">
+                  <Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="Téléversez une image ou collez une adresse" data-testid="form-image" />
+                  <label className="shrink-0 inline-flex items-center gap-1 h-10 px-3 rounded-md border border-gray-200 text-sm cursor-pointer hover:bg-gray-50" data-testid="form-image-upload">
+                    <UploadSimple size={14} /> {imageUploading ? "Envoi…" : "Téléverser"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={imageUploading} onChange={uploadImage} />
+                  </label>
+                </div>
+                {form.image_url && <img src={form.image_url} alt="" className="mt-2 h-24 rounded border border-gray-200 object-cover" />}
               </div>
               <div className="sm:col-span-2">
                 <label className="text-sm font-medium">Description</label>

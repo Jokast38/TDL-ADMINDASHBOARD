@@ -138,6 +138,12 @@ SUPABASE_STORAGE_BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "tdl-admin")
 # une boîte mail externe ne peut pas pointer vers "localhost".
 PUBLIC_BACKEND_URL = os.environ.get("PUBLIC_BACKEND_URL", "https://tdl-admindashboard.onrender.com")
 
+# Adresse publique et durable des images du site (blog, formations), servies
+# depuis Supabase Storage par /api/blog/images/… (2026-12-14) : toujours le
+# domaine du site, jamais l'hôte Render ni localhost, pour que les adresses
+# écrites dans les articles ne changent plus si l'hébergeur change.
+PUBLIC_IMAGES_API_URL = os.environ.get("PUBLIC_IMAGES_API_URL", "https://api.tdl-formation.fr").rstrip("/")
+
 # URL publique du FRONTEND, utilisée pour construire les liens absolus envoyés
 # par email (connexion, réinitialisation de mot de passe...). En local ce sera
 # http://localhost:3000 (à définir dans .env) ; en prod, le domaine change

@@ -8,7 +8,7 @@ from core.database import db
 from core.security import require_role
 from core.storage import put_object, get_object
 from core.utils import now_iso, slugify
-from core.config import PUBLIC_BACKEND_URL, APP_NAME, ROLES_MAILBOX
+from core.config import PUBLIC_IMAGES_API_URL, APP_NAME, ROLES_MAILBOX
 from models.blog import BlogPostIn, BlogPostUpdate, BlogGenerateIn
 from services.chatbot import call_ollama
 from services import blog_urls
@@ -33,7 +33,7 @@ async def blog_upload_image(file: UploadFile = File(...), user: dict = Depends(r
     # précédemment uploadées (le lien restait en base mais pointait vers un
     # fichier disparu).
     await put_object(f"{APP_NAME}/blog/{filename}", data, file.content_type)
-    return {"url": f"{PUBLIC_BACKEND_URL}/api/blog/images/{filename}"}
+    return {"url": f"{PUBLIC_IMAGES_API_URL}/api/blog/images/{filename}"}
 
 
 @router.get("/images/{filename}")
