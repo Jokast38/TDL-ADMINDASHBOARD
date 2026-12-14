@@ -726,6 +726,12 @@ export default function Elearning() {
                   <span>Module en cours : {activityData.currentModuleTitle}</span>
                 )}
               </div>
+              {activityData.weakestModule && (
+                <div className="rounded-md bg-red-50 p-2 text-xs font-medium text-red-700">
+                  Module le plus problématique : {activityData.weakestModule.title} (
+                  {activityData.weakestModule.scorePct}%)
+                </div>
+              )}
               <div
                 className={`rounded-md p-2 text-xs font-medium ${
                   activityData.positioningCompletedAt ? "bg-green-50 text-green-700" : "bg-zinc-50 text-zinc-500"
@@ -754,6 +760,30 @@ export default function Elearning() {
                       Enregistrer
                     </Button>
                   </div>
+                </div>
+              )}
+              {dossier && (
+                <div className="space-y-1 rounded-md border border-zinc-200 p-2">
+                  <label className="block text-xs font-medium text-zinc-600">Documents du dossier CMA</label>
+                  <ul className="space-y-1 text-xs">
+                    {[
+                      { label: "Permis de conduire", url: dossier.drivingLicenseUrl },
+                      { label: "Pièce d'identité", url: dossier.identityDocumentUrl },
+                      { label: "Justificatif de domicile (- 3 mois)", url: dossier.addressProofUrl },
+                      { label: "Signature manuscrite", url: dossier.signatureUrl },
+                    ].map((doc) => (
+                      <li key={doc.label} className="flex items-center justify-between gap-2">
+                        <span className={doc.url ? "text-zinc-700" : "text-zinc-400"}>{doc.label}</span>
+                        {doc.url ? (
+                          <a href={doc.url} target="_blank" rel="noreferrer" className="text-amber-600 hover:underline">
+                            Voir
+                          </a>
+                        ) : (
+                          <span className="text-zinc-400">manquant</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
               <div className="space-y-1 rounded-md border border-zinc-200 p-2">
