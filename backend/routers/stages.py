@@ -598,7 +598,9 @@ async def stage_inscrits(sid: str, session_date: Optional[str] = None, periode: 
         require_formateur_access(user, stage, session_date)
     session_date = session_date or _stage_days(stage)[0]
     periode = periode or "journee"
-    inscrits = await db.inscriptions.find({"formation_id": stage["formation_id"]}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    # Les inscrits DE CETTE SESSION (stage_id), pas tous ceux de la formation :
+    # avant le 2026-12-14 la liste reprenait les élèves des sessions passées.
+    inscrits = await db.inscriptions.find({"stage_id": sid, "status": "active"}, {"_id": 0}).sort("created_at", -1).to_list(500)
     # Compat : les émargements créés avant l'ajout de la notion de période
     # n'ont pas de champ "periode" — on les considère comme "journee".
     periode_filter = {"$in": [periode, None]} if periode == "journee" else periode

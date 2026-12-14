@@ -360,7 +360,8 @@ async def generate_emargement_sheet_pdf(sid: str, session_date: Optional[str] = 
     periode_label = _PERIODE_LABELS.get(periode, periode)
 
     formation = await db.formations.find_one({"id": stage["formation_id"]}, {"_id": 0}) or {}
-    inscrits = await db.inscriptions.find({"formation_id": stage["formation_id"]}, {"_id": 0}).to_list(500)
+    # Inscrits de cette session uniquement (voir routers/stages.py stage_inscrits).
+    inscrits = await db.inscriptions.find({"stage_id": sid, "status": "active"}, {"_id": 0}).sort("student_name", 1).to_list(500)
     animateur_ids = _stage_animateur_ids(stage)
     animateurs_docs = await db.users.find({"id": {"$in": animateur_ids}}, {"_id": 0, "password_hash": 0}).to_list(20) if animateur_ids else []
     animateur = animateurs_docs[0] if animateurs_docs else None
