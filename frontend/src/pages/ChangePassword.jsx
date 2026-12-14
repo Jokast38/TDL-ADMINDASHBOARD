@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Lock, ShieldCheck, DeviceMobile } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { roleHome } from "@/lib/roleHome";
+import ChangerEmail from "@/components/ChangerEmail";
 
 // Double authentification (27/11/2026) - section indépendante du changement de mot de
 // passe ci-dessous, sur la même page "Sécurité du compte" pour ne pas multiplier les
@@ -240,6 +241,8 @@ export default function ChangePassword() {
             }}
           />
         )}
+
+        {!forced && !require2fa && <ChangerEmail className="mt-8 pt-6 border-t border-gray-200" />}
       </div>
     </div>
   );

@@ -72,6 +72,24 @@ def _jsonld(data) -> str:
     return f'<script type="application/ld+json" id="article-jsonld">{txt}</script>'
 
 
+def meta_description(texte: str, limite: int = 158) -> str:
+    """Meta description de 150-160 caractères maximum, jamais coupée en plein
+    mot (2026-12-14) : phrases entières si elles tiennent, sinon fin du
+    dernier mot entier et « … »."""
+    t = " ".join((texte or "").split())
+    if len(t) <= limite:
+        return t
+    phrases, out = re.split(r"(?<=[.!?])\s+", t), ""
+    for p in phrases:
+        if len(out) + len(p) + (1 if out else 0) > limite:
+            break
+        out = f"{out} {p}" if out else p
+    if len(out) >= 90:
+        return out
+    coupe = t[:limite - 1].rsplit(" ", 1)[0].rstrip(" ,;:—–-(")
+    return coupe + "…"
+
+
 def _head(*, title: str, description: str, path: str, image: Optional[str], og_type: str, jsonld=None) -> str:
     url = f"{SITE}{path}"
     image = _abs(image) or LOGO
@@ -230,7 +248,7 @@ async def _page_formation(ident: str) -> dict:
     path = f"/formations/{canon}"
     titre = f.get("title") or ""
     desc_txt = re.sub(r"[#*_>\[\]`]|\(https?://[^)]*\)", "", f.get("description") or "")
-    description = " ".join(desc_txt.split())[:155] or \
+    description = meta_description(desc_txt) or \
         f"{titre} — formation professionnelle chez TDL Formation, Épinay-sur-Seine (93) et Creil (60)."
     image = f.get("image_url") or HERO.get(f.get("category")) or HERO["VTC_TAXI"]
     cours = {"@context": "https://schema.org", "@type": "Course", "name": titre, "description": description,

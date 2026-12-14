@@ -9,7 +9,7 @@ import PhotoCapture from "@/components/PhotoCapture";
 import { CACES_CATEGORIES_PROPOSEES, CACES_CATEGORIE_LABELS } from "@/components/caces/CacesCategoriesPicker";
 import { downloadPdf } from "@/components/caces/CacesExamPanel";
 import { formatDateFR } from "@/lib/dateFormat";
-import { Camera, Certificate, CheckCircle, DownloadSimple, Lock, LockOpen, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLeft, CaretRight, Camera, Certificate, CheckCircle, DownloadSimple, Lock, LockOpen, WarningCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import CorrigerIdentite from "@/components/caces/CorrigerIdentite";
 
@@ -21,11 +21,16 @@ import CorrigerIdentite from "@/components/caces/CorrigerIdentite";
 // 3. générer la carte (PDF archivé au nom du testeur).
 // Ouvert le jour de l'examen et le lendemain (24 h), rouvert si le testeur
 // est placé sur une autre session CACES, ou sur autorisation de l'équipe.
+// 2026-12-14 : on choisit d'abord la session (en cours / à venir, puis
+// passées), puis on travaille sur les seuls candidats de cette session.
+
+const PHASE_LABELS = { en_cours: "En cours", a_venir: "À venir", passee: "Passée" };
 
 const errorDetail = (e, fallback) => e.response?.data?.detail || fallback;
 
 export default function TesteurCartes({ onCount }) {
   const [data, setData] = useState(null);
+  const [choix, setChoix] = useState(null);
 
   const load = () => api.get("/caces/testeur/cartes").then((r) => {
     setData(r.data);
@@ -37,19 +42,62 @@ export default function TesteurCartes({ onCount }) {
   if (!data.sessions.length) {
     return (
       <Card className="p-8 text-center border-dashed shadow-none">
-        <p className="text-gray-500">Aucune session CACES passée pour l'instant. Les cartes se génèrent à partir du jour de l'examen.</p>
+        <p className="text-gray-500">Aucune session CACES pour l'instant. Les cartes se génèrent à partir du jour de l'examen.</p>
       </Card>
+    );
+  }
+  const session = data.sessions.find((s) => s.stage_id === choix);
+  if (!session) {
+    const actives = data.sessions.filter((s) => s.phase !== "passee");
+    const passees = data.sessions.filter((s) => s.phase === "passee");
+    return (
+      <div className="space-y-5" data-testid="testeur-cartes">
+        <p className="text-sm text-gray-600">Choisissez la session pour faire les cartes de ses candidats.</p>
+        <ListeSessions titre="En cours et à venir" sessions={actives} onOpen={setChoix} vide="Aucune session en cours ou à venir." />
+        {passees.length > 0 && <ListeSessions titre="Sessions passées" sessions={passees} onOpen={setChoix} />}
+      </div>
     );
   }
   return (
     <div className="space-y-4" data-testid="testeur-cartes">
+      <Button variant="ghost" size="sm" onClick={() => { setChoix(null); load(); }} data-testid="cartes-retour">
+        <ArrowLeft size={14} className="mr-1" /> Toutes les sessions
+      </Button>
       <Card className="p-4 border border-blue-200 bg-blue-50/50 shadow-none text-sm text-gray-700 space-y-1">
         <p className="font-medium">Comment faire les cartes CACES® de vos candidats</p>
         <p>1. Déclarez pour chaque candidat les catégories obtenues (Admis) ou non (Ajourné), puis enregistrez.</p>
         <p>2. Pour chaque admis, vérifiez le nom et le prénom (bouton « Corriger nom / prénom »), complétez la date de naissance et prenez la photo en suivant le cadre. Le signataire (TAFIAL Roddy, Directeur) est mis automatiquement.</p>
         <p>3. Cliquez sur « Générer la carte ». Possible le jour de l'examen et le lendemain ; ensuite, demandez l'autorisation à l'équipe TDL.</p>
       </Card>
-      {data.sessions.map((s) => <SessionCartes key={s.stage_id} session={s} onChanged={load} />)}
+      <SessionCartes key={session.stage_id} session={session} onChanged={load} />
+    </div>
+  );
+}
+
+function ListeSessions({ titre, sessions, onOpen, vide }) {
+  return (
+    <div className="space-y-2">
+      <p className="overline">{titre}</p>
+      {!sessions.length && <p className="text-sm text-gray-500">{vide}</p>}
+      {sessions.map((s) => (
+        <button key={s.stage_id} type="button" onClick={() => onOpen(s.stage_id)} data-testid={`cartes-choix-${s.stage_id}`}
+          className="w-full text-left border border-gray-200 rounded-md p-3 bg-white hover:bg-gray-50 flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-medium text-sm">{s.formation_titre}</p>
+            <p className="text-xs text-gray-500">
+              Du {formatDateFR(s.date_debut)} au {formatDateFR(s.date_fin)}{s.lieu_ville ? ` · ${s.lieu_ville}` : ""} · examen le {formatDateFR(s.date_examen)} · {s.candidats.length} candidat(s)
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline">{PHASE_LABELS[s.phase] || s.phase}</Badge>
+            {s.fenetre.ouvert
+              ? <Badge className="bg-green-100 text-green-700 hover:bg-green-100"><LockOpen size={12} className="mr-1" /> Ouverte</Badge>
+              : <Badge className="bg-gray-200 text-gray-600 hover:bg-gray-200"><Lock size={12} className="mr-1" /> Fermée</Badge>}
+            {s.a_faire > 0 && <span className="rounded-full bg-red-600 text-white text-[10px] px-1.5">{s.a_faire} à faire</span>}
+            <CaretRight size={16} className="text-gray-400" />
+          </div>
+        </button>
+      ))}
     </div>
   );
 }

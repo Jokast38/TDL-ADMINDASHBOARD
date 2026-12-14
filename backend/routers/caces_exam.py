@@ -92,6 +92,18 @@ def exam_date(stage: dict) -> Optional[str]:
     return stage.get("date_examen_caces") or stage.get("date_fin") or stage.get("date_debut")
 
 
+def examen_ouvert(stage: dict, today: Optional[str] = None) -> bool:
+    """Épreuves théoriques accessibles aujourd'hui : le jour de l'examen, ou
+    plus tôt si l'Admin CACES / l'équipe a débloqué l'examen (2026-12-14),
+    du jour du déblocage jusqu'au jour de l'examen prévu."""
+    today = today or _today()
+    ex = exam_date(stage) or ""
+    if today == ex:
+        return True
+    debloque = stage.get("examen_debloque_le") or ""
+    return bool(debloque) and debloque <= today <= (ex or today)
+
+
 async def _caces_formation_ids() -> List[str]:
     return [f["id"] for f in await db.formations.find({"category": "CACES"}, {"_id": 0, "id": 1}).to_list(200)]
 
@@ -131,8 +143,8 @@ def _require_testeur(user: dict, stage: dict, *, exam_day: bool = False) -> None
         raise HTTPException(status_code=403, detail="Réservé au testeur CACES affecté à cette session")
     if not est_admin_caces(user):
         require_formateur_access(user, stage)
-    if exam_day and _today() != exam_date(stage):
-        raise HTTPException(status_code=403, detail=f"Disponible uniquement le jour de l'examen ({exam_date(stage)})")
+    if exam_day and not examen_ouvert(stage):
+        raise HTTPException(status_code=403, detail=f"Disponible uniquement le jour de l'examen ({exam_date(stage)}) — l'Admin CACES peut débloquer l'examen plus tôt")
 
 
 async def _candidats(stage: dict) -> List[dict]:
@@ -601,6 +613,26 @@ async def set_exam_date(sid: str, payload: ExamDateIn, user: dict = Depends(requ
     return {"date_examen": payload.date}
 
 
+class DeblocageIn(BaseModel):
+    debloque: bool = True
+
+
+@router.put("/sessions/{sid}/deblocage-examen")
+async def debloquer_examen(sid: str, payload: DeblocageIn, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
+    """Admin CACES / équipe : ouvre les épreuves théoriques (questionnaires,
+    corrigés, correction) dès aujourd'hui, avant la fin de la formation."""
+    stage = await _stage(sid)
+    if not await _is_caces(stage):
+        raise HTTPException(status_code=400, detail="Session non CACES")
+    today = _today()
+    if payload.debloque and today > (exam_date(stage) or today):
+        raise HTTPException(status_code=400, detail="Le jour de l'examen est passé")
+    champs = ({"examen_debloque_le": today, "examen_debloque_par": user.get("name")} if payload.debloque
+              else {"examen_debloque_le": None, "examen_debloque_par": None})
+    await db.stages.update_one({"id": sid}, {"$set": {**champs, "updated_at": now_iso()}})
+    return {**champs, "jour_examen": examen_ouvert({**stage, **champs}, today)}
+
+
 # ---------------------------------------------------------------------------
 # Session : vue du testeur / de l'équipe
 # ---------------------------------------------------------------------------
@@ -630,7 +662,9 @@ async def session_exam_state(sid: str, user: dict = Depends(get_current_user)):
     grilles = await db.caces_theorie_grilles.find({}, {"_id": 0, "numero": 1, "questions": 1}).to_list(10)
     doc_query = {"stage_id": sid} if _is_staff(user) else {"stage_id": sid, "testeur_id": user["id"]}
     return {
-        "is_caces": True, "stage_id": sid, "date_examen": exam_date(stage), "jour_examen": _today() == exam_date(stage),
+        "is_caces": True, "stage_id": sid, "date_examen": exam_date(stage), "jour_examen": examen_ouvert(stage),
+        "examen_debloque_le": stage.get("examen_debloque_le"), "examen_debloque_par": stage.get("examen_debloque_par"),
+        "peut_debloquer": _is_staff(user) and _today() < (exam_date(stage) or ""),
         "is_testeur": _is_testeur(user, stage), "max_candidats": CACES_MAX_CANDIDATS,
         "grilles_pretes": sorted(g["numero"] for g in grilles if g.get("questions")),
         "categories": list(CACES_CATEGORIES), "candidats": candidats,
@@ -780,6 +814,9 @@ async def download_answer_keys(sid: str, user: dict = Depends(get_current_user))
 
 class CorrectionIn(BaseModel):
     erreurs: List[int] = []
+    # Rattrapage (2026-12-14) : numéros (1..N, numérotation de la copie) que le
+    # testeur accorde comme justes alors que le candidat les a manqués de peu.
+    rattrapages: List[int] = []
     # Réponses cochées par le candidat, question par question (clé « t{thème}_{numéro} »
     # de la grille officielle) : le testeur recopie la copie, les erreurs sont déduites.
     reponses: Optional[Dict[str, Optional[bool]]] = None
@@ -807,7 +844,7 @@ async def _apply_result(student_id: str, category: Optional[str], field: str, re
 async def correct_paper(sid: str, cid: str, payload: CorrectionIn, user: dict = Depends(get_current_user)):
     stage = await _stage(sid)
     _require_testeur(user, stage)
-    if _today() < (exam_date(stage) or ""):
+    if _today() < (exam_date(stage) or "") and not examen_ouvert(stage):
         raise HTTPException(status_code=403, detail="La correction n'est possible qu'à partir du jour de l'examen")
     signature = await _signature_requise(user)
     copie = await db.caces_theorie_copies.find_one({"id": cid, "stage_id": sid}, {"_id": 0})
@@ -823,7 +860,15 @@ async def correct_paper(sid: str, cid: str, payload: CorrectionIn, user: dict = 
                    if payload.reponses.get(r489.qkey(q)) is None or bool(payload.reponses.get(r489.qkey(q))) != bool(q.get("reponse"))]
     if any(e < 1 or e > n for e in erreurs):
         raise HTTPException(status_code=400, detail=f"Numéros de questions entre 1 et {n}")
-    result = score_theorie(copie["questions"], erreurs)
+    # Seule une erreur peut être rattrapée ; elle compte alors comme bonne réponse.
+    rattrapages = sorted({int(r) for r in payload.rattrapages} & {int(e) for e in erreurs})
+    result = score_theorie(copie["questions"], [e for e in erreurs if e not in rattrapages])
+    if rattrapages:
+        result["rattrapages"] = rattrapages
+    if payload.reponses is not None:
+        # Questions manquées (numéro de la copie → clé de la grille) : le
+        # testeur choisit à l'écran celles qu'il accorde en rattrapage.
+        result["cles_erreurs"] = {str(e): r489.qkey(copie["questions"][e - 1]) for e in sorted(set(erreurs))}
     result.update({"date": today_iso(), "testeur_id": user["id"], "testeur_name": user.get("name"), "corrige_at": now_iso()})
     if payload.reponses is not None:
         result["reponses"] = {r489.qkey(q): payload.reponses.get(r489.qkey(q)) for q in copie["questions"]}
@@ -1049,7 +1094,7 @@ async def download_document(doc_id: str, user: dict = Depends(get_current_user))
         # Questionnaires et corrigés : pour le testeur, le jour de l'examen seulement.
         if doc["type"] in ("questionnaires", "corriges"):
             stage = await _stage(doc["stage_id"])
-            if _today() != exam_date(stage):
+            if not examen_ouvert(stage):
                 raise HTTPException(status_code=403, detail="Questionnaires et corrigés disponibles uniquement le jour de l'examen")
     data, _ = await get_object(doc["path"])
     safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in doc["titre"])[:80]

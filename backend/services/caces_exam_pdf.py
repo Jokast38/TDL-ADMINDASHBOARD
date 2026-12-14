@@ -361,6 +361,8 @@ def resultat_theorie_pdf(copie: dict, result: dict, stage: dict, testeur_name: s
     story.append(_p(f"Résultat : {'RÉUSSITE' if result['passed'] else 'ÉCHEC'}", "h"))
     if result.get("erreurs"):
         story.append(_p("Questions non validées (numéros de la copie) : " + ", ".join(str(n) for n in result["erreurs"]), "small"))
+    if result.get("rattrapages"):
+        story.append(_p("Questions accordées par le testeur (rattrapage) : " + ", ".join(str(n) for n in result["rattrapages"]), "small"))
     story.append(Spacer(1, 12))
     story.append(_signature_block("Le testeur", testeur_name, signature_png))
     doc.build(story, onFirstPage=_footer("CACES® R.489 — résultat théorique"), onLaterPages=_footer("CACES® R.489 — résultat théorique"))

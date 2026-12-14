@@ -517,7 +517,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
                 </Button>
                 )}
                 <p className="text-center text-xs text-gray-400">
-                  {payerEnLigne ? "Paiement sécurisé par Stripe" : "Sans engagement · Réponse sous 24h ouvrées"} · Ou appelez le <a href="tel:0180907244" className="font-bold underline">01 80 90 72 49</a>
+                  {payerEnLigne ? "Paiement sécurisé par Stripe" : "Sans engagement · Réponse sous 24h ouvrées"} · Ou appelez le <a href="tel:+33180907249" className="font-bold underline">01 80 90 72 49</a>
                 </p>
               </form>
             )}

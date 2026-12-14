@@ -27,10 +27,12 @@ const PHONE_RE = /^(0[1-9]\d{8}|\+33[1-9]\d{8})$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isValidPhone = (v) => PHONE_RE.test((v || "").replace(/[\s.\-]/g, ""));
 
-// Catégorie(s) de formation pour lesquelles on demande de choisir une session
-// (date + centre) disponible avant les infos personnelles — pour l'instant
-// uniquement la récupération de points, sur demande explicite.
+// Choix de la session (date + centre) avant les infos personnelles : toujours
+// pour la récupération de points (choix obligatoire), et depuis le 2026-12-14
+// pour toute formation qui a des sessions à venir (choix facultatif) — sans
+// session à venir, on passe directement aux coordonnées.
 const SESSION_STEP_CATEGORIES = ["PERMIS"];
+const choixSessionObligatoire = (f) => SESSION_STEP_CATEGORIES.includes(f?.category);
 
 export default function PublicInscription() {
   const [params] = useSearchParams();
@@ -96,6 +98,22 @@ export default function PublicInscription() {
     return () => { cancelled = true; };
   }, [paiementResult, returnedInscriptionId]);
 
+  // Sessions à venir de la formation : étape « Choisir une session » si la
+  // formation en a (ou si le choix est obligatoire), sinon coordonnées.
+  const ouvrirChoixSession = async (f) => {
+    setLoadingSessions(true);
+    setStep(1.5);
+    let data = [];
+    try {
+      data = (await api.get("/stages/public/available", { params: { formation_id: f.id } })).data || [];
+    } catch {
+      data = [];
+    }
+    setSessions(data);
+    setLoadingSessions(false);
+    if (!data.length && !choixSessionObligatoire(f)) setStep(2);
+  };
+
   useEffect(() => {
     api.get("/formations", { params: { active_only: true } }).then((r) => {
       setFormations(r.data);
@@ -106,16 +124,7 @@ export default function PublicInscription() {
         // droit à l'étape 2 (infos perso) en court-circuitant le choix de
         // session — reproduit ici la même logique que pickFormation(), qui ne
         // s'exécute normalement que lors d'un choix fait DANS cette page.
-        if (SESSION_STEP_CATEGORIES.includes(preselected.category)) {
-          setLoadingSessions(true);
-          setStep(1.5);
-          api.get("/stages/public/available", { params: { formation_id: preselected.id } })
-            .then((res) => setSessions(res.data))
-            .catch(() => setSessions([]))
-            .finally(() => setLoadingSessions(false));
-        } else {
-          setStep(2);
-        }
+        ouvrirChoixSession(preselected);
       }
     });
     api.get("/payments/public-status").then((r) => setPaymentsEnabled(r.data.enabled)).catch(() => setPaymentsEnabled(false));
@@ -213,26 +222,13 @@ export default function PublicInscription() {
   useEffect(() => {
     setCacesCategories(categoriesDepuisTitre(selected?.title).filter((c) => CACES_CATEGORIES_PROPOSEES.includes(c)));
   }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const needsSessionStep = selected && SESSION_STEP_CATEGORIES.includes(selected.category);
+  const needsSessionStep = selected && (choixSessionObligatoire(selected) || sessions.length > 0);
 
   const pickFormation = async (f) => {
     setFormationId(f.id);
     setSelectedStageId("");
     setVisibleSessions(SESSIONS_PAR_PAGE);
-    if (SESSION_STEP_CATEGORIES.includes(f.category)) {
-      setLoadingSessions(true);
-      setStep(1.5);
-      try {
-        const { data } = await api.get("/stages/public/available", { params: { formation_id: f.id } });
-        setSessions(data);
-      } catch {
-        setSessions([]);
-      } finally {
-        setLoadingSessions(false);
-      }
-    } else {
-      setStep(2);
-    }
+    await ouvrirChoixSession(f);
   };
 
   return (
@@ -348,6 +344,14 @@ export default function PublicInscription() {
             <p className="overline">Étape 2 / 4</p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-1 mb-2">Choisir une session</h1>
             <p className="text-gray-500 mb-6">Formation choisie : <strong>{selected.title}</strong> — places restantes en temps réel.</p>
+            {!choixSessionObligatoire(selected) && sessions.length > 0 && (
+              <p className="text-sm text-gray-500 -mt-4 mb-6">
+                Aucune date ne vous convient ?{" "}
+                <button type="button" className="underline font-medium text-black" onClick={() => { setSelectedStageId(""); setStep(2); }} data-testid="skip-session">
+                  Continuer sans choisir de date
+                </button>{" "}— un conseiller vous proposera la prochaine session.
+              </p>
+            )}
             {loadingSessions ? (
               <p className="text-gray-400 text-center py-12">Chargement des sessions disponibles...</p>
             ) : sessions.length ? (
@@ -404,7 +408,7 @@ export default function PublicInscription() {
           <div data-testid="step-2">
             <p className="overline">Étape {needsSessionStep ? "3 / 4" : "2 / 3"}</p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-1 mb-2">Vos informations</h1>
-            <p className="text-gray-500 mb-6">Formation choisie : <strong>{selected.title}</strong>{formuleSel ? ` — ${formuleSel.libelle}` : ""} — {prixChoisi}€</p>
+            <p className="text-gray-500 mb-6">Formation choisie : <strong>{selected.title}</strong>{formuleSel ? ` — ${formuleSel.libelle}` : ""} — {prixChoisi > 0 ? `${Number(prixChoisi).toLocaleString("fr-FR")} €` : "Sur devis"}</p>
             <Card className="p-6 border border-gray-200 rounded-md shadow-none">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

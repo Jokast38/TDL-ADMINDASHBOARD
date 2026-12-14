@@ -145,12 +145,22 @@ async def _etat_session(stage: dict, user: dict) -> dict:
 
 @router.get("/testeur/cartes")
 async def mes_cartes(user: dict = Depends(get_current_user)):
-    """Sessions CACES du testeur dont l'examen est passé (les 10 dernières)."""
+    """Sessions CACES du testeur, choisies une par une à l'écran (2026-12-14) :
+    en cours et à venir (candidats de la session), puis les 10 dernières
+    passées. Chaque session porte sa `phase`."""
     if user.get("role") != "animateur" or (user.get("titre") or "") != TITRE_TESTEUR:
         raise HTTPException(status_code=403, detail="Réservé aux testeurs CACES")
     today = _today()
-    sessions = [s for s in await _sessions_caces_du_testeur(user["id"]) if (exam_date(s) or "9999") <= today][:10]
-    return {"sessions": [await _etat_session(s, user) for s in sessions]}
+    toutes = await _sessions_caces_du_testeur(user["id"])
+    actives = [s for s in toutes if (s.get("date_fin") or s.get("date_debut") or "") >= today]
+    passees = [s for s in toutes if (s.get("date_fin") or s.get("date_debut") or "") < today][:10]
+    out = []
+    for s in sorted(actives, key=lambda s: s.get("date_debut") or "") + passees:
+        etat = await _etat_session(s, user)
+        etat["phase"] = ("a_venir" if (s.get("date_debut") or "") > today
+                         else "en_cours" if (s.get("date_fin") or s.get("date_debut") or "") >= today else "passee")
+        out.append(etat)
+    return {"sessions": out}
 
 
 @router.get("/sessions/{sid}/cartes")

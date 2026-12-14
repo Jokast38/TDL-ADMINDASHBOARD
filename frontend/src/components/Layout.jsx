@@ -180,9 +180,9 @@ export default function Layout({ children }) {
             to="/change-password"
             className={`w-full flex items-center ${collapsed ? "justify-center" : "justify-center gap-2"} px-3 py-2 rounded-md text-sm font-medium border border-gray-300 hover:bg-gray-100 text-gray-700 transition-colors mb-2`}
             data-testid="change-password-link"
-            title={collapsed ? "Changer mon mot de passe" : undefined}
+            title={collapsed ? "Mon compte : email, mot de passe" : undefined}
           >
-            <Key size={16} /> {!collapsed && "Changer mon mot de passe"}
+            <Key size={16} /> {!collapsed && "Mon compte (email, mot de passe)"}
           </Link>
           <button
             onClick={handleLogout}

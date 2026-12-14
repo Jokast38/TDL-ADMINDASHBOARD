@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { FilePdf, Lock, Shuffle, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive, Users } from "@phosphor-icons/react";
+import { FilePdf, Lock, LockOpen, Shuffle, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive, Users } from "@phosphor-icons/react";
 import CorrigerIdentite from "@/components/caces/CorrigerIdentite";
 import { formatDateFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
@@ -77,6 +77,21 @@ export default function CacesExamPanel({ stage }) {
     }
   };
 
+  // Admin CACES / équipe : ouvrir les épreuves avant la fin de la formation (2026-12-14).
+  const debloquer = async (debloque) => {
+    if (debloque && !window.confirm("Débloquer l'examen dès aujourd'hui ? Les questionnaires, corrigés et la correction deviennent accessibles au testeur jusqu'au jour de l'examen prévu.")) return;
+    setBusy(true);
+    try {
+      await api.put(`/caces/sessions/${stage.id}/deblocage-examen`, { debloque });
+      toast.success(debloque ? "Examen débloqué" : "Déblocage annulé");
+      load();
+    } catch (e) {
+      toast.error(await errorDetail(e, "Action impossible"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="mt-8 pt-6 border-t border-gray-200 space-y-4" data-testid="caces-exam-panel">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -125,9 +140,22 @@ export default function CacesExamPanel({ stage }) {
         </TabsContent>
 
         <TabsContent value="theorie" className="space-y-3">
+          {state.examen_debloque_le && jourExamen && (
+            <Card className="p-3 border border-amber-200 bg-amber-50 shadow-none flex flex-wrap items-center justify-between gap-2 text-sm text-amber-800" data-testid="caces-examen-debloque">
+              <span>Examen débloqué le {formatDateFR(state.examen_debloque_le)}{state.examen_debloque_par ? ` par ${state.examen_debloque_par}` : ""}, avant le jour prévu ({formatDateFR(state.date_examen)}).</span>
+              {state.peut_debloquer && (
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => debloquer(false)}>Annuler le déblocage</Button>
+              )}
+            </Card>
+          )}
           {!jourExamen ? (
-            <Card className="p-4 border border-gray-200 bg-gray-50 shadow-none flex items-center gap-2 text-sm text-gray-600">
-              <Lock size={16} /> Questionnaires disponibles uniquement le jour de l'examen ({formatDateFR(state.date_examen)}).
+            <Card className="p-4 border border-gray-200 bg-gray-50 shadow-none flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600">
+              <span className="flex items-center gap-2"><Lock size={16} /> Questionnaires disponibles uniquement le jour de l'examen ({formatDateFR(state.date_examen)}).</span>
+              {state.peut_debloquer && (
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => debloquer(true)} data-testid="caces-debloquer-examen">
+                  <LockOpen size={14} className="mr-1" /> Débloquer l'examen maintenant
+                </Button>
+              )}
             </Card>
           ) : !state.grilles_pretes.length ? (
             <p className="text-sm text-amber-700">Aucune grille de questions n'est encore saisie : l'équipe doit les ajouter sur la page CACES.</p>
@@ -266,6 +294,8 @@ function TrueFalseCorrection({ stage, candidat, onClose, onSaved }) {
   const [grille, setGrille] = useState(null);
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(copie?.resultat || null);
+  // Rattrapage (2026-12-14) : questions manquées que le testeur accorde (numéros de la copie).
+  const [accordees, setAccordees] = useState(new Set(copie?.resultat?.rattrapages || []));
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -277,13 +307,17 @@ function TrueFalseCorrection({ stage, candidat, onClose, onSaved }) {
   const total = (grille?.themes || []).reduce((n, t) => n + t.questions.length, 0);
   const filled = Object.values(answers).filter((v) => v === true || v === false).length;
   const set = (key, value) => setAnswers((a) => ({ ...a, [key]: a[key] === value ? null : value }));
+  const libelles = Object.fromEntries((grille?.themes || []).flatMap((t) => t.questions.map((q) => [q.key, `Thème ${t.num} · Q${q.numero}`])));
+  const manquees = Object.entries(result?.cles_erreurs || {}).map(([n, key]) => ({ n: Number(n), label: libelles[key] || `Question ${n}` }));
+  const accorder = (n) => setAccordees((s) => { const x = new Set(s); x.has(n) ? x.delete(n) : x.add(n); return x; });
 
   const save = async () => {
     if (filled < total && !window.confirm(`${total - filled} question(s) sans réponse : elles compteront comme fausses. Enregistrer quand même ?`)) return;
     setSaving(true);
     try {
-      const { data } = await api.post(`/caces/sessions/${stage.id}/theorie/copies/${copie.id}/correction`, { reponses: answers });
+      const { data } = await api.post(`/caces/sessions/${stage.id}/theorie/copies/${copie.id}/correction`, { reponses: answers, rattrapages: [...accordees] });
       setResult(data);
+      setAccordees(new Set(data.rattrapages || []));
       toast.success(data.passed ? "Théorie réussie — copie corrigée enregistrée" : "Théorie échouée — copie corrigée enregistrée");
       onSaved();
     } catch (e) {
@@ -336,6 +370,21 @@ function TrueFalseCorrection({ stage, candidat, onClose, onSaved }) {
             {Object.values(result.par_theme || {}).map((t) => (
               <p key={t.label} className="text-xs">{t.label} : {t.bonnes}/{t.total}{t.pct !== null && t.pct < 50 ? " — sous la moyenne" : ""}</p>
             ))}
+            {manquees.length > 0 && (
+              <div className="mt-2" data-testid="caces-rattrapage">
+                <p className="text-xs text-gray-700">
+                  <b>Rattrapage</b> — touchez une question manquée de peu pour l'accorder, puis « Enregistrer la correction ».
+                </p>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {manquees.map(({ n, label }) => (
+                    <button key={n} type="button" onClick={() => accorder(n)} data-testid={`caces-rattraper-${n}`}
+                      className={`text-[11px] px-2 h-7 rounded border ${accordees.has(n) ? "bg-amber-500 text-white border-amber-500" : "bg-white text-red-700 border-red-300 hover:bg-red-50"}`}>
+                      {label}{accordees.has(n) ? " — accordée" : ""}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <Button size="sm" variant="outline" className="mt-2"
               onClick={() => downloadPdf(`/caces/sessions/${stage.id}/theorie/copies/${copie.id}/copie.pdf`, `copie_corrigee_${copie.numero_copie}.pdf`)}>
               <FilePdf size={14} className="mr-1" /> Copie corrigée (PDF)
@@ -356,22 +405,37 @@ function TrueFalseCorrection({ stage, candidat, onClose, onSaved }) {
 function ErrorsCorrection({ stage, candidat, onClose, onSaved }) {
   const copie = candidat?.copie;
   const [wrong, setWrong] = useState(new Set());
+  // Rattrapage (2026-12-14) : erreurs que le testeur accorde (comptées justes).
+  const [accordees, setAccordees] = useState(new Set());
   const [result, setResult] = useState(null);
   const [saving, setSaving] = useState(false);
   const total = copie?.nb_questions || 0;
 
   useEffect(() => {
-    setWrong(new Set(copie?.resultat?.erreurs || []));
+    const ratt = copie?.resultat?.rattrapages || [];
+    setWrong(new Set([...(copie?.resultat?.erreurs || []), ...ratt]));
+    setAccordees(new Set(ratt));
     setResult(copie?.resultat || null);
   }, [copie]);
 
   if (!candidat) return null;
-  const toggle = (n) => setWrong((s) => { const x = new Set(s); x.has(n) ? x.delete(n) : x.add(n); return x; });
+  // Un toucher : erreur ; deuxième toucher : accordée (rattrapage) ; troisième : juste.
+  const toggle = (n) => {
+    if (!wrong.has(n)) {
+      setWrong((s) => new Set(s).add(n));
+    } else if (!accordees.has(n)) {
+      setAccordees((s) => new Set(s).add(n));
+    } else {
+      setWrong((s) => { const x = new Set(s); x.delete(n); return x; });
+      setAccordees((s) => { const x = new Set(s); x.delete(n); return x; });
+    }
+  };
+  const nbErreurs = wrong.size - accordees.size;
 
   const save = async () => {
     setSaving(true);
     try {
-      const { data } = await api.post(`/caces/sessions/${stage.id}/theorie/copies/${copie.id}/correction`, { erreurs: [...wrong] });
+      const { data } = await api.post(`/caces/sessions/${stage.id}/theorie/copies/${copie.id}/correction`, { erreurs: [...wrong], rattrapages: [...accordees] });
       setResult(data);
       toast.success(data.passed ? "Théorie réussie — résultat enregistré" : "Théorie échouée — résultat enregistré");
       onSaved();
@@ -389,13 +453,16 @@ function ErrorsCorrection({ stage, candidat, onClose, onSaved }) {
           <DialogTitle className="font-display">Correction — {candidat.student_name} (copie n°{copie.numero_copie})</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-gray-600">
-          Avec le corrigé de cette copie, touchez les numéros des réponses <b>fausses ou absentes</b>. {wrong.size} erreur(s) — {total - wrong.size}/{total} bonnes réponses.
+          Avec le corrigé de cette copie, touchez les numéros des réponses <b>fausses ou absentes</b>. Touchez une deuxième fois pour
+          <b> accorder</b> une réponse manquée de peu (rattrapage, en orange), une troisième fois pour annuler.
+          {" "}{nbErreurs} erreur(s){accordees.size ? `, ${accordees.size} accordée(s)` : ""} — {total - nbErreurs}/{total} bonnes réponses.
         </p>
         <div className="grid grid-cols-10 gap-1">
           {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
             <button
               key={n} type="button" onClick={() => toggle(n)}
-              className={`h-9 rounded text-sm font-medium border ${wrong.has(n) ? "bg-red-600 text-white border-red-600" : "bg-white border-gray-200 hover:bg-gray-50"}`}
+              className={`h-9 rounded text-sm font-medium border ${accordees.has(n) ? "bg-amber-500 text-white border-amber-500"
+                : wrong.has(n) ? "bg-red-600 text-white border-red-600" : "bg-white border-gray-200 hover:bg-gray-50"}`}
             >
               {n}
             </button>
@@ -418,6 +485,29 @@ function ErrorsCorrection({ stage, candidat, onClose, onSaved }) {
   );
 }
 
+// Durée saisie par le testeur (« 4 min », « 4 », « 4:30 », « 1h05 », « 90 s ») → minutes.
+export function minutesDe(texte) {
+  const s = String(texte || "").trim().toLowerCase().replace(",", ".");
+  if (!s) return null;
+  let m = s.match(/^(\d+)\s*h\s*(\d+)?/);
+  if (m) return Number(m[1]) * 60 + Number(m[2] || 0);
+  m = s.match(/^(\d+):(\d{1,2})$/);
+  if (m) return Number(m[1]) + Number(m[2]) / 60;
+  m = s.match(/^(\d+(?:\.\d+)?)\s*(s|sec|secondes?)$/);
+  if (m) return Number(m[1]) / 60;
+  m = s.match(/^(\d+(?:\.\d+)?)\s*(min|mn|m|minutes?)?$/);
+  return m ? Number(m[1]) : null;
+}
+
+// Heure de fin proposée = début + T1 + T2 + T3 (2026-12-14), arrondie à la minute supérieure.
+export function heureFinProposee(debut, temps) {
+  const mins = temps.map(minutesDe).filter((v) => v !== null);
+  if (!/^\d{1,2}:\d{2}$/.test(debut || "") || !mins.length) return null;
+  const [h, mn] = debut.split(":").map(Number);
+  const fin = (h * 60 + mn + Math.ceil(mins.reduce((a, b) => a + b, 0))) % (24 * 60);
+  return `${String(Math.floor(fin / 60)).padStart(2, "0")}:${String(fin % 60).padStart(2, "0")}`;
+}
+
 function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
   const [category, setCategory] = useState("");
   const [grille, setGrille] = useState(null);
@@ -426,12 +516,20 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
   const [observations, setObservations] = useState("");
   // Fiche officielle TDL : horaires et temps des 3 séquences (prise de poste, conduite + manœuvres, fin de poste).
   const [horaires, setHoraires] = useState({ heure_debut: "", heure_fin: "", T1: "", T2: "", T3: "" });
+  // Tant que le testeur ne tape pas lui-même l'heure de fin, elle suit début + T1 + T2 + T3.
+  const [finAuto, setFinAuto] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setCategory(""); setGrille(null); setNotes({}); setChariot(""); setObservations("");
     setHoraires({ heure_debut: "", heure_fin: "", T1: "", T2: "", T3: "" });
+    setFinAuto(true);
   }, [candidat]);
+  const majHoraires = (patch) => setHoraires((h) => {
+    const next = { ...h, ...patch };
+    const prop = finAuto ? heureFinProposee(next.heure_debut, [next.T1, next.T2, next.T3]) : null;
+    return prop ? { ...next, heure_fin: prop } : next;
+  });
   useEffect(() => {
     if (!category) return;
     api.get(`/caces/grilles-pratiques/${category}`).then((r) => { setGrille(r.data); setNotes({}); }).catch(() => toast.error("Grille non chargée"));
@@ -502,17 +600,21 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2" data-testid="caces-practical-horaires">
           <label className="text-[11px] text-gray-500">Début
-            <Input type="time" value={horaires.heure_debut} onChange={(e) => setHoraires({ ...horaires, heure_debut: e.target.value })} />
+            <Input type="time" value={horaires.heure_debut} onChange={(e) => majHoraires({ heure_debut: e.target.value })} />
           </label>
-          <label className="text-[11px] text-gray-500">Fin
-            <Input type="time" value={horaires.heure_fin} onChange={(e) => setHoraires({ ...horaires, heure_fin: e.target.value })} />
+          <label className="text-[11px] text-gray-500">Fin{finAuto && horaires.heure_fin ? " (calculée)" : ""}
+            <Input type="time" value={horaires.heure_fin} data-testid="caces-practical-fin"
+              onChange={(e) => { setFinAuto(!e.target.value); setHoraires({ ...horaires, heure_fin: e.target.value }); }} />
           </label>
           {[["T1", "T1 prise de poste"], ["T2", "T2 conduite + manœuvres"], ["T3", "T3 fin de poste"]].map(([k, label]) => (
             <label key={k} className="text-[11px] text-gray-500">{label}
-              <Input placeholder="ex. 4 min" value={horaires[k]} onChange={(e) => setHoraires({ ...horaires, [k]: e.target.value })} />
+              <Input placeholder="ex. 4 min" value={horaires[k]} onChange={(e) => majHoraires({ [k]: e.target.value })} />
             </label>
           ))}
         </div>
+        <p className="text-[11px] text-gray-400 -mt-1">
+          L'heure de fin est proposée automatiquement : début + T1 + T2 + T3 (ex. « 4 min », « 4:30 », « 1h05 »). Vous pouvez la corriger.
+        </p>
         {grille && (
           <>
             <p className="text-xs text-gray-500">{grille.libelle}</p>

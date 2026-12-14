@@ -13,7 +13,8 @@ export const formuleChoisie = (formation, cle) => {
 export const prixFormation = (formation) => {
   const fs = formulesDe(formation);
   const eur = (n) => `${Number(n).toLocaleString("fr-FR")} €`;
-  if (!fs.length) return eur(formation?.price || 0);
+  // Pas de prix (SSIAP 2 / 3…) : « Sur devis », jamais « 0 € » (2026-12-14).
+  if (!fs.length) return formation?.price > 0 ? eur(formation.price) : "Sur devis";
   const prix = fs.map((f) => f.prix);
   const min = Math.min(...prix), max = Math.max(...prix);
   return min === max ? eur(min) : `${eur(min)} à ${eur(max)}`;

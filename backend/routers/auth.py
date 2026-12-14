@@ -19,6 +19,7 @@ from services.password_reset import create_reset_token, send_reset_link_email
 from services import twofa
 from services.security_log import log_security_event
 from fastapi import HTTPException
+from pydantic import BaseModel, EmailStr
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -172,6 +173,33 @@ async def change_password(payload: ChangePasswordIn, user: dict = Depends(get_cu
         {"$set": {"password_hash": hash_password(payload.new_password), "must_change_password": False, "updated_at": now_iso()}},
     )
     return {"ok": True}
+
+
+class EmailChangeIn(BaseModel):
+    new_email: EmailStr
+    password: str
+
+
+class EmailConfirmIn(BaseModel):
+    token: str
+
+
+@router.post("/email/demande")
+async def demande_changement_email(payload: EmailChangeIn, user: dict = Depends(get_current_user)):
+    """Changement d'email par l'utilisateur (tous les espaces, 2026-12-14) :
+    mot de passe exigé, lien de confirmation envoyé à la nouvelle adresse —
+    services/email_change.py."""
+    full_user = await db.users.find_one({"id": user["id"]}, {"_id": 0})
+    if not full_user or not verify_password(payload.password, full_user.get("password_hash") or ""):
+        raise HTTPException(status_code=401, detail="Mot de passe incorrect")
+    from services import email_change
+    return await email_change.demander(full_user, payload.new_email)
+
+
+@router.post("/email/confirmer")
+async def confirmer_changement_email(payload: EmailConfirmIn):
+    from services import email_change
+    return await email_change.confirmer(payload.token)
 
 
 @router.post("/logout")

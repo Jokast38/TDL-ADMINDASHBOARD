@@ -91,6 +91,13 @@ async def _staff(request: Request) -> Optional[dict]:
 
 @router.post("/inscriptions")
 async def create_inscription(payload: InscriptionIn, request: Request):
+    return await creer_inscription(payload, request)
+
+
+async def creer_inscription(payload: InscriptionIn, request: Request, *, naissance_facultative: bool = False):
+    """Création d'une inscription. `naissance_facultative` : demandes des pages
+    formations (routers/demandes_pages.py), qui ne demandent pas la date de
+    naissance CACES — le dossier la réclame ensuite."""
     formation = await db.formations.find_one({"id": payload.formation_id}, {"_id": 0})
     if not formation:
         raise HTTPException(status_code=404, detail="Formation introuvable")
@@ -173,7 +180,7 @@ async def create_inscription(payload: InscriptionIn, request: Request):
             raise HTTPException(status_code=409, detail="Cette session est complète.")
 
     naissance = _date_naissance(payload.date_naissance)
-    if formation.get("category") == "CACES" and not naissance and not await _staff(request):
+    if formation.get("category") == "CACES" and not naissance and not naissance_facultative and not await _staff(request):
         raise HTTPException(status_code=400, detail="La date de naissance est obligatoire pour une formation CACES")
 
     user = await db.users.find_one({"email": payload.student_email.lower()})

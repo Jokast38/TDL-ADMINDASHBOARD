@@ -143,6 +143,8 @@ def _score_box(page: fitz.Page, resultat: dict) -> None:
     lines = ["Résultat de l'épreuve théorique"]
     for t in (resultat.get("par_theme") or {}).values():
         lines.append(f"{t['label']} : {t['bonnes']}/{t['total']}")
+    if resultat.get("rattrapages"):
+        lines.append("Accordées par le testeur : " + ", ".join(str(n) for n in resultat["rattrapages"]))
     lines.append(f"Total : {resultat.get('bonnes')}/{resultat.get('total')} - {'FAVORABLE' if resultat.get('passed') else 'DÉFAVORABLE'}")
     h = 12 * len(lines) + 10
     box = fitz.Rect(40, A4.height - h - 20, 360, A4.height - 20)

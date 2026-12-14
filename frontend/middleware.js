@@ -41,7 +41,7 @@ const PAGE_SSR_REGEX = /^\/(blog|formations)\/[^/]+\/?$/;
 // d'erreur : avant, /page-xyz répondait 200 et pouvait être indexée.
 // Penser à ajouter ici toute nouvelle page publique créée dans App.js.
 const PAGES_FIXES = new Set([
-  "/", "/login", "/forgot-password", "/reset-password", "/change-password",
+  "/", "/login", "/forgot-password", "/reset-password", "/change-password", "/confirmer-email",
   "/inscription", "/formations", "/kami-street", "/blog", "/offre-fidelite",
   "/stage-recuperation-points", "/stage-recuperation-points/merci",
   "/offre-flash-point", "/offre-flash-points", "/offre-flash-points/merci",

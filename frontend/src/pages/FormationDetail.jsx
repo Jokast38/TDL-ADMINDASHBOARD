@@ -32,6 +32,20 @@ const CATEGORY_PROGRAM_PDF = {
   VENTE: "/doc/programme_externe_TP_conseiller_de_vente_TDL_Qualiopi_CFA-2.pdf",
 };
 
+// Meta description de 158 caractères maximum, jamais coupée en plein mot
+// (même règle que backend services/page_seo.py meta_description).
+function metaDescription(texte, limite = 158) {
+  const t = (texte || "").replace(/[#*_>[\]`]/g, "").split(/\s+/).filter(Boolean).join(" ");
+  if (t.length <= limite) return t;
+  let out = "";
+  for (const p of t.split(/(?<=[.!?])\s+/)) {
+    if (out.length + p.length + (out ? 1 : 0) > limite) break;
+    out = out ? `${out} ${p}` : p;
+  }
+  if (out.length >= 90) return out;
+  return `${t.slice(0, limite - 1).replace(/\s+\S*$/, "").replace(/[\s,;:—–(-]+$/, "")}…`;
+}
+
 export default function FormationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -57,7 +71,7 @@ export default function FormationDetail() {
         setOthers(data.filter((f) => f.category === found.category && f.id !== found.id).slice(0, 3));
         setPageMeta({
           title: `${found.title} — TDL Formation`,
-          description: (found.description || "").slice(0, 155) || `${found.title} — formation professionnelle chez TDL Formation, Épinay-sur-Seine (93) et Creil (60).`,
+          description: metaDescription(found.description) || `${found.title} — formation professionnelle chez TDL Formation, Épinay-sur-Seine (93) et Creil (60).`,
           path: `/formations/${found.slug || found.id}`,
         });
       }

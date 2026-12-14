@@ -18,6 +18,7 @@ const Landing = lazy(() => import("@/pages/Landing"));
 const Login = lazy(() => import("@/pages/Login"));
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const ConfirmerEmail = lazy(() => import("@/pages/ConfirmerEmail"));
 const ChangePassword = lazy(() => import("@/pages/ChangePassword"));
 const PublicInscription = lazy(() => import("@/pages/PublicInscription"));
 const FormationDetail = lazy(() => import("@/pages/FormationDetail"));
@@ -174,6 +175,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/confirmer-email" element={<ConfirmerEmail />} />
             <Route path="/change-password" element={
               <ProtectedRoute><ChangePassword /></ProtectedRoute>
             } />

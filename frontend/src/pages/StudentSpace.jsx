@@ -13,7 +13,7 @@ import { formatDateFR } from "@/lib/dateFormat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   SignOut, FileArrowUp, FolderOpen, Warning, CheckCircle, XCircle, ThumbsUp, ThumbsDown,
-  CalendarCheck, ArrowSquareOut, CreditCard, Clock, Sparkle, MapPin, Eraser, FilePdf, Signature,
+  CalendarCheck, ArrowSquareOut, CreditCard, Clock, Sparkle, MapPin, Eraser, FilePdf, Signature, UserCircle,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import ChatWidget from "@/components/ChatWidget";
@@ -633,6 +633,9 @@ export default function StudentSpace() {
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
             <span className="text-sm hidden md:inline">Bonjour, <b>{user?.name}</b></span>
+            <Button variant="outline" size="sm" onClick={() => navigate("/change-password")} data-testid="student-mon-compte" title="Changer mon email ou mon mot de passe">
+              <UserCircle size={14} className="sm:mr-1" /> <span className="hidden sm:inline">Mon compte</span>
+            </Button>
             <Button variant="outline" size="sm" onClick={async () => { await logout(); navigate("/"); }} data-testid="student-logout">
               <SignOut size={14} className="sm:mr-1" /> <span className="hidden sm:inline">Déconnexion</span>
             </Button>
