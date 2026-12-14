@@ -189,3 +189,40 @@ async def list_live_sessions(module_id: Optional[str] = None) -> list[Dict[str, 
 
 async def book_followup(followup_id: str, live_session_id: str) -> None:
     await _call("POST", f"/api/v1/followups/{followup_id}/book", json={"live_session_id": live_session_id})
+
+
+# ── Photo d'identité (14/12/2026, même principe que les dossiers CACES) ──────────────────
+# _call()/_request() forcent du JSON (Content-Type + r.json()), inadaptés à un
+# upload/téléchargement d'image - requêtes dédiées ici, sans passer par ces helpers.
+def _photo_headers() -> Dict[str, str]:
+    return {"Authorization": f"Bearer {_api_key()}"}
+
+
+async def upload_apprenant_photo(apprenant_id: str, content: bytes, filename: str, content_type: str) -> None:
+    def _do():
+        return requests.post(
+            f"{TDL_BRAIN_API_URL}/api/v1/apprenants/{apprenant_id}/photo",
+            headers=_photo_headers(),
+            files={"file": (filename, content, content_type or "image/jpeg")},
+            timeout=20,
+        )
+
+    r = await asyncio.to_thread(_do)
+    if r.status_code >= 300:
+        raise TdlBrainError(f"TDL Brain a renvoyé une erreur ({r.status_code}) : {r.text[:300]}")
+
+
+async def get_apprenant_photo(apprenant_id: str) -> tuple[bytes, str]:
+    def _do():
+        return requests.get(
+            f"{TDL_BRAIN_API_URL}/api/v1/apprenants/{apprenant_id}/photo",
+            headers=_photo_headers(),
+            timeout=20,
+        )
+
+    r = await asyncio.to_thread(_do)
+    if r.status_code == 404:
+        raise TdlBrainError("Aucune photo enregistrée")
+    if r.status_code >= 300:
+        raise TdlBrainError(f"TDL Brain a renvoyé une erreur ({r.status_code}) : {r.text[:300]}")
+    return r.content, r.headers.get("Content-Type", "image/jpeg")

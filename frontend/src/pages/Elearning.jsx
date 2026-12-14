@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateTimeFR } from "@/lib/dateFormat";
+import PhotoCapture from "@/components/PhotoCapture";
 import { GraduationCap, MagnifyingGlass, CheckCircle, Lock, LockOpen, Phone, EnvelopeSimple, ClockCounterClockwise } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
@@ -760,6 +761,15 @@ export default function Elearning() {
                       Enregistrer
                     </Button>
                   </div>
+                </div>
+              )}
+              {activityFor && (
+                <div className="rounded-md border border-zinc-200 p-2">
+                  <PhotoCapture
+                    uploadUrl={`/elearning/apprenants/${activityFor.id}/photo`}
+                    fetchUrl={`/elearning/apprenants/${activityFor.id}/photo`}
+                    label="Photo d'identité"
+                  />
                 </div>
               )}
               {dossier && (

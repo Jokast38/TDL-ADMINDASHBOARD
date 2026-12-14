@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from core.config import CRM_SYNC_SECRET
@@ -148,6 +149,32 @@ async def update_apprenant_cma_dossier(apprenant_id: str, payload: CmaDossierUpd
         raise HTTPException(status_code=400, detail=str(e))
     except tdl_brain.TdlBrainError as e:
         raise HTTPException(status_code=502, detail=str(e))
+
+
+# Photo d'identité façon carte CACES (14/12/2026, même composant que
+# frontend/src/components/PhotoCapture.jsx déjà utilisé pour les dossiers CACES) : capture
+# assistée (caméra + repère de cadrage) depuis le CRM, stockée côté TDL Brain.
+@router.post("/apprenants/{apprenant_id}/photo")
+async def upload_apprenant_photo(apprenant_id: str, file: UploadFile = File(...), user: dict = Depends(require_role(*_ROLES))):
+    content = await file.read()
+    try:
+        await tdl_brain.upload_apprenant_photo(apprenant_id, content, file.filename or "photo.jpg", file.content_type or "image/jpeg")
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    return {"ok": True}
+
+
+@router.get("/apprenants/{apprenant_id}/photo")
+async def get_apprenant_photo(apprenant_id: str, user: dict = Depends(require_role(*_ROLES))):
+    try:
+        content, content_type = await tdl_brain.get_apprenant_photo(apprenant_id)
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    return Response(content=content, media_type=content_type)
 
 
 # Déblocage manuel examen blanc (03/12/2026) : évaluer un candidat en difficulté sans
