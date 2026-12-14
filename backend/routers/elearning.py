@@ -18,6 +18,8 @@ from services.push import send_push_to_users
 router = APIRouter(prefix="/elearning", tags=["elearning"])
 
 _ROLES = ("admin", "employe", "responsable_admission", "agent_admin")
+# Filtre par activité (14/12/2026) : jamais connectés / déjà connectés / inactifs 14 j.
+_ACTIVITY_FILTERS = ("never", "connected", "inactive")
 
 
 @router.get("/apprenants")
@@ -26,13 +28,17 @@ async def list_apprenants(
     pending: bool = None,
     uber_ineligible: bool = None,
     tier: str = None,
+    activity: str = None,
     limit: int = 50,
     offset: int = 0,
     user: dict = Depends(require_role(*_ROLES)),
 ):
+    if activity and activity not in _ACTIVITY_FILTERS:
+        raise HTTPException(status_code=400, detail="activity doit être never, connected ou inactive")
     try:
         return await tdl_brain.list_apprenants(
-            email=email, pending=pending, uber_ineligible=uber_ineligible, tier=tier, limit=limit, offset=offset
+            email=email, pending=pending, uber_ineligible=uber_ineligible, tier=tier, limit=limit, offset=offset,
+            activity=activity,
         )
     except tdl_brain.TdlBrainNotConfigured as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -151,6 +157,17 @@ async def update_apprenant_cma_dossier(apprenant_id: str, payload: CmaDossierUpd
 async def unlock_apprenant_exam_blanc(apprenant_id: str, user: dict = Depends(require_role(*_ROLES))):
     try:
         await tdl_brain.unlock_apprenant_exam_blanc(apprenant_id)
+        return {"ok": True}
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@router.delete("/apprenants/{apprenant_id}/exam-blanc-unlock")
+async def cancel_apprenant_exam_blanc_unlock(apprenant_id: str, user: dict = Depends(require_role(*_ROLES))):
+    try:
+        await tdl_brain.cancel_apprenant_exam_blanc_unlock(apprenant_id)
         return {"ok": True}
     except tdl_brain.TdlBrainNotConfigured as e:
         raise HTTPException(status_code=400, detail=str(e))

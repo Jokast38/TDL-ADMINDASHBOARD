@@ -48,6 +48,7 @@ async def list_apprenants(
     tier: Optional[str] = None,
     limit: int = 50,
     offset: int = 0,
+    activity: Optional[str] = None,
 ) -> Dict[str, Any]:
     params: Dict[str, Any] = {"limit": limit, "offset": offset}
     if email:
@@ -58,6 +59,10 @@ async def list_apprenants(
         params["uberIneligible"] = "true" if uber_ineligible else "false"
     if tier:
         params["tier"] = tier
+    # never | connected | inactive (14/12/2026) - filtré côté TDL Brain, voir
+    # app/api/v1/apprenants/route.ts ACTIVITY_FILTERS.
+    if activity:
+        params["activity"] = activity
     return await _call("GET", "/api/v1/apprenants", params=params)
 
 
@@ -140,6 +145,11 @@ async def update_apprenant_cma_dossier(
 # app/api/v1/apprenants/[id]/exam-blanc-unlock côté TDL Brain.
 async def unlock_apprenant_exam_blanc(apprenant_id: str) -> None:
     await _call("POST", f"/api/v1/apprenants/{apprenant_id}/exam-blanc-unlock")
+
+
+# Annulation d'un déblocage encore en attente (14/12/2026).
+async def cancel_apprenant_exam_blanc_unlock(apprenant_id: str) -> None:
+    await _call("DELETE", f"/api/v1/apprenants/{apprenant_id}/exam-blanc-unlock")
 
 
 # ── Compteur SMTP partagé (26/11/2026) ─────────────────────────────────────────

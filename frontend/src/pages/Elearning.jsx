@@ -45,6 +45,116 @@ const SORT_ACCESSORS = {
   elearningTier: (a) => a.elearningTier || "",
 };
 
+// Filtre par activité (14/12/2026) - filtré côté TDL Brain (paramètre activity), voir
+// app/api/v1/apprenants/route.ts. Le même test est rejoué ici sur la page reçue, pour
+// rester juste même si TDL Brain n'est pas encore déployé avec ce filtre.
+const ACTIVITY_FILTERS = [
+  { value: "all", label: "Toutes les activités" },
+  { value: "never", label: "Jamais connectés" },
+  { value: "connected", label: "Déjà connectés" },
+  { value: "inactive", label: `Inactifs depuis ${UBER_INACTIVITY_DAYS} jours ou plus` },
+];
+function matchesActivity(a, filter) {
+  const seen = a.suivi?.lastSeenAt;
+  if (filter === "never") return !seen;
+  if (filter === "connected") return !!seen;
+  if (filter === "inactive") {
+    const ref = new Date(seen || a.createdAt || 0).getTime();
+    return Date.now() - ref > UBER_INACTIVITY_DAYS * 24 * 3600 * 1000;
+  }
+  return true;
+}
+
+// Examen blanc (14/12/2026) : état d'accès + notes, renvoyés par l'activité TDL Brain.
+const EXAM_BLANC_ETAT = {
+  debloque_staff: { label: "Débloqué manuellement - en attente de son passage", cls: "bg-amber-50 text-amber-800 border-amber-200" },
+  ouvert_ready: { label: "Ouvert (Ready Examen atteint)", cls: "bg-green-50 text-green-700 border-green-200" },
+  verrouille: { label: "Verrouillé", cls: "bg-zinc-50 text-zinc-600 border-zinc-200" },
+};
+
+function ExamBlancSection({ examBlanc, busy, onUnlock, onCancel }) {
+  const [openId, setOpenId] = useState(null);
+  if (!examBlanc) {
+    // TDL Brain pas encore à jour : ancien comportement (bouton seul).
+    return (
+      <Button size="sm" variant="outline" disabled={busy} onClick={onUnlock}>
+        Débloquer l'examen blanc
+      </Button>
+    );
+  }
+  const etat = EXAM_BLANC_ETAT[examBlanc.etat] || EXAM_BLANC_ETAT.verrouille;
+  const results = examBlanc.results || [];
+  return (
+    <div className="space-y-2">
+      <div className={`rounded-md border px-2 py-1.5 text-xs font-medium ${etat.cls}`}>
+        {etat.label}
+        {examBlanc.etat === "debloque_staff" && examBlanc.unlockedByStaffAt && (
+          <span className="font-normal"> (depuis le {formatDateTimeFR(examBlanc.unlockedByStaffAt)})</span>
+        )}
+      </div>
+      <p className="text-xs text-zinc-500">
+        Ready Examen : <b>{examBlanc.readyExamScore ?? 0} %</b> (accès normal à partir de {examBlanc.readyThreshold} %)
+        {examBlanc.finalValidatedAt && <> · <span className="text-green-700">validé le {formatDateTimeFR(examBlanc.finalValidatedAt)}</span></>}
+      </p>
+      {examBlanc.etat === "debloque_staff" ? (
+        <Button size="sm" variant="outline" disabled={busy} onClick={onCancel}>
+          <Lock size={14} className="mr-1" /> Annuler le déblocage
+        </Button>
+      ) : examBlanc.etat === "verrouille" ? (
+        <>
+          <p className="text-xs text-zinc-400">
+            Débloque un passage pour l'évaluer sans attendre les {examBlanc.readyThreshold} %. Usage unique,
+            consommé à sa prochaine soumission.
+          </p>
+          <Button size="sm" variant="outline" disabled={busy} onClick={onUnlock}>
+            <LockOpen size={14} className="mr-1" /> Débloquer l'examen blanc
+          </Button>
+        </>
+      ) : null}
+      <div className="pt-1">
+        <div className="text-xs font-medium text-zinc-600 mb-1">Passages ({results.length})</div>
+        {results.length === 0 ? (
+          <p className="text-xs text-zinc-400 italic">Aucun examen blanc passé pour l'instant.</p>
+        ) : (
+          <ul className="space-y-1">
+            {results.map((r) => (
+              <li key={r.id} className="rounded border border-zinc-100 text-xs">
+                <button
+                  type="button"
+                  className="w-full flex items-center justify-between gap-2 px-2 py-1.5 hover:bg-zinc-50 text-left"
+                  onClick={() => setOpenId(openId === r.id ? null : r.id)}
+                >
+                  <span className="text-zinc-500">{formatDateTimeFR(r.takenAt)}</span>
+                  <span className="flex items-center gap-2">
+                    <b>{r.resultPct ?? "—"} %</b>
+                    {r.noteSur20 !== null && r.noteSur20 !== undefined && <span className="text-zinc-500">{r.noteSur20}/20</span>}
+                    {r.total > 0 && <span className="text-zinc-400">{r.correct}/{r.total} bonnes</span>}
+                    <Badge className={r.pendingReview ? "bg-zinc-100 text-zinc-600 hover:bg-zinc-100" : r.passed ? "bg-green-100 text-green-700 hover:bg-green-100" : "bg-red-100 text-red-700 hover:bg-red-100"}>
+                      {r.pendingReview ? "Provisoire" : r.passed ? "Réussi" : "Non réussi"}
+                    </Badge>
+                  </span>
+                </button>
+                {openId === r.id && r.epreuves?.length > 0 && (
+                  <table className="w-full border-t border-zinc-100">
+                    <tbody>
+                      {r.epreuves.map((e) => (
+                        <tr key={e.label} className={e.eliminatoire ? "text-red-700" : ""}>
+                          <td className="px-2 py-0.5">{e.label} <span className="text-zinc-400">(coef. {e.coefficient})</span></td>
+                          <td className="px-2 py-0.5 text-right whitespace-nowrap">{e.correct}/{e.total} · {e.pct} %{e.eliminatoire ? " · éliminatoire" : ""}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const CMA_STATUS_LABEL = { a_completer: "À compléter", complet: "Complet" };
 const CMA_STATUS_BADGE = {
   a_completer: "bg-orange-100 text-orange-700 hover:bg-orange-100",
@@ -179,6 +289,7 @@ export default function Elearning() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [activityFilter, setActivityFilter] = useState("all");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -201,7 +312,8 @@ export default function Elearning() {
       // Onglet Uber (01/12/2026, demandé pour le suivi des agents d'appel) : limite
       // relevée côté API (jusqu'à 1000) pour voir tous les comptes Uber d'un coup -
       // lecture seule, aucune écriture sur ces comptes ni sur le Google Sheet Uber.
-      const params = { limit: tab === "uber" ? 1000 : 100 };
+      const params = { limit: tab === "uber" || activityFilter !== "all" ? 1000 : 100 };
+      if (activityFilter !== "all") params.activity = activityFilter;
       if (tab === "pending") params.pending = true;
       if (tab === "uber_ineligible") params.uber_ineligible = true;
       if (tab === "uber") params.tier = "uber";
@@ -216,7 +328,7 @@ export default function Elearning() {
     } finally {
       setLoading(false);
     }
-  }, [tab, search]);
+  }, [tab, search, activityFilter]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -224,7 +336,7 @@ export default function Elearning() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
   };
 
-  const sortedItems = [...items].sort((a, b) => {
+  const sortedItems = items.filter((a) => matchesActivity(a, activityFilter)).sort((a, b) => {
     const accessor = SORT_ACCESSORS[sort.key];
     if (!accessor) return 0;
     const av = accessor(a);
@@ -344,14 +456,38 @@ export default function Elearning() {
   // Déblocage manuel examen blanc (03/12/2026) : évaluer un candidat en difficulté à tout
   // moment, sans attendre qu'il atteigne le seuil Ready Examen (80%) - usage unique, voir
   // backend/routers/elearning.py.
+  const refreshActivity = async (id) => {
+    try {
+      const { data } = await api.get(`/elearning/apprenants/${id}/activity`);
+      setActivityData(data);
+    } catch {
+      // l'action a réussi, seul le rafraîchissement a échoué
+    }
+  };
+
   const unlockExamBlanc = async () => {
     if (!activityFor) return;
     setUnlockingExamBlanc(true);
     try {
       await api.post(`/elearning/apprenants/${activityFor.id}/exam-blanc-unlock`);
       toast.success("Examen blanc débloqué pour ce candidat (usage unique)");
+      await refreshActivity(activityFor.id);
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur lors du déblocage");
+    } finally {
+      setUnlockingExamBlanc(false);
+    }
+  };
+
+  const cancelExamBlancUnlock = async () => {
+    if (!activityFor) return;
+    setUnlockingExamBlanc(true);
+    try {
+      await api.delete(`/elearning/apprenants/${activityFor.id}/exam-blanc-unlock`);
+      toast.success("Déblocage de l'examen blanc annulé");
+      await refreshActivity(activityFor.id);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors de l'annulation");
     } finally {
       setUnlockingExamBlanc(false);
     }
@@ -406,9 +542,20 @@ export default function Elearning() {
 
       {tab !== "difficulte" && (
       <>
-      <div className="relative max-w-sm">
-        <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-        <Input className="pl-9" placeholder="Rechercher par email..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full max-w-sm">
+          <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
+          <Input className="pl-9" placeholder="Rechercher par email..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <Select value={activityFilter} onValueChange={setActivityFilter}>
+          <SelectTrigger className="w-[260px]" data-testid="elearning-activity-filter"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {ACTIVITY_FILTERS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {activityFilter !== "all" && !loading && (
+          <span className="text-xs text-zinc-500">{sortedItems.length} compte(s) dans ce filtre</span>
+        )}
       </div>
 
       {configError && (
@@ -444,7 +591,7 @@ export default function Elearning() {
             {loading && (
               <tr><td colSpan={9} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
             )}
-            {!loading && items.length === 0 && (
+            {!loading && sortedItems.length === 0 && (
               <tr><td colSpan={9} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
             )}
             {sortedItems.map((a) => (
@@ -611,14 +758,12 @@ export default function Elearning() {
               )}
               <div className="space-y-1 rounded-md border border-zinc-200 p-2">
                 <label className="block text-xs font-medium text-zinc-600">Examen blanc</label>
-                <p className="text-xs text-zinc-400">
-                  Débloque l'examen blanc pour ce candidat même s'il n'a pas encore atteint
-                  le seuil Ready Examen (80%) - pour l'évaluer en difficulté. Usage unique,
-                  consommé à sa prochaine soumission.
-                </p>
-                <Button size="sm" variant="outline" disabled={unlockingExamBlanc} onClick={unlockExamBlanc}>
-                  Débloquer l'examen blanc
-                </Button>
+                <ExamBlancSection
+                  examBlanc={activityData.examBlanc}
+                  busy={unlockingExamBlanc}
+                  onUnlock={unlockExamBlanc}
+                  onCancel={cancelExamBlancUnlock}
+                />
               </div>
               {activityData.feed.length === 0 ? (
                 <p className="text-zinc-400 italic">
