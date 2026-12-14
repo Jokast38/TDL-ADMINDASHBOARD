@@ -40,7 +40,7 @@ const MANAGERS = ["admin", "responsable_admission", "responsable_commercial"];
 const QUALIF_COLOR = {
   a_contacter: "bg-gray-100 text-gray-600",
   non_qualifie: "bg-gray-200 text-gray-500",
-  interesse: "bg-[#0B7238]/10 text-[#0B7238]",
+  en_cours_inscription: "bg-teal-100 text-teal-800",
   rdv_pris: "bg-indigo-100 text-indigo-700",
   pas_de_reponse: "bg-amber-100 text-amber-700",
   a_relancer: "bg-blue-100 text-blue-700",
@@ -335,7 +335,7 @@ export default function RendezVous() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {Object.entries(qualifOptions).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                          {Object.entries(qualifOptions).map(([k, v]) => <SelectItem key={k} value={k} disabled={k === "inscrit"}>{k === "inscrit" ? `${v} (automatique)` : v}</SelectItem>)}
                         </SelectContent>
                       </Select>
                       <SessionInscrit qualification={a.lead_qualification} session={a.session_inscription} testid={`rdv-session-${a.id}`} />

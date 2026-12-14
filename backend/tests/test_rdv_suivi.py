@@ -188,7 +188,7 @@ def test_qualification_depuis_l_onglet_rendez_vous(monkeypatch):
 
     async def fake_update_lead(lid, payload, user):
         calls.append((lid, payload.qualification))
-        Db.leads.docs[0]["statut"] = "inscrit"
+        Db.leads.docs[0]["statut"] = "en_cours_inscription"
 
     async def noop(*_a, **_k):
         return None
@@ -203,11 +203,18 @@ def test_qualification_depuis_l_onglet_rendez_vous(monkeypatch):
     assert [a["lead_qualification"] for a in appts] == ["rdv_pris", "rdv_pris"]
 
     # Prospect : même chemin que la page Leads ; ancien import Meta : champ qualification.
-    out = asyncio.run(call_center.qualifier_rendez_vous("r1", call_center.RdvQualificationIn(qualification="inscrit"), user))
-    assert calls == [("l1", "inscrit")] and out["lead_qualification"] == "inscrit"
+    out = asyncio.run(call_center.qualifier_rendez_vous("r1", call_center.RdvQualificationIn(qualification="en_cours_inscription"), user))
+    assert calls == [("l1", "en_cours_inscription")] and out["lead_qualification"] == "en_cours_inscription"
     assert out["qualification_rdv"]["by_name"] == "Agent"
-    asyncio.run(call_center.qualifier_rendez_vous("r2", call_center.RdvQualificationIn(qualification="interesse"), user))
-    assert Db.meta_lead_imports.docs[0]["qualification"] == "interesse"
+    asyncio.run(call_center.qualifier_rendez_vous("r2", call_center.RdvQualificationIn(qualification="a_relancer"), user))
+    assert Db.meta_lead_imports.docs[0]["qualification"] == "a_relancer"
+    # « Inscrit » ne se choisit pas à la main (2026-12-14).
+    from fastapi import HTTPException as _H
+    try:
+        asyncio.run(call_center.qualifier_rendez_vous("r1", call_center.RdvQualificationIn(qualification="inscrit"), user))
+        raise AssertionError("« Inscrit » accepté")
+    except _H as e:
+        assert e.status_code == 400
 
     import pytest
     from fastapi import HTTPException
@@ -294,7 +301,7 @@ def test_qualification_rdv_avec_une_personne_deja_inscrite(monkeypatch):
         leads = Coll([])
         meta_lead_imports = Coll([])
         users = Coll([{"id": "u1", "role": "etudiant"}])
-        inscriptions = Coll([{"id": "i1", "student_id": "u1", "payment_status": "cpf_valide"}])
+        inscriptions = Coll([{"id": "i1", "student_id": "u1", "payment_status": "cpf_valide", "contact_status": "finalisee"}])
 
     async def noop(*_a, **_k):
         return None
@@ -306,7 +313,7 @@ def test_qualification_rdv_avec_une_personne_deja_inscrite(monkeypatch):
 
     appts = [dict(a) for a in Db.call_appointments.docs]
     asyncio.run(call_center._avec_qualification(appts))
-    assert appts[0]["lead_qualification"] == "paye"  # inscription réglée (CPF validé)
+    assert appts[0]["lead_qualification"] == "inscrit"  # inscription finalisée et CPF validé
 
-    out = asyncio.run(call_center.qualifier_rendez_vous("r1", call_center.RdvQualificationIn(qualification="inscrit"), user))
-    assert out["lead_qualification"] == "inscrit" and out["qualification_rdv"]["by_name"] == "Anaïs"
+    out = asyncio.run(call_center.qualifier_rendez_vous("r1", call_center.RdvQualificationIn(qualification="a_relancer"), user))
+    assert out["lead_qualification"] == "a_relancer" and out["qualification_rdv"]["by_name"] == "Anaïs"

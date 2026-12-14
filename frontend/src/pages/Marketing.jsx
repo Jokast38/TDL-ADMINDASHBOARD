@@ -623,7 +623,7 @@ function suggestKeywords(backlink) {
 const META_LEAD_QUALIF_COLORS = {
   a_contacter: "bg-gray-100 text-gray-600 hover:bg-gray-100",
   non_qualifie: "bg-gray-200 text-gray-500 hover:bg-gray-200",
-  interesse: "bg-[#0B7238]/10 text-[#0B7238] hover:bg-[#0B7238]/10",
+  en_cours_inscription: "bg-teal-100 text-teal-800 hover:bg-teal-100",
   rdv_pris: "bg-indigo-100 text-indigo-700 hover:bg-indigo-100",
   pas_de_reponse: "bg-amber-100 text-amber-700 hover:bg-amber-100",
   a_relancer: "bg-blue-100 text-blue-700 hover:bg-blue-100",
@@ -994,7 +994,7 @@ function CosmosiaTab() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(qualifOptions).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
+                        {Object.entries(qualifOptions).map(([k, label]) => <SelectItem key={k} value={k} disabled={k === "inscrit"}>{k === "inscrit" ? `${label} (automatique)` : label}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     <SessionInscrit qualification={l.qualification} session={l.session_inscription} testid={`cosmosia-session-${l.id}`} />
@@ -1434,7 +1434,7 @@ function MetaEventsTab() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(qualifOptions).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
+                        {Object.entries(qualifOptions).map(([k, label]) => <SelectItem key={k} value={k} disabled={k === "inscrit"}>{k === "inscrit" ? `${label} (automatique)` : label}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     <SessionInscrit qualification={l.qualification} session={l.session_inscription} testid={`meta-session-${l.id}`} />

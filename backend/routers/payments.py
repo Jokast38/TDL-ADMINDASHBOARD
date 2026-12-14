@@ -131,7 +131,11 @@ async def _mark_paid_and_notify(inscription_id: str, amount_paid: float, payment
     # Unification des prospects (Phase 1) : le prospect d'origine (retrouvé
     # par email/téléphone) passe en statut "payé" avec le montant réellement
     # encaissé — best-effort, ne doit jamais faire échouer le webhook.
-    await sync_lead_payment(email=inscription.get("student_email"), phone=inscription.get("student_phone"))
+    # Depuis le 2026-12-14 : montant encaissé seulement ; la qualification
+    # (« Inscrit » = finalisée + payée) vient de services/lead_inscription_sync.py.
+    await sync_lead_payment(email=inscription.get("student_email"), phone=inscription.get("student_phone"), poser_paye=False)
+    from services.lead_inscription_sync import synchroniser_inscription
+    await synchroniser_inscription(inscription_id)
 
 
 async def sync_pending_stripe_payments() -> int:

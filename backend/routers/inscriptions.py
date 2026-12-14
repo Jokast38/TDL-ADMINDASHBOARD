@@ -345,6 +345,9 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
 
     inscription.pop("_id", None)
     dossier.pop("_id", None)
+    # Prospect correspondant → « En cours d'inscription » (services/lead_inscription_sync.py).
+    from services.lead_inscription_sync import synchroniser_inscription
+    await synchroniser_inscription(insc_id)
     return {"inscription": inscription, "dossier": dossier}
 
 
@@ -781,6 +784,10 @@ async def update_inscription(iid: str, payload: InscriptionUpdate, user: dict = 
             dossier = await db.dossiers.find_one({"inscription_id": iid}, {"_id": 0, "id": 1, "status": 1})
             if dossier and dossier.get("status") == "nouveau":
                 await db.dossiers.update_one({"id": dossier["id"]}, {"$set": {"status": "en_verification", "updated_at": now_iso()}})
+    # Payée / CPF validé → prospect « Inscrit » (et l'inverse).
+    if {"payment_status", "contact_status", "student_email", "student_phone"} & set(update):
+        from services.lead_inscription_sync import synchroniser_inscription
+        await synchroniser_inscription(iid)
     return await db.inscriptions.find_one({"id": iid}, {"_id": 0})
 
 
@@ -956,6 +963,8 @@ async def cancel_inscription(iid: str, user: dict = Depends(require_role(*ROLES_
     if not existing:
         raise HTTPException(status_code=404, detail="Inscription introuvable")
     await db.inscriptions.update_one({"id": iid}, {"$set": {"status": "annulee", "updated_at": now_iso()}})
+    from services.lead_inscription_sync import synchroniser_inscription
+    await synchroniser_inscription(iid)
     return await db.inscriptions.find_one({"id": iid}, {"_id": 0})
 
 
@@ -974,6 +983,8 @@ async def reactivate_inscription(iid: str, user: dict = Depends(require_role(*RO
     if not existing:
         raise HTTPException(status_code=404, detail="Inscription introuvable")
     await db.inscriptions.update_one({"id": iid}, {"$set": {"status": "active", "updated_at": now_iso()}})
+    from services.lead_inscription_sync import synchroniser_inscription
+    await synchroniser_inscription(iid)
     return await db.inscriptions.find_one({"id": iid}, {"_id": 0})
 
 

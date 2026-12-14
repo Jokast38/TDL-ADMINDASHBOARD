@@ -45,7 +45,7 @@ import { canonicalizeInterest } from "@/lib/leadInterest";
 const QUALIF_COLOR = {
   a_contacter: "bg-gray-100 text-gray-600",
   non_qualifie: "bg-gray-200 text-gray-500",
-  interesse: "bg-[#0B7238]/10 text-[#0B7238]",
+  en_cours_inscription: "bg-teal-100 text-teal-800",
   rdv_pris: "bg-indigo-100 text-indigo-700",
   pas_de_reponse: "bg-amber-100 text-amber-700",
   a_relancer: "bg-blue-100 text-blue-700",
@@ -1825,7 +1825,7 @@ function LeadsList() {
       {/* ── Cartes KPI + CA potentiel ── */}
       {stats && (
         <div data-testid="leads-stats">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
             {stats.buckets.map((b) => (
               <Card
                 key={b.statut}
@@ -1836,7 +1836,7 @@ function LeadsList() {
                   <span
                     className="h-2 w-2 rounded-full inline-block"
                     style={{
-                      backgroundColor: { a_contacter: "#9ca3af", a_relancer: "#3b82f6", rendez_vous: "#f59e0b", inscrit: "#22c55e", paye: "#047857" }[b.statut],
+                      backgroundColor: { a_contacter: "#9ca3af", a_relancer: "#3b82f6", rendez_vous: "#f59e0b", en_cours_inscription: "#0f766e", inscrit: "#22c55e", paye: "#047857" }[b.statut],
                     }}
                   />
                   {b.label}
@@ -2220,7 +2220,7 @@ function LeadsList() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(qualifOptions).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                        {Object.entries(qualifOptions).map(([k, v]) => <SelectItem key={k} value={k} disabled={k === "inscrit"}>{k === "inscrit" ? `${v} (automatique)` : v}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     <SessionInscrit qualification={l.qualification} session={l.session_inscription} testid={`lead-session-${l.id}`} />

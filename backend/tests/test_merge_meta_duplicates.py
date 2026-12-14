@@ -33,7 +33,7 @@ def test_sans_trace_d_agent_on_ne_touche_a_rien():
 def test_reprise_de_la_qualification_et_des_notes():
     old = {"qualification": "interesse", "notes": "rappeler jeudi", "qualified_at": APRES_FUSION, "qualified_by_name": "Agent", "relance_count": 3}
     fields = merged_fields(old, {"statut": "a_relancer", "relance_count": 1})
-    assert statut_to_qualification(fields) == "interesse"
+    assert statut_to_qualification(fields) == "a_relancer"  # « Intéressé » retiré le 2026-12-14
     assert fields["notes"] == "rappeler jeudi" and fields["qualified_by_name"] == "Agent" and fields["relance_count"] == 3
 
 

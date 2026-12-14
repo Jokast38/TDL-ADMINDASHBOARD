@@ -354,6 +354,15 @@ async def _payment_sync_loop():
                 log.info(f"Réservations non payées : {retirees} inscription(s) mise(s) à jour")
         except Exception as e:
             log.warning(f"Réservations non payées : erreur — {e}")
+        # Qualification des prospects tirée des inscriptions (« En cours
+        # d'inscription » / « Inscrit »), services/lead_inscription_sync.py.
+        try:
+            from services.lead_inscription_sync import synchroniser_tout
+            changes = await synchroniser_tout()
+            if changes:
+                log.info(f"Synchro prospects ← inscriptions : {len(changes)} prospect(s) mis à jour")
+        except Exception as e:
+            log.warning(f"Synchro prospects ← inscriptions : erreur — {e}")
         await asyncio.sleep(15 * 60)
 
 

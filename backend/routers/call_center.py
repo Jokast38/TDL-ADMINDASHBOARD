@@ -435,14 +435,17 @@ async def _avec_qualification(appts: list) -> None:
     if reste:
         for lead in await db.meta_lead_imports.find({"id": {"$in": reste}}, {"_id": 0, "id": 1, "qualification": 1}).to_list(len(reste)):
             quals[lead["id"]] = lead.get("qualification") or "a_contacter"
-    # Personne déjà inscrite (compte apprenant, 2026-12-10) : « Payé » si une
-    # inscription est réglée, sinon « Inscrit » — ou ce qui a été choisi sur le RDV.
+    # Personne déjà inscrite (compte apprenant) : « Inscrit » si une inscription
+    # est finalisée et payée / CPF validé, sinon « En cours d'inscription »
+    # (2026-12-14, services/lead_inscription_sync.py) — ou ce qui a été choisi sur le RDV.
     reste = [i for i in ids if i not in quals]
     if reste:
-        payes = {i["student_id"] for i in await db.inscriptions.find(
-            {"student_id": {"$in": reste}, "payment_status": {"$in": ["paid", "cpf_valide"]}}, {"_id": 0, "student_id": 1}).to_list(500)}
+        from services.lead_inscription_sync import inscription_validee
+        valides = {i["student_id"] for i in await db.inscriptions.find(
+            {"student_id": {"$in": reste}}, {"_id": 0, "student_id": 1, "status": 1, "payment_status": 1, "contact_status": 1}).to_list(2000)
+            if inscription_validee(i)}
         for u in await db.users.find({"id": {"$in": reste}, "role": "etudiant"}, {"_id": 0, "id": 1}).to_list(len(reste)):
-            quals[u["id"]] = "paye" if u["id"] in payes else "inscrit"
+            quals[u["id"]] = "inscrit" if u["id"] in valides else "en_cours_inscription"
     for a in appts:
         choisie = (a.get("qualification_rdv") or {}).get("qualification")
         if a.get("person_type") == "inscrit" and choisie:
@@ -465,6 +468,9 @@ async def qualifier_rendez_vous(appointment_id: str, payload: RdvQualificationIn
     from routers.meta_lead_import import QUALIFICATION_LABELS
     if payload.qualification not in QUALIFICATION_LABELS:
         raise HTTPException(status_code=400, detail="Qualification inconnue")
+    if payload.qualification == "inscrit":  # automatique (lead_inscription_sync)
+        from routers.meta_lead_import import QUALIF_INSCRIT_AUTO
+        raise HTTPException(status_code=400, detail=QUALIF_INSCRIT_AUTO)
     appt = await db.call_appointments.find_one({"id": appointment_id}, {"_id": 0})
     if not appt:
         raise HTTPException(status_code=404, detail="Rendez-vous introuvable")
@@ -621,7 +627,7 @@ async def search_people(q: str = "", user: dict = Depends(require_role(*ROLES_LE
 
 
 # Qualifications plus avancées qu'un RDV : jamais rétrogradées.
-_QUALIF_APRES_RDV = ("inscrit", "paye")
+_QUALIF_APRES_RDV = ("en_cours_inscription", "inscrit", "paye")
 
 
 async def _qualifier_rdv_pris(lead_id: str, user: dict) -> None:

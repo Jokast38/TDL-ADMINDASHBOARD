@@ -158,12 +158,15 @@ async def leads_by_qualification_stats(origin: Optional[str] = None, user: dict 
     Cosmosia, voir routers.meta_lead_import.QUALIFICATION_LABELS) des
     prospects db.leads — `origin` restreint à une origine regroupée (ex:
     "cosmosia", voir core.config.canonicalize_lead_origin)."""
-    leads = await db.leads.find({}, {"_id": 0, "source": 1, "qualification": 1}).to_list(200000)
+    from services.lead_migration import statut_to_qualification
+    leads = await db.leads.find({}, {"_id": 0, "source": 1, "statut": 1, "chaleur": 1, "motif_cloture": 1,
+                                     "relancer_le": 1}).to_list(200000)
     by_qualif: dict = {}
     for l in leads:
         if origin and canonicalize_lead_origin(l.get("source")) != origin:
             continue
-        qual = l.get("qualification") or "a_contacter"
+        # Statut unifié (2026-12-14) — l'ancien champ `qualification` n'est plus tenu à jour.
+        qual = statut_to_qualification(l)
         by_qualif[qual] = by_qualif.get(qual, 0) + 1
     total = sum(by_qualif.values())
     return {
@@ -179,17 +182,19 @@ async def leads_by_qualification_stats(origin: Optional[str] = None, user: dict 
 async def leads_by_origin_stats(user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
     """Répartition des prospects (db.leads) par origine regroupée — chiffres
     par origine demandés pour la section Statistiques de la page Activité."""
-    leads = await db.leads.find({}, {"_id": 0, "source": 1, "contacted": 1, "qualification": 1}).to_list(100000)
+    leads = await db.leads.find({}, {"_id": 0, "source": 1, "contacted": 1, "statut": 1}).to_list(100000)
     by_origin: dict = {}
     for l in leads:
         key = canonicalize_lead_origin(l.get("source"))
-        o = by_origin.setdefault(key, {"origin": key, "label": ORIGIN_LABELS.get(key, key), "total": 0, "contactes": 0, "interesses": 0, "inscrits": 0})
+        o = by_origin.setdefault(key, {"origin": key, "label": ORIGIN_LABELS.get(key, key), "total": 0, "contactes": 0,
+                                       "en_cours": 0, "inscrits": 0})
         o["total"] += 1
         if l.get("contacted"):
             o["contactes"] += 1
-        if l.get("qualification") == "interesse":
-            o["interesses"] += 1
-        if l.get("qualification") == "inscrit":
+        # Statut unifié (2026-12-14) : « Intéressé » n'existe plus.
+        if l.get("statut") == "en_cours_inscription":
+            o["en_cours"] += 1
+        if l.get("statut") == "inscrit":
             o["inscrits"] += 1
     return sorted(by_origin.values(), key=lambda o: -o["total"])
 

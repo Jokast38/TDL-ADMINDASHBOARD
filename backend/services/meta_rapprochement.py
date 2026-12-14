@@ -147,17 +147,19 @@ async def _appliquer_un(insc_id: str, p_id: str, collection: str, campagne: Opti
         upd["inscription_id"] = insc_id
     passe_inscrit = False
     if collection == "leads":
-        if prospect.get("statut") not in ("inscrit", "paye"):
-            upd.update({"statut": "inscrit", "chaleur": None, "motif_cloture": None})
+        if prospect.get("statut") not in ("en_cours_inscription", "inscrit", "paye"):
+            upd.update({"statut": "en_cours_inscription", "chaleur": None, "motif_cloture": None})
             passe_inscrit = True
-    elif prospect.get("qualification") not in ("inscrit", "paye"):
-        upd["qualification"] = "inscrit"
+    elif prospect.get("qualification") not in ("en_cours_inscription", "inscrit", "paye"):
+        upd["qualification"] = "en_cours_inscription"
         passe_inscrit = True
     if passe_inscrit and user:
         # Qualification signée par l'agent qui a fait l'inscription : visible
         # dans « Traité par », le suivi du prospect et le classement.
         upd.update({"qualified_by": user["id"], "qualified_by_name": user.get("name", ""), "qualified_at": now_iso()})
     await db[collection].update_one({"id": p_id}, {"$set": upd})
+    from services.lead_inscription_sync import synchroniser_inscription
+    await synchroniser_inscription(insc_id)  # « Inscrit » si finalisée et payée
     if passe_inscrit and user:
         from services.activity import log_action
         await log_action(user, "lead_qualifie", "meta_lead" if collection == "meta_lead_imports" else "lead", p_id, {

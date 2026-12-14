@@ -77,10 +77,13 @@ router = APIRouter(prefix="/meta-lead-import", tags=["meta-lead-import"])
 # Ville : voir core/meta_ville.py (questions du formulaire, publicité,
 # ensemble de publicités, puis formulaire et campagne).
 
+QUALIF_INSCRIT_AUTO = ("« Inscrit » se met automatiquement quand l'inscription est payée "
+                       "(ou CPF validé) sur la page Inscriptions. Choisissez « En cours d'inscription ».")
+
 QUALIFICATION_LABELS = {
     "a_contacter": "À contacter",
     "non_qualifie": "Prospect non qualifié",
-    "interesse": "Intéressé",
+    # « Intéressé » retiré le 2026-12-14 (demande équipe).
     # Posée automatiquement quand un agent confirme un rendez-vous pour le
     # prospect (routers/call_center.py, demande du 2026-11-10).
     "rdv_pris": "Rendez-vous pris",
@@ -90,6 +93,11 @@ QUALIFICATION_LABELS = {
     # prospect qui vient d'en faire un ne peut être réinscrit avant un an.
     "a_relancer_1_an": "À relancer dans 1 an",
     "plus_interesse": "Plus intéressé",
+    # 2026-12-14 : une inscription existe mais n'est pas encore finalisée et
+    # payée / CPF validé. Posée aussi automatiquement (lead_inscription_sync).
+    "en_cours_inscription": "En cours d'inscription",
+    # Automatique uniquement : inscription payée ou CPF validé
+    # (services/lead_inscription_sync.py) — refusé en saisie manuelle.
     "inscrit": "Inscrit",
     # Distinct d'"Inscrit" depuis le 2026-11-02 — un prospect devenu client
     # ET ayant réglé, pour pouvoir suivre le CA encaissé séparément du CA
@@ -432,6 +440,8 @@ async def update_meta_lead(lead_id: str, payload: MetaLeadUpdate, user: dict = D
         return {**doc, "_id": None}
     if updates.get("qualification") and updates["qualification"] not in QUALIFICATION_LABELS:
         raise HTTPException(status_code=400, detail="Qualification inconnue")
+    if updates.get("qualification") == "inscrit" and doc.get("qualification") != "inscrit":
+        raise HTTPException(status_code=400, detail=QUALIF_INSCRIT_AUTO)
     # Qui a traité ce lead en dernier — affiché en colonne "Traité par" côté
     # dashboard (Marketing.jsx), et tracé dans le journal d'activité pour
     # pouvoir reconstituer qui a fait avancer quoi.
@@ -600,11 +610,16 @@ async def enroll_meta_lead(lead_id: str, payload: MetaLeadEnrollIn, request: Req
 
     inscription_id = inscription.get("id") if isinstance(inscription, dict) else None
     update_fields = {"inscription_id": inscription_id, "updated_at": now_iso()}
+    # « En cours d'inscription » ; « Inscrit » seulement une fois finalisée et
+    # payée / CPF validé (services/lead_inscription_sync.py, 2026-12-14).
     if collection_name == "leads":
-        update_fields["statut"] = "inscrit"
+        update_fields.update({"statut": "en_cours_inscription", "chaleur": None, "motif_cloture": None})
     else:
-        update_fields["qualification"] = "inscrit"
+        update_fields["qualification"] = "en_cours_inscription"
     await db[collection_name].update_one({"id": lead_id}, {"$set": update_fields})
+    if inscription_id:
+        from services.lead_inscription_sync import synchroniser_inscription
+        await synchroniser_inscription(inscription_id)
     doc = await db[collection_name].find_one({"id": lead_id}, {"_id": 0})
     if collection_name == "leads" and doc:
         doc["qualification"] = _statut_to_qualification(doc)

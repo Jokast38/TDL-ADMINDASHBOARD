@@ -8,14 +8,17 @@ migrate_leads_unified.py) et le point d'écriture du webhook Stripe
 
 Nouveau vocabulaire de `statut` (remplace à terme status/qualification/
 pipeline_status, qui restent lisibles pendant la transition) :
-  a_contacter | a_relancer | rendez_vous | inscrit | paye | injoignable | non_interesse
+  a_contacter | a_relancer | rendez_vous | en_cours_inscription | inscrit | paye | injoignable | non_interesse
+
+« En cours d'inscription » et « Inscrit » sont tenus à jour depuis les
+inscriptions (services/lead_inscription_sync.py, 2026-12-14).
 """
 import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-STATUTS = ("a_contacter", "a_relancer", "rendez_vous", "inscrit", "paye", "injoignable", "non_interesse")
+STATUTS = ("a_contacter", "a_relancer", "rendez_vous", "en_cours_inscription", "inscrit", "paye", "injoignable", "non_interesse")
 CHALEURS = ("froid", "tiede", "chaud")
 MOTIFS_CLOTURE = ("non_qualifie", "plus_interesse", "poubelle", "refus", "injoignable")
 
@@ -41,6 +44,7 @@ _LEGACY_MAP = {
     "a_relancer": ("a_relancer", "froid", None, None),
     "a_relancer_1_an": ("a_relancer", None, None, 365),
     "plus_interesse": ("non_interesse", None, "plus_interesse", None),
+    "en_cours_inscription": ("en_cours_inscription", None, None, None),
     "inscrit": ("inscrit", None, None, None),
     "paye": ("paye", None, None, None),
     "rdv_pris": ("rendez_vous", "chaud", None, None),
@@ -223,11 +227,9 @@ def statut_to_qualification(lead: dict) -> str:
             return motif
         return "non_qualifie"
     if statut == "a_relancer":
-        # "a_relancer" seul est ambigu : map_legacy_status y fait atterrir
-        # "interesse" (chaleur=chaud) et "a_relancer_1_an" (relancer_le à
-        # ~1 an) tout autant qu'un simple "a_relancer" classique.
-        if lead.get("chaleur") == "chaud":
-            return "interesse"
+        # "a_relancer" seul est ambigu : "a_relancer_1_an" (relancer_le à
+        # ~1 an) y atterrit aussi. « Intéressé » (chaleur=chaud) n'est plus
+        # une qualification depuis le 2026-12-14 : affiché « À relancer ».
         relancer_le = lead.get("relancer_le")
         if relancer_le:
             try:
@@ -242,7 +244,7 @@ def statut_to_qualification(lead: dict) -> str:
     return {
         # Statut « rendez_vous » : affiché « Rendez-vous pris » depuis le
         # 2026-11-10 (avant, il retombait sur « À relancer »).
-        "a_contacter": "a_contacter", "rendez_vous": "rdv_pris",
+        "a_contacter": "a_contacter", "rendez_vous": "rdv_pris", "en_cours_inscription": "en_cours_inscription",
         # "paye" a sa propre qualification distincte d'"inscrit" depuis la
         # demande du 2026-11-02 — avant, un lead payé retombait sur
         # "Inscrit" au rechargement, mélangeant son CA avec celui des

@@ -200,7 +200,7 @@ def test_inscription_sur_place_rattachee_a_meta_en_temps_reel(monkeypatch):
     assert insc["origine_reelle"] == "meta" and insc["meta_campagne"] == "VTC Novembre"
     assert Db.inscriptions.docs[0]["origine_reelle"] == "meta"
     lead = Db.leads.docs[0]
-    assert (lead["statut"], lead["inscription_id"], lead["qualified_by_name"]) == ("inscrit", "I1", "Anaïs")
+    assert (lead["statut"], lead["inscription_id"], lead["qualified_by_name"]) == ("en_cours_inscription", "I1", "Anaïs")
     assert logs == [("Anaïs", "lead_qualifie", "M1", "inscrit")]
     from routers.dashboard import _origin_for
     assert _origin_for(insc) == "meta_ads"

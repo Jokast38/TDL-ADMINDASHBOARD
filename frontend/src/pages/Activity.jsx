@@ -45,7 +45,7 @@ const AVATAR_COLORS = ["#0052CC", "#d4af37", "#0B7238", "#6b21a8", "#c2410c", "#
 // Doit rester synchronisé avec routers.meta_lead_import.QUALIFICATION_LABELS
 // côté backend — colonnes du tableau "Prospects Meta par personne".
 const META_QUALIF_COLUMNS = [
-  { key: "interesse", label: "Intéressé" },
+  { key: "en_cours_inscription", label: "En cours d'inscription" },
   { key: "inscrit", label: "Inscrit" },
   { key: "a_relancer", label: "À relancer" },
   { key: "pas_de_reponse", label: "Pas de réponse" },
@@ -60,7 +60,7 @@ const META_STATUS_LABELS = Object.fromEntries(META_QUALIF_COLUMNS.map((c) => [c.
 const QUALIF_BADGE = {
   a_contacter: "bg-gray-100 text-gray-600",
   non_qualifie: "bg-gray-200 text-gray-500",
-  interesse: "bg-[#0B7238]/10 text-[#0B7238]",
+  en_cours_inscription: "bg-teal-100 text-teal-800",
   pas_de_reponse: "bg-amber-100 text-amber-700",
   a_relancer: "bg-blue-100 text-blue-700",
   a_relancer_1_an: "bg-purple-100 text-purple-700",
@@ -68,7 +68,7 @@ const QUALIF_BADGE = {
   inscrit: "bg-green-600 text-white",
 };
 const QUALIF_DOT = {
-  a_contacter: "#9ca3af", non_qualifie: "#6b7280", interesse: "#0B7238",
+  a_contacter: "#9ca3af", non_qualifie: "#6b7280", en_cours_inscription: "#0f766e",
   pas_de_reponse: "#b45309", a_relancer: "#1d4ed8", a_relancer_1_an: "#7e22ce",
   plus_interesse: "#dc2626", inscrit: "#16a34a",
 };
@@ -972,7 +972,7 @@ export default function Activity() {
                     <div key={o.origin}>
                       <div className="flex items-center justify-between text-sm mb-1">
                         <span>{o.label}</span>
-                        <span className="font-mono font-semibold">{o.total} <span className="text-gray-400 font-normal">({o.contactes} contactés, {o.interesses + o.inscrits} intéressés/inscrits)</span></span>
+                        <span className="font-mono font-semibold">{o.total} <span className="text-gray-400 font-normal">({o.contactes} contactés, {o.en_cours} en cours d'inscription, {o.inscrits} inscrits)</span></span>
                       </div>
                       <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                         <div className="h-full rounded-full bg-[#0052CC]" style={{ width: `${pctWidth}%` }} />

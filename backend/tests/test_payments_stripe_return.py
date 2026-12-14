@@ -180,7 +180,7 @@ def test_mark_paid_marque_et_notifie(env):
     assert insc["stripe_payment_intent"] == "pi_123"
     assert insc["paid_at"]
     assert env.calls["notify"] == ["insc1"]
-    assert env.calls["sync_lead"] == [{"email": "eleve@example.fr", "phone": None}]
+    assert env.calls["sync_lead"] == [{"email": "eleve@example.fr", "phone": None, "poser_paye": False}]
     # Pas déjà dans une session réservée -> tente la convocation (placer_apres_paiement
     # a renvoyé False dans ce test).
     assert env.calls["placement"] == [("placer", "insc1"), ("convoquer", "insc1")]

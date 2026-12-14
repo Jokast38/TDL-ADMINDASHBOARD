@@ -788,6 +788,9 @@ _STATS_BUCKETS = [
     ("a_contacter", "À contacter"),
     ("a_relancer", "À relancer"),
     ("rendez_vous", "Rendez-vous"),
+    # 2026-12-14 : inscription commencée, pas encore payée.
+    ("en_cours_inscription", "En cours d'inscription"),
+    # « Inscrit » = inscription payée ou CPF validé (automatique).
     ("inscrit", "Inscrits"),
     # Carte distincte depuis le 2026-11-02 (demande équipe) — le CA réellement
     # encaissé (montant_encaisse) ne doit pas se mélanger avec le CA des
@@ -832,7 +835,7 @@ async def leads_stats(ville: Optional[str] = None, source: Optional[str] = None,
         # webhook Stripe, voir services.lead_payment_sync) est connu avec
         # certitude — préféré à l'estimation catalogue utilisée pour les
         # qualifications encore "potentielles".
-        if lead.get("statut") == "paye" and lead.get("montant_encaisse"):
+        if lead.get("statut") in ("paye", "inscrit") and lead.get("montant_encaisse"):
             return lead["montant_encaisse"]
         if lead.get("category") == "PERMIS":
             return compute_prix_effectif(lead.get("prix_personnalise"), grille.get(lead.get("ville")), permis_catalogue)
@@ -935,6 +938,10 @@ async def update_lead(lid: str, payload: LeadUpdate, user: dict = Depends(requir
     # `statut` côté Meta).
     new_qualification = update.get("qualification")
     qualification_changed = new_qualification is not None and new_qualification != statut_to_qualification(existing)
+    if qualification_changed and new_qualification == "inscrit":
+        # Automatique uniquement (services/lead_inscription_sync.py, 2026-12-14).
+        from routers.meta_lead_import import QUALIF_INSCRIT_AUTO
+        raise HTTPException(status_code=400, detail=QUALIF_INSCRIT_AUTO)
     if "qualification" in update:
         mapped = map_legacy_status(update.pop("qualification"))
         update["statut"] = mapped["statut"]

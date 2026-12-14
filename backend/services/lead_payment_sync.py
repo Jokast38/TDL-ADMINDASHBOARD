@@ -36,7 +36,7 @@ async def _find_lead_id(lead_id: str = None, email: str = None, phone: str = Non
     return lead["id"] if lead else None
 
 
-async def sync_lead_payment(lead_id: str = None, email: str = None, phone: str = None) -> None:
+async def sync_lead_payment(lead_id: str = None, email: str = None, phone: str = None, *, poser_paye: bool = True) -> None:
     """Best-effort : un paiement doit toujours réussir côté Stripe/inscription
     même si aucun lead ne correspond (ex: paiement direct sans prospect
     d'origine) — ne lève jamais d'exception."""
@@ -59,9 +59,9 @@ async def sync_lead_payment(lead_id: str = None, email: str = None, phone: str =
             if query_or:
                 async for i in db.inscriptions.find({"$or": query_or, "payment_status": {"$in": ["paid", "cpf_valide"]}}, {"amount_paid": 1, "price": 1}):
                     insc_total += i.get("amount_paid") or i.get("price") or 0
-        await db.leads.update_one(
-            {"id": resolved_id},
-            {"$set": {"montant_encaisse": custom_total + insc_total, "statut": "paye", "updated_at": now_iso()}},
-        )
+        champs = {"montant_encaisse": custom_total + insc_total, "updated_at": now_iso()}
+        if poser_paye:  # lien de paiement réglé (custom_payments)
+            champs["statut"] = "paye"
+        await db.leads.update_one({"id": resolved_id}, {"$set": champs})
     except Exception:
         pass
