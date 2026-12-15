@@ -37,8 +37,10 @@ export const trackViewContent = (params) => trackMetaEvent("ViewContent", params
 export const trackSearch = (searchString) => trackMetaEvent("Search", { search_string: searchString });
 export const trackSchedule = (params) => trackMetaEvent("Schedule", params);
 // Formulaire envoyé : aussi compté dans GA4 (évènement formulaire_inscription).
-export const trackLead = (params, eventID) => {
-  gaFormulaire("demande", { content_name: params?.content_name });
+// { ga: false } quand trackCompleteRegistration suit pour le même envoi (page
+// /inscription) : sinon GA4 comptait 2 conversions par inscription (15/12/2026).
+export const trackLead = (params, eventID, { ga = true } = {}) => {
+  if (ga) gaFormulaire("demande", { content_name: params?.content_name });
   trackMetaEvent("Lead", params, eventID);
 };
 export const trackInitiateCheckout = (params) => trackMetaEvent("InitiateCheckout", params);

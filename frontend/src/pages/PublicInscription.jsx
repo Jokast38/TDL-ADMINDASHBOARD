@@ -204,7 +204,7 @@ export default function PublicInscription() {
       // "Lead" = signal de nouveau prospect pour le ciblage des campagnes ;
       // "CompleteRegistration" reste envoyé en plus, certaines campagnes
       // pouvant être optimisées sur l'un ou l'autre selon les objectifs.
-      trackLead({ content_name: selected?.title, value: selected?.price, currency: "EUR" }, leadEventId);
+      trackLead({ content_name: selected?.title, value: selected?.price, currency: "EUR" }, leadEventId, { ga: false });
       trackCompleteRegistration({ content_name: selected?.title, value: selected?.price, currency: "EUR" });
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
