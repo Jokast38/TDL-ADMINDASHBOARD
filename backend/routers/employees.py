@@ -367,7 +367,29 @@ async def delete_employee(uid: str, user: dict = Depends(require_role("admin", "
         if not target or target.get("role") not in _manageable_roles(user["role"]):
             raise HTTPException(status_code=403, detail="Vous ne pouvez supprimer que des comptes de votre périmètre")
     await db.users.delete_one({"id": uid})
+    await _retirer_des_sessions(uid)
     return {"ok": True}
+
+
+async def _retirer_des_sessions(uid: str) -> int:
+    """Retire un compte supprimé des équipes des sessions pas encore terminées
+    (15/12/2026) : son id restait dans animateur_ids et bloquait ensuite la
+    modification de l'équipe (« Formateur introuvable »). Les sessions passées
+    gardent leur historique."""
+    today = aujourd_hui_iso()
+    stages = await db.stages.find(
+        {"date_fin": {"$gte": today}, "$or": [{"animateur_ids": uid}, {"animateur_id": uid}, {"formateurs_confirmes": uid}]},
+        {"_id": 0, "id": 1, "animateur_ids": 1, "animateur_id": 1, "formateurs_confirmes": 1},
+    ).to_list(1000)
+    for s in stages:
+        ids = [i for i in (s.get("animateur_ids") or []) if i != uid]
+        if s.get("animateur_id") and s["animateur_id"] != uid and s["animateur_id"] not in ids:
+            ids.insert(0, s["animateur_id"])
+        maj = {"animateur_ids": ids, "animateur_id": ids[0] if ids else None, "updated_at": now_iso()}
+        if s.get("formateurs_confirmes"):
+            maj["formateurs_confirmes"] = [i for i in s["formateurs_confirmes"] if i != uid]
+        await db.stages.update_one({"id": s["id"]}, {"$set": maj})
+    return len(stages)
 
 
 @router.post("/me/activity-ping")

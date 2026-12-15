@@ -364,9 +364,14 @@ async def set_stage_formateurs(sid: str, payload: StageFormateursIn, user: dict 
         raise HTTPException(status_code=404, detail="Stage introuvable")
     ids = list(dict.fromkeys(payload.animateur_ids))
     if ids:
-        found = await db.users.find({"id": {"$in": ids}, "role": {"$in": ["animateur", "admin"]}}, {"_id": 0, "id": 1}).to_list(len(ids))
-        if len(found) != len(ids):
-            raise HTTPException(status_code=400, detail="Formateur introuvable")
+        # Un compte supprimé (ex. formateur recréé avec le bon email, 15/12/2026) peut
+        # rester dans l'équipe de la session : son id est renvoyé par l'écran, on
+        # l'écarte au lieu de bloquer tout l'enregistrement.
+        users = await db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "role": 1}).to_list(len(ids))
+        existants = {u["id"]: u.get("role") for u in users}
+        if any(role not in ("animateur", "admin") for role in existants.values()):
+            raise HTTPException(status_code=400, detail="Ce compte n'est pas un formateur")
+        ids = [i for i in ids if i in existants]
     before = _stage_animateur_ids(stage)
     await db.stages.update_one({"id": sid}, {"$set": {
         "animateur_ids": ids, "animateur_id": ids[0] if ids else None, "updated_at": now_iso()}})

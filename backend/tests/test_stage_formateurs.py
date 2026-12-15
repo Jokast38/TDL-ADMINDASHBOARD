@@ -156,3 +156,61 @@ def test_alerte_sous_effectif_sans_formateurs(monkeypatch):
     monkeypatch.setattr(sn, "send_push_to_users", _push)
     asyncio.run(sn.send_understaffed_session_alerts())
     assert mails == ["agent@x.fr"] and pushes == ["a1"]
+
+
+def test_compte_supprime_dans_l_equipe_ne_bloque_plus(monkeypatch):
+    """15/12/2026 : formateur supprimé puis recréé (mauvais email) - son ancien id
+    restait sur la session et renvoyait « Formateur introuvable »."""
+    Db, _ = _setup(monkeypatch)
+    Db.stages.docs[0]["animateur_ids"] = ["n", "ancien"]
+    user = {"id": "e1", "name": "Employé", "role": "employe"}
+    asyncio.run(stages.set_stage_formateurs("s1", StageFormateursIn(animateur_ids=["n", "ancien", "m"]), user))
+    assert Db.stages.docs[0]["animateur_ids"] == ["n", "m"]
+
+
+def test_compte_non_formateur_toujours_refuse(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+    Db, _ = _setup(monkeypatch)
+    Db.users.docs.append({"id": "eleve", "name": "Élève", "role": "etudiant"})
+    with pytest.raises(HTTPException):
+        asyncio.run(stages.set_stage_formateurs("s1", StageFormateursIn(animateur_ids=["n", "eleve"]), {"id": "e1", "role": "employe"}))
+
+
+def test_suppression_retire_le_formateur_des_sessions_a_venir(monkeypatch):
+    from routers import employees
+
+    def ok(d, q):
+        for k, v in q.items():
+            if k == "$or":
+                if not any(ok(d, x) for x in v):
+                    return False
+            elif isinstance(v, dict):
+                if "$gte" in v and not (d.get(k) or "") >= v["$gte"]:
+                    return False
+            elif isinstance(d.get(k), list):
+                if v not in d[k]:
+                    return False
+            elif d.get(k) != v:
+                return False
+        return True
+
+    class Coll:
+        def __init__(self, docs): self.docs = docs
+        def find(self, q, _p=None): return _Cursor([d for d in self.docs if ok(d, q)])
+        async def update_one(self, q, u):
+            for d in self.docs:
+                if ok(d, q):
+                    d.update(u["$set"])
+
+    class Db:
+        stages = Coll([
+            {"id": "futur", "date_fin": "2099-01-02", "animateur_ids": ["a", "x"], "animateur_id": "a", "formateurs_confirmes": ["x"]},
+            {"id": "passe", "date_fin": "2000-01-02", "animateur_ids": ["x"], "animateur_id": "x"},
+        ])
+
+    monkeypatch.setattr(employees, "db", Db)
+    assert asyncio.run(employees._retirer_des_sessions("x")) == 1
+    futur, passe = Db.stages.docs
+    assert futur["animateur_ids"] == ["a"] and futur["animateur_id"] == "a" and futur["formateurs_confirmes"] == []
+    assert passe["animateur_ids"] == ["x"]
