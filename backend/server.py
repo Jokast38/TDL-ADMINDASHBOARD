@@ -11,7 +11,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from core.config import BACKGROUND_JOBS_DISABLED
 from core.database import client, db
-from core.security import hash_password, verify_password
+from core.security import hash_password
 from core.storage import init_storage
 from core.utils import now_iso
 
@@ -199,17 +199,19 @@ async def _background_init():
         log.warning(f"Index creation: {e}")
 
     try:
-        admin_email = os.environ.get("ADMIN_EMAIL", "admin@tdlformation.fr").lower()
-        admin_pwd = os.environ.get("ADMIN_PASSWORD", "admin123")
-        existing = await db.users.find_one({"email": admin_email})
-        if not existing:
+        # Compte admin de départ (15/12/2026) : créé uniquement sur une base
+        # vide (aucun admin) ET si ADMIN_EMAIL + ADMIN_PASSWORD sont fournis.
+        # Avant, il était recréé avec « admin123 » si les variables manquaient,
+        # et son mot de passe remis à celui du .env à chaque démarrage - ce qui
+        # empêchait de renommer / changer le mot de passe de ce compte.
+        admin_email = (os.environ.get("ADMIN_EMAIL") or "").strip().lower()
+        admin_pwd = os.environ.get("ADMIN_PASSWORD") or ""
+        if admin_email and admin_pwd and not await db.users.find_one({"role": "admin"}, {"_id": 0, "id": 1}):
             await db.users.insert_one({
                 "id": str(uuid.uuid4()), "email": admin_email, "name": "Admin TDL",
                 "role": "admin", "password_hash": hash_password(admin_pwd),
                 "created_at": now_iso(), "active": True
             })
-        elif not verify_password(admin_pwd, existing["password_hash"]):
-            await db.users.update_one({"email": admin_email}, {"$set": {"password_hash": hash_password(admin_pwd)}})
 
         if await db.formations.count_documents({}) == 0:
             seed_formations = [
