@@ -6,6 +6,8 @@
 import { useState } from "react";
 import { ListChecks } from "@phosphor-icons/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { cacesLeadScore } from "@/lib/cacesLeadScore";
 
 const clean = (s) => String(s ?? "")
   .replace(/_/g, " ")
@@ -36,13 +38,65 @@ function AnswersList({ answers }) {
   );
 }
 
+// Score CACES (15/12/2026, voir lib/cacesLeadScore.js) : seul le score coloré est
+// affiché, les réponses et le détail des points apparaissent au survol.
+function ScoreDetail({ score, answers }) {
+  const ligne = (titre, part) => (
+    <div className="flex justify-between gap-3 text-xs">
+      <span className="text-gray-500">{titre}</span>
+      <span className="font-medium text-right">{part ? `${part.label} · ${part.points} pts` : "non renseigné · 0 pt"}</span>
+    </div>
+  );
+  return (
+    <div className="space-y-2">
+      <div className="text-sm font-semibold">{score.level.emoji} Score {score.pct} %</div>
+      <p className="text-xs text-gray-600">{score.level.label}</p>
+      <div className="space-y-1 border-t pt-2">
+        {ligne("Financement", score.financement)}
+        {ligne("Démarrage", score.delai)}
+      </div>
+      <AnswersList answers={answers} />
+    </div>
+  );
+}
+
+function CacesScoreBadge({ score, answers, onClick }) {
+  return (
+    <HoverCard openDelay={150} closeDelay={100}>
+      <HoverCardTrigger asChild>
+        <button
+          type="button" onClick={onClick}
+          className={`inline-flex items-center gap-1 text-xs font-semibold border rounded px-2 py-1 ${score.level.cls}`}
+          data-testid="caces-lead-score"
+        >
+          {score.level.emoji} {score.pct} %
+        </button>
+      </HoverCardTrigger>
+      <HoverCardContent className="w-80" align="start">
+        <ScoreDetail score={score} answers={answers} />
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
+
 export default function MetaFormAnswers({ lead, compact = false }) {
   const [open, setOpen] = useState(false);
   const answers = metaFormAnswers(lead);
   if (!answers.length) return compact ? <span className="text-gray-300 text-xs">—</span> : null;
-  if (!compact) return <AnswersList answers={answers} />;
+  const score = cacesLeadScore(lead);
+  if (!compact) {
+    return (
+      <div className="space-y-2">
+        {score && <CacesScoreBadge score={score} answers={answers} />}
+        <AnswersList answers={answers} />
+      </div>
+    );
+  }
   return (
     <>
+      {score ? (
+        <CacesScoreBadge score={score} answers={answers} onClick={() => setOpen(true)} />
+      ) : (
       <button
         type="button" onClick={() => setOpen(true)}
         className="inline-flex items-center gap-1 text-xs text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded px-2 py-1"
@@ -50,12 +104,13 @@ export default function MetaFormAnswers({ lead, compact = false }) {
       >
         <ListChecks size={14} /> {answers.length}
       </button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display">Réponses au formulaire — {lead?.name || lead?.email || "prospect"}</DialogTitle>
           </DialogHeader>
-          <AnswersList answers={answers} />
+          {score ? <ScoreDetail score={score} answers={answers} /> : <AnswersList answers={answers} />}
         </DialogContent>
       </Dialog>
     </>
