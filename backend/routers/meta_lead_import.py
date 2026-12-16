@@ -253,12 +253,19 @@ async def import_meta_leads_csv(
     }
 
 
+async def _derniers_traitants():
+    from services.suivi_prospects import _derniers
+    return await _derniers()
+
+
 @router.get("")
 async def list_meta_leads(
     qualification: Optional[str] = None,
     meta_account: Optional[str] = None,
     campaign_name: Optional[str] = None,
     search: Optional[str] = None,
+    # Dernière personne qui a traité le prospect, ou « aucun » (2026-12-16).
+    traite_par: Optional[str] = None,
     user: dict = Depends(require_role(*ROLES_LEADS)),
 ):
     query = {}
@@ -333,6 +340,9 @@ async def list_meta_leads(
             "relance_count": lead.get("relance_count") or 0,
             "_from_leads": True,
         })
+    if traite_par:
+        from services.suivi_prospects import dernier_traitant_de
+        docs = [d for d in docs if dernier_traitant_de(d, await _derniers_traitants(), traite_par)]
     docs.sort(key=lambda d: d.get("created_time") or "", reverse=True)
 
     for d in docs:

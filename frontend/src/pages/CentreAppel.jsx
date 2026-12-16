@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { erreurTelephone } from "@/lib/telephone";
 import { formatDateTimeFR } from "@/lib/dateFormat";
 import NotesLiees from "@/components/NotesLiees";
+import TraiteParSelect from "@/components/TraiteParSelect";
 
 const HISTORY_ACTION_LABELS = {
   lead_note: "Note ajoutée",
@@ -80,6 +81,7 @@ export default function CentreAppel() {
   // mélanger par défaut.
   const [filterFormationCategory, setFilterFormationCategory] = useState("all");
   const [filterCenter, setFilterCenter] = useState("all");
+  const [filterTraitePar, setFilterTraitePar] = useState("all"); // « Traité par » (2026-12-16)
 
   const [docDialogLead, setDocDialogLead] = useState(null);
   const [docSelection, setDocSelection] = useState([]);
@@ -132,6 +134,7 @@ export default function CentreAppel() {
     if (filterOrigin !== "all") params.origin = filterOrigin;
     if (filterFormationCategory !== "all") params.category = filterFormationCategory;
     if (filterCenter !== "all") params.ville = filterCenter === "epinay" ? "pinay" : "creil";
+    if (filterTraitePar !== "all") params.traite_par = filterTraitePar;
     return api.get("/leads", { params })
       .then((r) => setItems(r.data.items || []))
       .catch(() => setItems([]))
@@ -139,7 +142,7 @@ export default function CentreAppel() {
   };
   const loadOrigins = () => api.get("/leads/origins").then((r) => setOrigins(r.data || [])).catch(() => setOrigins([]));
 
-  useEffect(() => { load(); }, [filterAgent, filterOrigin, filterFormationCategory, filterCenter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [filterAgent, filterOrigin, filterFormationCategory, filterCenter, filterTraitePar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadOrigins();
@@ -271,6 +274,7 @@ export default function CentreAppel() {
             <SelectItem value="creil">Creil (60)</SelectItem>
           </SelectContent>
         </Select>
+        <TraiteParSelect value={filterTraitePar} onChange={setFilterTraitePar} className="w-full sm:w-56 h-9 text-xs" testId="centre-appel-traite-par" />
         {isAdminLike && (
           <Select value={filterAgent} onValueChange={setFilterAgent}>
             <SelectTrigger className="w-full sm:w-56 h-9 text-xs" data-testid="centre-appel-filter-agent"><SelectValue placeholder="Agent" /></SelectTrigger>

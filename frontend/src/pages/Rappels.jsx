@@ -242,6 +242,10 @@ export default function Rappels() {
                         <Button size="sm" variant="outline" onClick={() => setTentativeFor(r)} data-testid={`rappel-resultat-${r.id}`}>
                           <PhoneCall size={14} className="mr-1" /> Résultat
                         </Button>
+                        <Button size="sm" variant="outline" className="text-gray-600" title="Clore ce rappel (traité, doublon, numéro invalide…)"
+                          onClick={() => setTentativeFor({ ...r, _clore: true })} data-testid={`rappel-clore-${r.id}`}>
+                          Clore
+                        </Button>
                         {r.lead_id && (
                           <Button size="sm" variant="ghost" title="Prendre un rendez-vous"
                             onClick={() => setRdvFor({ id: r.lead_id, name: r.nom_complet, phone: r.telephone, email: r.email })}>
@@ -281,6 +285,9 @@ export default function Rappels() {
 }
 
 const pad = (n) => String(n).padStart(2, "0");
+
+// Résultats qui ferment le rappel — bouton « Clore » (2026-12-16).
+const RESULTATS_CLOTURE = ["joint", "pas_interesse", "inscrit", "doublon", "numero_invalide", "sans_suite"];
 
 function TentativeDialog({ rappel, resultats, onClose, onSaved }) {
   const [resultat, setResultat] = useState("");
@@ -333,9 +340,9 @@ function TentativeDialog({ rappel, resultats, onClose, onSaved }) {
           ))}
         </div>
         <div className="space-y-2 border-t border-gray-100 pt-3">
-          <label className="text-sm font-medium">Résultat de cet appel</label>
+          <label className="text-sm font-medium">{rappel?._clore ? "Motif de clôture" : "Résultat de cet appel"}</label>
           <div className="grid grid-cols-2 gap-1">
-            {Object.entries(resultats).map(([k, label]) => (
+            {Object.entries(resultats).filter(([k]) => !rappel?._clore || RESULTATS_CLOTURE.includes(k)).map(([k, label]) => (
               <button key={k} type="button" onClick={() => setResultat(k)} data-testid={`rappel-res-${k}`}
                 className={`text-xs py-2 px-2 rounded border text-left ${resultat === k ? "bg-[#0a0a0a] text-white border-[#0a0a0a]" : "border-gray-200 hover:bg-gray-50"}`}>
                 {label}

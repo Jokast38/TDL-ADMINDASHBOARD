@@ -77,6 +77,15 @@ def notes_rappel(cb: dict) -> List[dict]:
     return [n for n in out if n]
 
 
+def anciens_ids_meta(p: dict) -> List[str]:
+    """Id de l'ancien import Meta repris dans ce prospect (legacy_ids.meta_lead_imports :
+    une chaîne en base, une liste tolérée)."""
+    v = (p.get("legacy_ids") or {}).get("meta_lead_imports")
+    if not v:
+        return []
+    return [v] if isinstance(v, str) else [x for x in v if x]
+
+
 def fusionner(groupes: Iterable[List[dict]]) -> List[dict]:
     """Plus récente en premier, sans doublon (même texte, même source, même minute)."""
     vues, out = set(), []
@@ -103,7 +112,7 @@ async def _personne(prospects: List[dict], inscriptions: List[dict]) -> List[dic
     leurs RDV et rappels."""
     ids_prospects = [p["id"] for p in prospects]
     for p in prospects:  # anciens imports Meta repris dans db.leads
-        ids_prospects += list((p.get("legacy_ids") or {}).get("meta_lead_imports") or [])
+        ids_prospects += anciens_ids_meta(p)
     anciens = await db.meta_lead_imports.find({"id": {"$in": ids_prospects}}, {"_id": 0}).to_list(50) if ids_prospects else []
     rdv = await db.call_appointments.find({"lead_id": {"$in": ids_prospects + [i["id"] for i in inscriptions]}},
                                           {"_id": 0}).to_list(500) if ids_prospects or inscriptions else []

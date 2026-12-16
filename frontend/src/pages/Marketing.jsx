@@ -42,6 +42,7 @@ import {
 import { Line } from "react-chartjs-2";
 import { useAuth } from "@/contexts/AuthContext";
 import NotesLiees from "@/components/NotesLiees";
+import TraiteParSelect from "@/components/TraiteParSelect";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
 
@@ -661,6 +662,7 @@ function CosmosiaTab() {
   const [allInterests, setAllInterests] = useState([]);
   const [qualifOptions, setQualifOptions] = useState({});
   const [qualifFilter, setQualifFilter] = useState("");
+  const [traiteParFilter, setTraiteParFilter] = useState("all"); // « Traité par » (2026-12-16)
   const [page, setPage] = useState(1);
   const [importing, setImporting] = useState(false);
   const [bookTarget, setBookTarget] = useState(null);
@@ -703,6 +705,7 @@ function CosmosiaTab() {
     if (villeFilter) params.ville = villeFilter;
     if (qualifFilter) params.qualification = qualifFilter;
     if (statutQuickFilter) params.statut = statutQuickFilter;
+    if (traiteParFilter !== "all") params.traite_par = traiteParFilter;
     if (interestFilter !== "all") {
       const rawValues = allInterests.filter((raw) => canonicalizeInterest(raw) === interestFilter);
       params.interest_in = (rawValues.length ? rawValues : [interestFilter]).join("|");
@@ -740,7 +743,7 @@ function CosmosiaTab() {
   useEffect(() => {
     if (isFirstCosmosiaFilterRun.current) { isFirstCosmosiaFilterRun.current = false; return; }
     if (page === 1) load(1); else setPage(1);
-  }, [search, campaignFilter, villeFilter, qualifFilter, statutQuickFilter, interestFilter, sortBy, cosmoDateFrom, cosmoDateTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [search, campaignFilter, villeFilter, qualifFilter, statutQuickFilter, traiteParFilter, interestFilter, sortBy, cosmoDateFrom, cosmoDateTo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     api.get("/leads/campaigns", { params: { source: "cosmosia" } }).then(({ data }) => setCampaignOptions(data)).catch(() => {});
     api.get("/leads/villes").then(({ data }) => setVilleOptions(data)).catch(() => {});
@@ -900,6 +903,7 @@ function CosmosiaTab() {
           placeholder="Rechercher un nom, un email, un téléphone..." className="max-w-xs"
           data-testid="cosmosia-search"
         />
+        <TraiteParSelect value={traiteParFilter} onChange={setTraiteParFilter} className="w-52" testId="cosmosia-traite-par" />
         <Select value={campaignFilter || "all"} onValueChange={(v) => setCampaignFilter(v === "all" ? "" : v)}>
           <SelectTrigger className="w-56" data-testid="cosmosia-campaign-filter"><SelectValue placeholder="Toutes les campagnes" /></SelectTrigger>
           <SelectContent>
@@ -1112,6 +1116,7 @@ function MetaEventsTab() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [qualifFilter, setQualifFilter] = useState("");
+  const [traiteParFilter, setTraiteParFilter] = useState("all"); // « Traité par » (2026-12-16)
   const [accountFilter, setAccountFilter] = useState("");
   const [campaignFilter, setCampaignFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -1136,6 +1141,7 @@ function MetaEventsTab() {
     if (qualifFilter) params.qualification = qualifFilter;
     if (accountFilter) params.meta_account = accountFilter;
     if (campaignFilter) params.campaign_name = campaignFilter;
+    if (traiteParFilter !== "all") params.traite_par = traiteParFilter;
     api.get("/meta-lead-import", { params })
       .then(({ data }) => {
         setItems(data.items);
@@ -1146,8 +1152,8 @@ function MetaEventsTab() {
       .catch(() => toast.error("Erreur de chargement des leads Meta"))
       .finally(() => setLoading(false));
   };
-  useEffect(load, [search, qualifFilter, accountFilter, campaignFilter]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setPage(1); }, [search, qualifFilter, accountFilter, campaignFilter]);
+  useEffect(load, [search, qualifFilter, accountFilter, campaignFilter, traiteParFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPage(1); }, [search, qualifFilter, accountFilter, campaignFilter, traiteParFilter]);
 
   // Rafraîchit le statut de paiement en temps réel : un lien envoyé passe en
   // "Payé" dès que le webhook Stripe confirme la transaction côté serveur
@@ -1340,6 +1346,7 @@ function MetaEventsTab() {
             {Object.entries(qualifOptions).map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
           </SelectContent>
         </Select>
+        <TraiteParSelect value={traiteParFilter} onChange={setTraiteParFilter} className="w-52" testId="meta-leads-traite-par" />
         <Select value={accountFilter || "all"} onValueChange={(v) => setAccountFilter(v === "all" ? "" : v)}>
           <SelectTrigger className="w-56" data-testid="meta-leads-account-filter"><SelectValue placeholder="Tous les comptes Meta" /></SelectTrigger>
           <SelectContent>

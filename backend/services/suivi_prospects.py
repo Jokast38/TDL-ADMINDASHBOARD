@@ -347,3 +347,17 @@ async def liste_traitants() -> List[dict]:
         if d.get("user_name"):
             u["user_name"] = d["user_name"]
     return sorted(par_user.values(), key=lambda u: (u["user_name"] or "").lower())
+
+
+def dernier_traitant_de(doc: dict, derniers: Dict[str, dict], traite_par: str) -> bool:
+    """Filtre « Traité par » sur une ligne déjà chargée (onglet Prospects Meta,
+    qui mélange db.leads et l'ancienne collection db.meta_lead_imports : le
+    journal peut viser l'un ou l'autre id). Le plus récent des deux compte."""
+    from services.notes_liees import anciens_ids_meta
+    ids = [doc.get("id")] + anciens_ids_meta(doc)
+    vus = [derniers[i] for i in ids if i in derniers]
+    if traite_par == JAMAIS_TRAITE:
+        return not vus
+    if not vus:
+        return False
+    return max(vus, key=lambda d: d.get("at") or "").get("user_id") == traite_par

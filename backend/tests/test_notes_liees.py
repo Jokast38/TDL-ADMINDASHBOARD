@@ -45,3 +45,15 @@ def test_derniers_traitants():
     ]
     d = derniers_traitants(entries)
     assert d["l1"]["user_id"] == "u2" and d["l2"]["user_id"] == "u1"
+
+
+def test_anciens_ids_meta_et_filtre_meta():
+    from services.suivi_prospects import dernier_traitant_de
+    assert n.anciens_ids_meta({"legacy_ids": {"meta_lead_imports": "m1"}}) == ["m1"]
+    assert n.anciens_ids_meta({"legacy_ids": {"meta_lead_imports": ["m1", None]}}) == ["m1"]
+    assert n.anciens_ids_meta({}) == []
+    derniers = {"m1": {"user_id": "u1", "at": "2026-12-01"}, "l1": {"user_id": "u2", "at": "2026-12-05"}}
+    doc = {"id": "l1", "legacy_ids": {"meta_lead_imports": "m1"}}
+    assert dernier_traitant_de(doc, derniers, "u2") and not dernier_traitant_de(doc, derniers, "u1")
+    assert dernier_traitant_de({"id": "zz"}, derniers, "aucun")
+    assert not dernier_traitant_de(doc, derniers, "aucun")

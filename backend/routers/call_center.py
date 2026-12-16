@@ -912,13 +912,19 @@ RAPPEL_RESULTATS = {
     "rdv_pris": "Rendez-vous pris",
     "pas_interesse": "Plus intéressé",
     "inscrit": "Inscrit",
+    # Clôtures sans contact (2026-12-16) : avant, un doublon ou un faux numéro
+    # restait « en cours » faute de résultat adapté.
+    "doublon": "Doublon (autre demande de la même personne)",
+    "numero_invalide": "Numéro invalide ou non attribué",
+    "sans_suite": "Sans suite après plusieurs tentatives",
 }
 RAPPEL_STATUTS = {
     "a_rappeler": "À rappeler", "en_cours": "Tentatives en cours", "traite": "Traité",
-    "rdv_pris": "RDV pris", "clos": "Clos (plus intéressé)",
+    "rdv_pris": "RDV pris", "clos": "Clos",
 }
 _STATUT_APRES = {"joint": "traite", "messagerie": "en_cours", "injoignable": "en_cours",
-                 "a_rappeler": "a_rappeler", "rdv_pris": "rdv_pris", "pas_interesse": "clos", "inscrit": "traite"}
+                 "a_rappeler": "a_rappeler", "rdv_pris": "rdv_pris", "pas_interesse": "clos", "inscrit": "traite",
+                 "doublon": "clos", "numero_invalide": "clos", "sans_suite": "clos"}
 _FERMES = ("traite", "rdv_pris", "clos")
 _SOURCE_LABELS = {"crm_rappel": "Planifié depuis le CRM", "sms_qualification": "Réponse SMS",
                   "contact_form": "Formulaire de contact", "contact_page": "Page contact"}

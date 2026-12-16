@@ -34,6 +34,7 @@ import SendPaymentLinkDialog from "@/components/SendPaymentLinkDialog";
 import SmsCampaignDialog from "@/components/SmsCampaignDialog";
 import { canonicalizeInterest } from "@/lib/leadInterest";
 import NotesLiees from "@/components/NotesLiees";
+import TraiteParSelect from "@/components/TraiteParSelect";
 
 
 // ─── Statuts ──────────────────────────────────────────────────────────────────
@@ -664,8 +665,6 @@ function LeadsList() {
   // Dernière personne qui a traité le prospect (colonne « Traité par »),
   // ou « aucun » = jamais traité — GET /leads/traitants (2026-12-16).
   const [traiteParFilter, setTraiteParFilter] = useState("all");
-  const [traitants, setTraitants] = useState([]);
-  useEffect(() => { api.get("/leads/traitants").then(({ data }) => setTraitants(data || [])).catch(() => {}); }, []);
   const loadOrigins = () => api.get("/leads/origins").then(({ data }) => setOrigins(data || [])).catch(() => {});
 
   // Cartes KPI + CA potentiel (maquette fournie par l'équipe) — rechargées
@@ -1817,16 +1816,7 @@ function LeadsList() {
             {o.label} <span className="opacity-60">({o.count})</span>
           </button>
         ))}
-        <Select value={traiteParFilter} onValueChange={setTraiteParFilter}>
-          <SelectTrigger className="h-8 w-auto ml-auto text-xs" data-testid="leads-traite-par"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Traité par : tout le monde</SelectItem>
-            <SelectItem value="aucun">Jamais traité</SelectItem>
-            {traitants.map((t) => (
-              <SelectItem key={t.user_id} value={t.user_id}>{t.user_name || "Sans nom"} ({t.count})</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <TraiteParSelect value={traiteParFilter} onChange={setTraiteParFilter} className="h-8 w-auto ml-auto text-xs" testId="leads-traite-par" />
         <Select value={smsQualifFilter} onValueChange={setSmsQualifFilter}>
           <SelectTrigger className="h-8 w-auto text-xs" data-testid="leads-sms-qualif"><SelectValue /></SelectTrigger>
           <SelectContent>
