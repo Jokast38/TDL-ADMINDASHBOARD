@@ -103,3 +103,43 @@ async def inscriptions_liees(rappels: list) -> dict:
         if apres:
             out[r["id"]] = apres[0]
     return out
+
+
+# --- Rendez-vous pris (2026-12-16) -------------------------------------------
+# Un rendez-vous placé pour une personne qui a une demande de rappel ouverte,
+# faite avant, clôt cette demande en « RDV pris » : le suivi continue sur le
+# rendez-vous (Effectué / Lead absent / Replanifier).
+
+def _meme_personne_rdv(r: dict, appt: dict) -> bool:
+    if appt.get("lead_id") and r.get("lead_id") == appt.get("lead_id"):
+        return True
+    tel_r, tel_a = _tel(r.get("telephone")), _tel(appt.get("lead_phone"))
+    mail_r, mail_a = _email(r.get("email")), _email(appt.get("lead_email"))
+    return bool((tel_r and tel_r == tel_a) or (mail_r and mail_r == mail_a))
+
+
+def tentative_rdv(appt: dict, by_id: Optional[str], by_name: str) -> dict:
+    from services.appointment_notify import format_rdv
+    return {"at": now_iso(), "by_id": by_id, "by_name": by_name, "resultat": "rdv_pris", "label": "Rendez-vous pris",
+            "note": f"Rendez-vous du {format_rdv(appt.get('scheduled_at'))} avec {appt.get('commercial_name') or 'l équipe'}",
+            "rdv_id": appt.get("id")}
+
+
+async def cloturer_rappels_rdv(appt: dict, user: Optional[dict] = None) -> int:
+    """Appelée à la création d'un rendez-vous. Ne lève jamais."""
+    try:
+        cree = appt.get("created_at") or now_iso()
+        ouverts = [r for r in await db.callback_requests.find({"handled": {"$ne": True}}, {"_id": 0}).to_list(5000)
+                   if _ouvert(r) and (r.get("created_at") or "") <= cree and _meme_personne_rdv(r, appt)]
+        by_id, by_name = (user or {}).get("id"), (user or {}).get("name") or ""
+        for r in ouverts:
+            t = tentative_rdv(appt, by_id, by_name)
+            await db.callback_requests.update_one({"id": r["id"]}, {
+                "$set": {"statut": "rdv_pris", "handled": True, "handled_by": by_id, "handled_by_name": by_name,
+                         "handled_at": t["at"], "rdv_id": appt.get("id"), "updated_at": now_iso(),
+                         "last_attempt_at": t["at"], "last_attempt_by_name": by_name},
+                "$push": {"tentatives": t},
+            })
+        return len(ouverts)
+    except Exception:
+        return 0

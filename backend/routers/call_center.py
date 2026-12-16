@@ -700,6 +700,9 @@ async def create_call_appointment(payload: CallAppointmentIn, user: dict = Depen
         "created_at": now_iso(), "updated_at": now_iso(),
     }
     await db.call_appointments.insert_one(appt)
+    # Demande de rappel ouverte de la même personne → « RDV pris » (2026-12-16).
+    from services.rappels_inscriptions import cloturer_rappels_rdv
+    await cloturer_rappels_rdv(appt, user)
     if person_type == "prospect":
         await _qualifier_rdv_pris(payload.lead_id, user)
     await log_action(user, "rdv_appel_cree", "lead", payload.lead_id, {
