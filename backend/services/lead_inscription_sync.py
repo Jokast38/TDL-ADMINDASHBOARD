@@ -14,7 +14,15 @@ Le prospect est relié à ses inscriptions par `inscription_id`, l'email ou
 le téléphone. La synchro tourne après chaque création / modification /
 annulation d'inscription et chaque paiement, et toutes les 15 minutes
 (server.py, _payment_sync_loop) en filet de sécurité.
+
+Depuis le 2026-12-16 (« une réelle synchro entre les inscriptions et tous les
+leads ») : une inscription non annulée sans aucun prospect correspondant
+(inscription sur place, en ligne, import Excel...) crée son prospect, déjà
+qualifié « Inscrit » ou « En cours d'inscription », relié par
+`inscription_id`. Une même personne inscrite plusieurs fois = un seul
+prospect. Aucun message n'est envoyé à la création.
 """
+import uuid
 import logging
 from typing import Dict, Iterable, List, Optional
 
@@ -29,7 +37,8 @@ ANNULEES = ("annulee", "cancelled", "annule")
 # jamais un prospect clos (non intéressé) ni un « Payé » par lien de paiement.
 _VERS_EN_COURS = (None, "", "a_contacter", "a_relancer", "rendez_vous", "injoignable", "inscrit")
 _CHAMPS_INSC = {"_id": 0, "id": 1, "student_email": 1, "student_phone": 1, "status": 1,
-                "payment_status": 1, "contact_status": 1}
+                "payment_status": 1, "contact_status": 1, "student_name": 1, "formation_title": 1,
+                "category": 1, "source": 1, "created_at": 1}
 
 
 def inscription_validee(insc: dict) -> bool:
@@ -118,7 +127,11 @@ async def _prospects(query: dict) -> List[dict]:
 
 async def synchroniser_tout(dry_run: bool = False) -> List[dict]:
     inscriptions = await db.inscriptions.find({}, _CHAMPS_INSC).to_list(100000)
-    return await _appliquer(await _prospects({}), _Index(inscriptions), dry_run)
+    prospects = await _prospects({})
+    crees = await creer_prospects_manquants(inscriptions, prospects, dry_run)
+    changes = [{"id": l["id"], "collection": "leads", "name": l["name"], "avant": None, "apres": l["statut"], "cree": True}
+               for l in crees]
+    return changes + await _appliquer(prospects, _Index(inscriptions), dry_run)
 
 
 async def synchroniser_inscription(insc_id: str) -> List[dict]:
@@ -136,7 +149,16 @@ async def synchroniser_inscription(insc_id: str) -> List[dict]:
             ou.append({"phone": {"$regex": f"{tel}$"}})
         prospects = await _prospects({"$or": ou})
         if not prospects:
-            return []
+            # Aucun prospect pour cette personne : on le crée (2026-12-16).
+            ou_insc = [{"id": insc_id}]
+            if insc.get("student_email"):
+                ou_insc.append({"student_email": {"$regex": f"^{_re_escape(insc['student_email'].strip())}$", "$options": "i"}})
+            if tel:
+                ou_insc.append({"student_phone": {"$regex": f"{tel}$"}})
+            siennes = await db.inscriptions.find({"$or": ou_insc}, _CHAMPS_INSC).to_list(100)
+            crees = await creer_prospects_manquants(siennes, [])
+            return [{"id": l["id"], "collection": "leads", "name": l["name"], "avant": None, "apres": l["statut"], "cree": True}
+                    for l in crees]
         # Toutes les inscriptions de ces prospects (une autre peut être validée).
         emails = list({(p.get("email") or "").strip() for p in prospects if p.get("email")})
         q = [{"id": {"$in": [p["inscription_id"] for p in prospects if p.get("inscription_id")] + [insc_id]}}]
@@ -148,6 +170,93 @@ async def synchroniser_inscription(insc_id: str) -> List[dict]:
     except Exception as e:  # noqa: BLE001
         log.warning(f"Synchro prospect ← inscription {insc_id} : {e}")
         return []
+
+
+# --- Création du prospect d'une inscription (2026-12-16) --------------------
+
+def source_prospect(source_inscription: Optional[str]) -> str:
+    """Origine du prospect créé, rangée dans le bon onglet d'origine
+    (core.config.canonicalize_lead_origin)."""
+    s = (source_inscription or "").lower()
+    if s == "admin_walkin":
+        return "inscription_sur_place"
+    if s == "inscription_publique":
+        return "inscription_site"
+    if "vtc_taxi" in s:
+        return "inscription_vtc_taxi_excel"
+    return "inscription"
+
+
+def prospect_depuis_inscriptions(inscriptions: List[dict]) -> dict:
+    """Prospect d'une personne à partir de ses inscriptions (la plus ancienne
+    donne l'origine et la date, la plus récente la formation)."""
+    tri = sorted(inscriptions, key=lambda i: i.get("created_at") or "")
+    premiere, derniere = tri[0], tri[-1]
+    def champ(k):
+        return next((i.get(k) for i in reversed(tri) if i.get(k)), None)
+    email = (champ("student_email") or "").strip().lower() or None
+    phone = champ("student_phone")
+    statut = etat_inscriptions(tri) or "en_cours_inscription"
+    maintenant = now_iso()
+    return {
+        "id": str(uuid.uuid4()), "name": champ("student_name") or email or phone or "Inscrit sans nom",
+        "email": email, "phone": phone, "interest": derniere.get("formation_title") or "",
+        "category": derniere.get("category"), "notes": "", "tags": [], "contacted": True,
+        "status": "nouveau", "statut": statut, "chaleur": None, "motif_cloture": None,
+        "source": source_prospect(premiere.get("source")), "inscription_id": derniere["id"],
+        "cree_depuis_inscription": True, "qualification_auto_le": maintenant,
+        "created_at": premiere.get("created_at") or maintenant, "updated_at": maintenant,
+    }
+
+
+def personnes_sans_prospect(inscriptions: List[dict], prospects: List[dict]) -> List[List[dict]]:
+    """Inscriptions non annulées qu'aucun prospect ne couvre, regroupées par
+    personne (même email ou même téléphone)."""
+    lies, emails, tels = set(), set(), set()
+    for p in prospects:
+        if p.get("inscription_id"):
+            lies.add(p["inscription_id"])
+        if (p.get("email") or "").strip():
+            emails.add(p["email"].strip().lower())
+        if _cle_tel(p.get("phone")):
+            tels.add(_cle_tel(p.get("phone")))
+    groupes: List[List[dict]] = []
+    par_cle: Dict[str, int] = {}
+    for i in sorted(inscriptions, key=lambda x: x.get("created_at") or ""):
+        if i.get("status") in ANNULEES:
+            continue
+        email = (i.get("student_email") or "").strip().lower()
+        tel = _cle_tel(i.get("student_phone"))
+        if not email and not tel:
+            continue
+        if i["id"] in lies or (email and email in emails) or (tel and tel in tels):
+            continue
+        cles = [k for k in (f"e:{email}" if email else "", f"t:{tel}" if tel else "") if k]
+        n = next((par_cle[k] for k in cles if k in par_cle), None)
+        if n is None:
+            n = len(groupes)
+            groupes.append([])
+        groupes[n].append(i)
+        for k in cles:
+            par_cle[k] = n
+    return groupes
+
+
+async def creer_prospects_manquants(inscriptions: List[dict], prospects: List[dict], dry_run: bool = False) -> List[dict]:
+    crees = []
+    for groupe in personnes_sans_prospect(inscriptions, prospects):
+        lead = prospect_depuis_inscriptions(groupe)
+        crees.append(lead)
+        if not dry_run:
+            await db.leads.insert_one(dict(lead))
+    if crees and not dry_run:
+        log.info(f"Synchro inscriptions → prospects : {len(crees)} prospect(s) créé(s)")
+        try:
+            from routers.leads import _leads_cache_clear
+            _leads_cache_clear()
+        except Exception:  # noqa: BLE001
+            pass
+    return crees
 
 
 def _re_escape(s: str) -> str:

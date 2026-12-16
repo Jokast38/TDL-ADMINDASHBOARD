@@ -41,6 +41,7 @@ import {
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 import { useAuth } from "@/contexts/AuthContext";
+import NotesLiees from "@/components/NotesLiees";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
 
@@ -1706,6 +1707,13 @@ function MetaLeadNotesCell({ lead, onSave, onEdited }) {
                 </div>
               ))}
             </div>
+          )}
+          {/* Notes de la même personne écrites ailleurs (RDV,
+              inscriptions, rappels) — NotesLiees, 2026-12-16. */}
+          {open && (
+            <NotesLiees url={`/leads/${lead.id}/notes-liees`} refreshKey={lead.notes_updated_at} emptyText=""
+              exclude={(n) => n.source === "prospect" && n.ref === lead.id}
+              title="Autres notes (rendez-vous, inscriptions, rappels)" className="mt-3 pt-2 border-t border-gray-100" />
           )}
         </PopoverContent>
       </Popover>

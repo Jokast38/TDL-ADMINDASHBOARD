@@ -288,3 +288,62 @@ async def classement(date_from: str, date_to: str) -> dict:
     entries = [e for e in entries if date_from <= (jour_paris(e.get("at")) or "") <= date_to]
     res = fusion_rdv(classement_from_entries(entries), await _rdv_stats(date_from, date_to))
     return {**res, "date_from": date_from, "date_to": date_to}
+
+
+# --- Filtre « Traité par » (demande du 2026-12-16) -------------------------
+# Même règle que la colonne : la DERNIÈRE personne qui a traité le prospect.
+# Le journal est relu au plus toutes les 60 s (une page de prospects peut
+# changer de filtre plusieurs fois de suite).
+JAMAIS_TRAITE = "aucun"
+_DERNIERS_CACHE: dict = {"at": 0.0, "data": None}
+
+
+def derniers_traitants(entries: Iterable[dict]) -> Dict[str, dict]:
+    """target_id -> {"user_id", "user_name", "at"} de la dernière action de traitement."""
+    out: Dict[str, dict] = {}
+    for e in entries:
+        if e.get("action") not in TREATMENT_ACTIONS or not e.get("target_id"):
+            continue
+        cur = out.get(e["target_id"])
+        if cur is None or (e.get("at") or "") > (cur.get("at") or ""):
+            out[e["target_id"]] = {"user_id": e.get("user_id"), "user_name": e.get("user_name") or "", "at": e.get("at")}
+    return out
+
+
+async def _derniers() -> Dict[str, dict]:
+    import time
+    if _DERNIERS_CACHE["data"] is not None and time.monotonic() - _DERNIERS_CACHE["at"] < 60:
+        return _DERNIERS_CACHE["data"]
+    entries = await db.activity_log.find(
+        {"action": {"$in": list(TREATMENT_ACTIONS)}, "target_type": {"$in": list(LEAD_TARGETS)}},
+        {"_id": 0, "target_id": 1, "action": 1, "user_id": 1, "user_name": 1, "at": 1},
+    ).to_list(500000)
+    data = derniers_traitants(entries)
+    _DERNIERS_CACHE.update(at=time.monotonic(), data=data)
+    return data
+
+
+def vider_cache_traitants() -> None:
+    _DERNIERS_CACHE["data"] = None
+
+
+async def filtre_traite_par(user_id: str) -> dict:
+    """Condition Mongo sur `id` : prospects dont le dernier traitant est
+    `user_id`, ou jamais traités si user_id == "aucun"."""
+    derniers = await _derniers()
+    if user_id == JAMAIS_TRAITE:
+        return {"id": {"$nin": list(derniers)}}
+    return {"id": {"$in": [lid for lid, d in derniers.items() if d.get("user_id") == user_id]}}
+
+
+async def liste_traitants() -> List[dict]:
+    """Personnes qui apparaissent comme dernier traitant, avec le nombre de prospects."""
+    par_user: Dict[str, dict] = {}
+    for d in (await _derniers()).values():
+        if not d.get("user_id"):
+            continue
+        u = par_user.setdefault(d["user_id"], {"user_id": d["user_id"], "user_name": d.get("user_name") or "", "count": 0})
+        u["count"] += 1
+        if d.get("user_name"):
+            u["user_name"] = d["user_name"]
+    return sorted(par_user.values(), key=lambda u: (u["user_name"] or "").lower())

@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { formatDateTimeFR } from "@/lib/dateFormat";
 import { PencilSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import NotesLiees from "@/components/NotesLiees";
 
 // Notes de suivi d'une inscription (demande du 2026-11-26), comme pour les
 // prospects : chaque note est datée et signée, la plus récente en haut ;
@@ -95,6 +96,12 @@ export default function InscriptionNotesDialog({ inscription, onClose, onChanged
                 </div>
               ))}
             </div>
+          )}
+          {/* Notes de la même personne écrites ailleurs (prospect, RDV,
+              rappels, autres inscriptions) — 2026-12-16. */}
+          {inscription?.id && (
+            <NotesLiees url={`/inscriptions/${inscription.id}/notes-liees`} emptyText=""
+              title="Notes côté prospect, rendez-vous et rappels" className="pt-2 border-t border-gray-100" />
           )}
         </div>
       </DialogContent>

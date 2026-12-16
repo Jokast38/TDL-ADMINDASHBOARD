@@ -230,6 +230,12 @@ def canonicalize_lead_origin(source: str) -> str:
         return "site_web"
     if s == "manuel":
         return "manuel"
+    # Prospects créés depuis une inscription sans prospect (2026-12-16,
+    # services/lead_inscription_sync.py).
+    if s == "inscription_sur_place":
+        return "sur_place"
+    if s == "inscription_site":
+        return "site_web"
     if s == "inscription":
         return "ex_inscription"
     if "vtc_taxi" in s:
@@ -241,7 +247,7 @@ def canonicalize_lead_origin(source: str) -> str:
 
 ORIGIN_LABELS = {
     "meta": "Meta Ads", "cosmosia": "Cosmosia", "site_web": "Site web",
-    "manuel": "Manuel", "ex_inscription": "Ex-inscription",
+    "manuel": "Manuel", "ex_inscription": "Ex-inscription", "sur_place": "Sur place",
     "vtc_taxi_excel": "VTC/Taxi (Excel)", "import_excel": "Import Excel", "autre": "Autre",
 }
 

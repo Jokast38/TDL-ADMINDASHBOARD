@@ -33,6 +33,7 @@ import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import SendPaymentLinkDialog from "@/components/SendPaymentLinkDialog";
 import SmsCampaignDialog from "@/components/SmsCampaignDialog";
 import { canonicalizeInterest } from "@/lib/leadInterest";
+import NotesLiees from "@/components/NotesLiees";
 
 
 // ─── Statuts ──────────────────────────────────────────────────────────────────
@@ -660,6 +661,11 @@ function LeadsList() {
   const [originFilter, setOriginFilter] = useState("all");
   // Réponse aux SMS de qualification (backend/services/sms_qualification.py).
   const [smsQualifFilter, setSmsQualifFilter] = useState("all");
+  // Dernière personne qui a traité le prospect (colonne « Traité par »),
+  // ou « aucun » = jamais traité — GET /leads/traitants (2026-12-16).
+  const [traiteParFilter, setTraiteParFilter] = useState("all");
+  const [traitants, setTraitants] = useState([]);
+  useEffect(() => { api.get("/leads/traitants").then(({ data }) => setTraitants(data || [])).catch(() => {}); }, []);
   const loadOrigins = () => api.get("/leads/origins").then(({ data }) => setOrigins(data || [])).catch(() => {});
 
   // Cartes KPI + CA potentiel (maquette fournie par l'équipe) — rechargées
@@ -700,6 +706,7 @@ function LeadsList() {
     if (villeFilter !== "all") params.ville = villeFilter;
     if (originFilter !== "all") params.origin = originFilter;
     if (smsQualifFilter !== "all") params.sms_qualif = smsQualifFilter;
+    if (traiteParFilter !== "all") params.traite_par = traiteParFilter;
     if (interestFilter !== "all") {
       // Le regroupement (VTC, Taxi, ...) est calculé côté client via
       // canonicalizeInterest() ; on envoie au backend les valeurs brutes
@@ -750,7 +757,7 @@ function LeadsList() {
   useEffect(() => {
     if (isFirstFilterRun.current) { isFirstFilterRun.current = false; return; }
     if (page === 1) load(1); else setPage(1);
-  }, [statutQuickFilter, contactedFilter, callOnlyFilter, interestFilter, villeFilter, originFilter, smsQualifFilter, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [statutQuickFilter, contactedFilter, callOnlyFilter, interestFilter, villeFilter, originFilter, smsQualifFilter, traiteParFilter, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
   // Recherche texte : debounce, et retour à la page 1 (sinon "page 3" pourrait
   // se retrouver vide après une nouvelle recherche plus étroite).
   useEffect(() => {
@@ -1810,8 +1817,18 @@ function LeadsList() {
             {o.label} <span className="opacity-60">({o.count})</span>
           </button>
         ))}
+        <Select value={traiteParFilter} onValueChange={setTraiteParFilter}>
+          <SelectTrigger className="h-8 w-auto ml-auto text-xs" data-testid="leads-traite-par"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Traité par : tout le monde</SelectItem>
+            <SelectItem value="aucun">Jamais traité</SelectItem>
+            {traitants.map((t) => (
+              <SelectItem key={t.user_id} value={t.user_id}>{t.user_name || "Sans nom"} ({t.count})</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select value={smsQualifFilter} onValueChange={setSmsQualifFilter}>
-          <SelectTrigger className="h-8 w-auto ml-auto text-xs" data-testid="leads-sms-qualif"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-8 w-auto text-xs" data-testid="leads-sms-qualif"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Réponse SMS : toutes</SelectItem>
             <SelectItem value="qualifie">Qualifiés par SMS — à rappeler</SelectItem>
@@ -2387,20 +2404,11 @@ function LeadsList() {
                 placeholder="Écrire une nouvelle note — les précédentes restent visibles ci-dessous, rien n'est écrasé"
                 data-testid="lead-edit-note-input"
               />
-              {/* Historique des notes — la plus récente en premier, voir
-                  PUT /leads/{id} (notes_history, $push côté backend). Avant
-                  cette vue, taper une nouvelle note écrasait silencieusement
-                  l'affichage de la précédente (demande du 2026-11-02). */}
-              {editLead?.notes_history?.length > 0 && (
-                <div className="mt-2 max-h-40 overflow-y-auto space-y-1.5 border border-gray-100 rounded-md p-2 bg-gray-50">
-                  {[...editLead.notes_history].reverse().map((n, i) => (
-                    <div key={i} className="text-xs text-gray-600 border-l-2 border-gray-300 pl-2">
-                      <span className="text-gray-400">{n.at ? formatDateTimeFR(n.at) : ""}</span>
-                      {n.by_name && <span className="font-medium"> — {n.by_name}</span>}
-                      <p className="whitespace-pre-line">{n.text}</p>
-                    </div>
-                  ))}
-                </div>
+              {/* Toutes les notes de la personne (prospect, anciennes notes,
+                  rendez-vous, inscriptions, rappels), la plus récente en
+                  premier — components/NotesLiees.jsx (2026-12-16). */}
+              {editLead?.id && (
+                <NotesLiees url={`/leads/${editLead.id}/notes-liees`} refreshKey={editLead.updated_at} className="mt-2" />
               )}
             </div>
           </div>

@@ -510,6 +510,9 @@ async def list_leads(
     origin: Optional[str] = None,
     category: Optional[str] = None,
     sms_qualif: Optional[str] = None,
+    # Dernière personne qui a traité le prospect (colonne « Traité par »),
+    # ou « aucun » = jamais traité — 2026-12-16.
+    traite_par: Optional[str] = None,
     sort: Optional[str] = None,
     page: int = 1,
     page_size: int = 50,
@@ -569,6 +572,9 @@ async def list_leads(
                 {"source": {"$in": matching}}, {"id": {"$in": await leads_avec_demande_site()}}]}]
         else:
             query["source"] = {"$in": matching}
+    if traite_par:
+        from services.suivi_prospects import filtre_traite_par
+        query["$and"] = query.get("$and", []) + [await filtre_traite_par(traite_par)]
     if contacted is not None: query["contacted"] = contacted
     if has_email is not None:
         query["email"] = {"$ne": None} if has_email else None
@@ -618,7 +624,7 @@ async def list_leads(
 
     cache_key = ("list", tag, status, contacted, has_email, has_phone, q, interest_in, date_from, date_to, date_champ, source, campaign, ville, qualification,
                  statut, pipeline_status, assigned_to, origin, category, page, page_size,
-                 tuple(sorted(assigned)) if scoped else None, sort, sms_qualif)
+                 tuple(sorted(assigned)) if scoped else None, sort, sms_qualif, traite_par)
     cached = _leads_cache_get(cache_key)
     if cached is not None:
         await _avec_suivi(cached["items"])
@@ -725,6 +731,25 @@ async def appliquer_rapprochement_meta(user: dict = Depends(require_role(*ROLES_
     Meta correspondants en « Inscrit »."""
     from services.meta_rapprochement import appliquer
     return await appliquer(user)
+
+
+@router.get("/traitants")
+async def lead_traitants(user: dict = Depends(require_role(*ROLES_LEADS))):
+    """Options du filtre « Traité par » : personnes qui sont le dernier
+    traitant d'au moins un prospect, avec le nombre de prospects."""
+    from services.suivi_prospects import liste_traitants
+    return await liste_traitants()
+
+
+@router.get("/{lid}/notes-liees")
+async def lead_notes_liees(lid: str, user: dict = Depends(require_role(*ROLES_LEADS))):
+    """Toutes les notes de la personne : prospect (anciennes comprises),
+    rendez-vous, inscriptions, rappels — services/notes_liees.py."""
+    from services.notes_liees import notes_du_prospect
+    notes = await notes_du_prospect(lid)
+    if notes is None:
+        raise HTTPException(status_code=404, detail="Prospect introuvable")
+    return notes
 
 
 @router.get("/{lid}/suivi")

@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { erreurTelephone } from "@/lib/telephone";
 import { formatDateTimeFR } from "@/lib/dateFormat";
+import NotesLiees from "@/components/NotesLiees";
 
 const HISTORY_ACTION_LABELS = {
   lead_note: "Note ajoutée",
@@ -526,17 +527,9 @@ export default function CentreAppel() {
                       qu'elles étaient déjà conservées côté backend
                       (notes_history) sans jamais être montrées (demande du
                       2026-11-02). */}
-                  {detailLead.notes_history?.length > 0 && (
-                    <div className="mt-2 max-h-40 overflow-y-auto space-y-1.5 border border-gray-100 rounded-md p-2 bg-gray-50">
-                      {[...detailLead.notes_history].reverse().map((n, i) => (
-                        <div key={i} className="text-xs text-gray-600 border-l-2 border-gray-300 pl-2">
-                          <span className="text-gray-400">{n.at ? formatDateTimeFR(n.at) : ""}</span>
-                          {n.by_name && <span className="font-medium"> — {n.by_name}</span>}
-                          <p className="whitespace-pre-line">{n.text}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  {/* Toutes les notes de la personne (prospect, RDV,
+                      inscriptions, rappels) — NotesLiees, 2026-12-16. */}
+                  <NotesLiees url={`/leads/${detailLead.id}/notes-liees`} refreshKey={detailLead.updated_at} className="mt-2" emptyText="" />
                 </div>
 
                 {detailLead.documents_requested?.length > 0 && (

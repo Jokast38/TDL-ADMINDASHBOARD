@@ -15,6 +15,7 @@ import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import SessionInscrit from "@/components/SessionInscrit";
 import { formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
+import NotesLiees from "@/components/NotesLiees";
 
 // Onglet « Rendez-vous » du CRM (cahier des charges du 2026-11-10) : mes RDV
 // du jour et vue d'équipe, statut de chaque RDV et saisie du résultat par la
@@ -583,6 +584,11 @@ function RdvNotesDialog({ appt, onClose, onSaved }) {
           </Button>
         </div>
         <p className="text-[11px] text-gray-400">La note est aussi ajoutée à l'historique du prospect (pages Leads et Marketing).</p>
+        {appt.lead_id && (
+          <NotesLiees url={`/leads/${appt.lead_id}/notes-liees`} refreshKey={history.length} emptyText=""
+            exclude={(n) => n.source === "rdv" && n.ref === appt.id}
+            title="Autres notes de cette personne (prospect, autres RDV, inscriptions)" className="pt-2 border-t border-gray-100" />
+        )}
       </DialogContent>
     </Dialog>
   );

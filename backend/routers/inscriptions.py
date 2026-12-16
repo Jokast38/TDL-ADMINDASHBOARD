@@ -825,6 +825,17 @@ async def list_inscription_notes(iid: str, user: dict = Depends(require_role(*RO
     return _historique_notes(insc)
 
 
+@router.get("/inscriptions/{iid}/notes-liees")
+async def inscription_notes_liees(iid: str, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
+    """Notes de la même personne écrites ailleurs (prospect, rendez-vous,
+    rappels, autres inscriptions) — services/notes_liees.py, 2026-12-16."""
+    from services.notes_liees import notes_de_l_inscription
+    notes = await notes_de_l_inscription(iid)
+    if notes is None:
+        raise HTTPException(status_code=404, detail="Inscription introuvable")
+    return [n for n in notes if not (n["source"] == "inscription" and n.get("ref") == iid)]
+
+
 @router.post("/inscriptions/{iid}/notes")
 async def add_inscription_note(iid: str, payload: InscriptionNoteIn, user: dict = Depends(require_role(*ROLES_DOSSIERS_MGMT))):
     text = payload.text.strip()
