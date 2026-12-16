@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
 import { MapPin, CalendarBlank } from "@phosphor-icons/react";
 
@@ -48,7 +49,11 @@ export function sessionLabel(s) {
  * reprenant le gabarit fourni (en-tête noir + liste de sessions + badge de
  * disponibilité), mais avec les vraies dates de l'agenda plutôt que des
  * placeholders. */
-export default function UpcomingSessionsSection({ formationId, title = "Nos prochaines dates de formation" }) {
+// « Réserver » ouvre l'inscription en ligne avec la formation ET la date
+// choisies, puis le paiement (2026-12-16). Avant, le bouton pointait vers
+// #contact, absent des fiches /formations/... : il ne faisait rien.
+// `reserverHref` permet à une page de garder son propre formulaire.
+export default function UpcomingSessionsSection({ formationId, title = "Nos prochaines dates de formation", reserverHref }) {
   const { sessions, loading } = useUpcomingSessions(formationId);
   const [visible, setVisible] = useState({}); // nombre de dates affichées par centre
   if (!formationId || (!loading && sessions.length === 0)) return null;
@@ -89,9 +94,17 @@ export default function UpcomingSessionsSection({ formationId, title = "Nos proc
                         {s.places_restantes <= 3 ? "Dernières places" : "Places disponibles"}
                       </span>
                     </div>
-                    <a href="#contact" className="text-xs font-bold uppercase border border-black rounded-md px-3 py-1.5 whitespace-nowrap hover:bg-black hover:text-white transition-colors">
-                      Réserver
-                    </a>
+                    {reserverHref ? (
+                      <a href={reserverHref} className="text-xs font-bold uppercase border border-black rounded-md px-3 py-1.5 whitespace-nowrap hover:bg-black hover:text-white transition-colors">
+                        Réserver
+                      </a>
+                    ) : (
+                      <Link to={`/inscription?formation=${encodeURIComponent(formationId)}&session=${encodeURIComponent(s.id)}`}
+                        className="text-xs font-bold uppercase border border-black rounded-md px-3 py-1.5 whitespace-nowrap hover:bg-black hover:text-white transition-colors"
+                        data-testid={`session-reserver-${s.id}`}>
+                        Réserver
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ol>

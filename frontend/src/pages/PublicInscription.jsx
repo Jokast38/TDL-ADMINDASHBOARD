@@ -100,7 +100,7 @@ export default function PublicInscription() {
 
   // Sessions à venir de la formation : étape « Choisir une session » si la
   // formation en a (ou si le choix est obligatoire), sinon coordonnées.
-  const ouvrirChoixSession = async (f) => {
+  const ouvrirChoixSession = async (f, sessionVoulue) => {
     setLoadingSessions(true);
     setStep(1.5);
     let data = [];
@@ -111,6 +111,14 @@ export default function PublicInscription() {
     }
     setSessions(data);
     setLoadingSessions(false);
+    // Bouton « Réserver » d'une date (section « Nos prochaines dates »,
+    // ?session=<id>, 2026-12-16) : la session est déjà choisie, on passe aux
+    // coordonnées puis au paiement. Session complète ou passée : choix normal.
+    if (sessionVoulue && data.some((s) => s.id === sessionVoulue)) {
+      setSelectedStageId(sessionVoulue);
+      setStep(2);
+      return;
+    }
     if (!data.length && !choixSessionObligatoire(f)) setStep(2);
   };
 
@@ -124,7 +132,7 @@ export default function PublicInscription() {
         // droit à l'étape 2 (infos perso) en court-circuitant le choix de
         // session — reproduit ici la même logique que pickFormation(), qui ne
         // s'exécute normalement que lors d'un choix fait DANS cette page.
-        ouvrirChoixSession(preselected);
+        ouvrirChoixSession(preselected, params.get("session"));
       }
     });
     api.get("/payments/public-status").then((r) => setPaymentsEnabled(r.data.enabled)).catch(() => setPaymentsEnabled(false));

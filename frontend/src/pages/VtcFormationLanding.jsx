@@ -287,7 +287,7 @@ export default function VtcFormationLanding() {
           {formationId && (
             <section id="dates" className="py-16 lg:py-20 bg-white scroll-mt-20">
               <div className="max-w-7xl mx-auto px-6 lg:px-8">
-                <UpcomingSessionsSection formationId={formationId} />
+                <UpcomingSessionsSection formationId={formationId} reserverHref="#contact" />
               </div>
             </section>
           )}
