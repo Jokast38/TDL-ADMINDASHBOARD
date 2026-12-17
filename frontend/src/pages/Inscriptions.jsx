@@ -1211,7 +1211,7 @@ export default function Inscriptions() {
             {isCacesR489({ category: editItem?.category, title: editItem?.formation_title }) && (
               <div>
                 <label className="text-sm font-medium">Catégories CACES passées</label>
-                <div className="mt-1"><CacesCategoriesPicker value={editForm.caces_categories || []} onChange={(v) => setEditForm({ ...editForm, caces_categories: v })} testId="edit-caces-categories" /></div>
+                <div className="mt-1"><CacesCategoriesPicker value={editForm.caces_categories || []} onChange={(v) => setEditForm({ ...editForm, caces_categories: v })} formule={formuleChoisie(formations.find((f) => f.id === editItem?.formation_id), editForm.formule)} testId="edit-caces-categories" /></div>
               </div>
             )}
             <div>
@@ -1271,7 +1271,7 @@ export default function Inscriptions() {
             {isCacesR489(formations.find((f) => f.id === enrollForm.formation_id)) && (
               <div>
                 <label className="text-sm font-medium">Catégories CACES passées <span className="text-red-500">*</span></label>
-                <div className="mt-1"><CacesCategoriesPicker value={enrollForm.caces_categories} onChange={(v) => setEnrollForm({ ...enrollForm, caces_categories: v })} testId="enroll-caces-categories" /></div>
+                <div className="mt-1"><CacesCategoriesPicker value={enrollForm.caces_categories} onChange={(v) => setEnrollForm({ ...enrollForm, caces_categories: v })} formule={formuleChoisie(formations.find((f) => f.id === enrollForm.formation_id), enrollForm.formule)} testId="enroll-caces-categories" /></div>
               </div>
             )}
             {formations.find((f) => f.id === enrollForm.formation_id)?.category === "CACES" && (
@@ -1396,7 +1396,7 @@ export default function Inscriptions() {
             {isCacesR489(formations.find((f) => f.id === walkinForm.formation_id)) && (
               <div>
                 <label className="text-sm font-medium">Catégories CACES passées <span className="text-red-500">*</span></label>
-                <div className="mt-1"><CacesCategoriesPicker value={walkinForm.caces_categories} onChange={(v) => setWalkinForm({ ...walkinForm, caces_categories: v })} testId="walkin-caces-categories" /></div>
+                <div className="mt-1"><CacesCategoriesPicker value={walkinForm.caces_categories} onChange={(v) => setWalkinForm({ ...walkinForm, caces_categories: v })} formule={formuleChoisie(formations.find((f) => f.id === walkinForm.formation_id), walkinForm.formule)} testId="walkin-caces-categories" /></div>
               </div>
             )}
             {formations.find((f) => f.id === walkinForm.formation_id)?.category === "CACES" && (

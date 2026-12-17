@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Plus, PencilSimple, Trash, GraduationCap, UploadSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { prixFormation } from "@/components/FormulePicker";
+import { isCacesR489 } from "@/components/caces/CacesCategoriesPicker";
 
 const categories = ["CACES", "PERMIS", "AUTO_ECOLE", "SSIAP", "VTC_TAXI", "ECSR", "VENTE"];
 
@@ -150,7 +151,18 @@ export default function Formations() {
                       </Select>
                       <Button type="button" size="sm" variant="ghost" className="col-span-1 h-8 text-red-600"
                         onClick={() => setForm({ ...form, formules: form.formules.filter((_, j) => j !== idx) })}>✕</Button>
-                      <Input className="col-span-12 h-8 text-xs" placeholder="Description courte (affichée au choix)" value={f.description || ""} onChange={(e) => maj({ description: e.target.value })} />
+                      <Input className={`${isCacesR489(form) ? "col-span-8" : "col-span-12"} h-8 text-xs`} placeholder="Description courte (affichée au choix)" value={f.description || ""} onChange={(e) => maj({ description: e.target.value })} />
+                      {isCacesR489(form) && (
+                        // CACES R489 (2026-12-17) : 1 catégorie au choix / pack des 3.
+                        <Select value={String(f.nb_categories || 0)} onValueChange={(v) => maj({ nb_categories: +v || null })}>
+                          <SelectTrigger className="col-span-4 h-8 text-xs" data-testid={`formule-nb-cat-${idx}`}><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="0">Catégories : libre</SelectItem>
+                            <SelectItem value="1">1 catégorie au choix</SelectItem>
+                            <SelectItem value="3">Les 3 catégories (1B, 3, 5)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
                     </div>
                   );
                 })}

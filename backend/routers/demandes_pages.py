@@ -36,7 +36,7 @@ TYPES = {
     "Formation continue Taxi": ("formation-continue-taxi", None),
     "Passerelle VTC → Taxi": ("formation-passerelle-vtc-vers-taxi", None),
     "Mobilité Taxi banlieue": ("formation-mobilite-taxi-banlieue-60-75-92-93-95", None),
-    "R489 Cat. 3 – Chariot élévateur": ("caces-r489-cat-3-chariot-elevateur", "initial"),
+    "R489 Cat. 3 – Chariot élévateur": ("caces-r489-cat-3-chariot-elevateur", "une_categorie"),
     "R489 Cat. 3 – Recyclage": ("caces-r489-cat-3-chariot-elevateur", "recyclage"),
     "R482 – Engins de chantier": ("caces-r482-engins-de-chantier", None),
     "SSIAP 1 – Formation initiale": ("ssiap-1-agent-de-securite-incendie", None),

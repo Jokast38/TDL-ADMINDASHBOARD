@@ -65,6 +65,23 @@ def _caces_categories(cats, formation: dict):
     return [c for c in CACES_CATEGORIES_PROPOSEES if c in cats]
 
 
+def categories_selon_formule(cats, formation: dict, cle: Optional[str]):
+    """CACES R489 (2026-12-17) : « Pack 3 catégories » = 1B + 3 + 5 d'office ;
+    « 1 catégorie au choix » = une seule, sinon on paierait 790 € pour 3."""
+    from models.caces import CACES_CATEGORIES_PROPOSEES
+    f = _formule(formation, cle) or {}
+    n = f.get("nb_categories") or 0
+    if not n or formation.get("category") != "CACES":
+        return cats
+    if n >= len(CACES_CATEGORIES_PROPOSEES):
+        return list(CACES_CATEGORIES_PROPOSEES)
+    if cats and len(cats) > n:
+        raise HTTPException(status_code=400, detail=(
+            f"La formule « {f.get('libelle')} » comprend {n} catégorie{'s' if n > 1 else ''} : "
+            f"choisissez-en {n} ou prenez le pack des {len(CACES_CATEGORIES_PROPOSEES)}."))
+    return cats
+
+
 def _date_naissance(raw: Optional[str]) -> Optional[str]:
     """AAAA-MM-JJ plausible (entre 14 et 100 ans), sinon erreur 400."""
     raw = (raw or "").strip()
@@ -247,7 +264,8 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
         "session": payload.session or "", "center": payload.center or "",
         "stage_id": payload.stage_id, "stage_titre": stage_titre,
         "cas_stage": cas_stage_valide(payload.cas_stage),
-        "caces_categories": _caces_categories(payload.caces_categories, formation),
+        "caces_categories": categories_selon_formule(
+            _caces_categories(payload.caces_categories, formation), formation, payload.formule),
         **_champs_formule(formation, payload.formule),
         "financing_mode": payload.financing_mode or "",
         "date_naissance": naissance,

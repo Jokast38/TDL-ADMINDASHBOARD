@@ -215,7 +215,7 @@ async def _background_init():
 
         if await db.formations.count_documents({}) == 0:
             seed_formations = [
-                {"title": "CACES R489 Cat. 3 - Chariot élévateur", "category": "CACES", "description": "Formation initiale CACES catégorie 3 - chariot élévateur en porte-à-faux jusqu'à 6 tonnes.", "duration_hours": 35, "price": 850, "sessions_per_month": 4, "active": True, "image_url": "https://images.unsplash.com/photo-1532635026-d12867005472?w=800"},
+                {"title": "CACES R489", "category": "CACES", "description": "Formation CACES R489, catégories 1B, 3 et 5 au choix : 790 € la catégorie, 1 190 € les 3.", "duration_hours": 21, "price": 790, "sessions_per_month": 4, "active": True, "image_url": "https://images.unsplash.com/photo-1532635026-d12867005472?w=800"},
                 {"title": "CACES R486 Cat. B - Nacelle élévatrice", "category": "CACES", "description": "Formation conduite nacelle élévatrice multidirectionnelle.", "duration_hours": 21, "price": 650, "sessions_per_month": 3, "active": True, "image_url": "https://images.unsplash.com/photo-1532635026-d12867005472?w=800"},
                 {"title": "Récupération points de permis", "category": "PERMIS", "description": "Stage agréé de récupération de 4 points sur 2 jours.", "duration_hours": 14, "price": 179, "sessions_per_month": 6, "active": True, "image_url": "https://images.unsplash.com/photo-1578041262130-633307b3bfd6?w=800"},
                 {"title": "Permis B - Forfait complet", "category": "AUTO_ECOLE", "description": "Code + 20h de conduite, accompagnement ANTS inclus.", "duration_hours": 20, "price": 1290, "sessions_per_month": 8, "active": True, "image_url": "https://images.unsplash.com/photo-1578041262130-633307b3bfd6?w=800"},

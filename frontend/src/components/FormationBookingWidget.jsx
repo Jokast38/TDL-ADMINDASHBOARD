@@ -377,7 +377,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
                 {showCacesCategories && (
                   <div data-testid="booking-caces-categories">
                     <label className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2 block">Catégorie(s) CACES® souhaitée(s)</label>
-                    <CacesCategoriesPicker value={cacesCategories} onChange={setCacesCategories} testId="booking-caces-cat" />
+                    <CacesCategoriesPicker value={cacesCategories} onChange={setCacesCategories} formule={formuleSel} testId="booking-caces-cat" />
                   </div>
                 )}
 

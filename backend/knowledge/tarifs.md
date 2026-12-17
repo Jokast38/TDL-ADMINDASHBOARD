@@ -3,7 +3,9 @@
 | Formation | Durée | Prix TTC |
 |---|---|---|
 | SSIAP 1 - Agent de sécurité incendie | 67h | 720 € |
-| CACES R489 Cat. 3 - Chariot élévateur | 35h | 850 € |
+| CACES R489, 1 catégorie au choix (1B, 3 ou 5) | 21h (3 jours) | 790 € |
+| CACES R489 - Pack 3 catégories (1B + 3 + 5) | 21h (3 jours) | 1 190 € (au lieu de 2 370 €) |
+| CACES R489 - Recyclage | | 890 € |
 | CACES R486 Cat. B - Nacelle élévatrice | 21h | 650 € |
 | Stage de récupération de points de permis | 14h (2 jours) | 179 € (189 € tarif fidélité) |
 | Permis B - Forfait complet (auto-école) | 20h de conduite + code | 1 290 € |

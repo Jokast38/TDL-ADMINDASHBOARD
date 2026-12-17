@@ -454,7 +454,7 @@ export default function PublicInscription() {
               {isCacesR489(selected) && (
                 <div className="mt-4" data-testid="caces-categories-section">
                   <label className="text-sm font-medium block mb-2">Catégorie(s) CACES® que vous souhaitez passer *</label>
-                  <CacesCategoriesPicker value={cacesCategories} onChange={setCacesCategories} testId="inscr-caces-categories" />
+                  <CacesCategoriesPicker value={cacesCategories} onChange={setCacesCategories} formule={formuleSel} testId="inscr-caces-categories" />
                 </div>
               )}
 

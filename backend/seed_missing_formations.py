@@ -27,12 +27,13 @@ def now_iso():
 # désactivé automatiquement, cf. backend/routers/payments.py).
 FORMATIONS = [
     {
-        "title": "CACES R489 Cat. 3 - Chariot élévateur",
+        # Même intitulé qu'en prod (recherche par titre) : sinon doublon.
+        "title": "CACES R489",
         "category": "CACES",
-        "description": "Formation à la conduite en sécurité d'un chariot élévateur en porte-à-faux jusqu'à 6 tonnes (CACES R489 catégorie 3), théorie et pratique, avec passage de l'examen en fin de formation.",
-        "duration_hours": 35,
-        "price": 850,
-        "sessions_per_month": 4,
+        "description": "Formation CACES R489, catégories 1B, 3 et 5 au choix : 790 € la catégorie, 1 190 € les 3.",
+        "duration_hours": 21,
+        "price": 1190,
+        "sessions_per_month": 8,
         "active": True,
         "documents_requis": ["identite", "photo"],
         "cpf_eligible": True,

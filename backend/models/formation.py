@@ -11,6 +11,9 @@ class FormuleIn(BaseModel):
     prix: float
     description: Optional[str] = ""
     elearning_tier: Optional[str] = None
+    # CACES R489 (2026-12-17) : catégories comprises (1 = au choix, 3 = pack
+    # 1B + 3 + 5) ; vide = libre (ex. recyclage).
+    nb_categories: Optional[int] = None
 
 
 class FormationIn(BaseModel):

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { erreurTelephone } from "@/lib/telephone";
-import FormulePicker, { formulesDe } from "@/components/FormulePicker";
+import FormulePicker, { formulesDe, formuleChoisie } from "@/components/FormulePicker";
 import CasStagePicker from "@/components/CasStagePicker";
 import { estStagePoints } from "@/constants/casStage";
 import CacesCategoriesPicker, { isCacesR489 } from "@/components/caces/CacesCategoriesPicker";
@@ -104,7 +104,7 @@ export default function LeadEnrollDialog({ open, onOpenChange, lead, source, onE
             <>
               <div>
                 <label className="text-sm font-medium">Catégories CACES passées <span className="text-red-500">*</span></label>
-                <div className="mt-1"><CacesCategoriesPicker value={form.caces_categories} onChange={(v) => set({ caces_categories: v })} testId="lead-enroll-caces" /></div>
+                <div className="mt-1"><CacesCategoriesPicker value={form.caces_categories} onChange={(v) => set({ caces_categories: v })} formule={formuleChoisie(formation, form.formule)} testId="lead-enroll-caces" /></div>
               </div>
               <div>
                 <label className="text-sm font-medium">Date de naissance</label>

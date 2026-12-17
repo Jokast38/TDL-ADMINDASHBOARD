@@ -62,6 +62,8 @@ def _formules_valides(formules: list) -> list:
             raise HTTPException(status_code=400, detail=f"Prix invalide pour la formule « {f.get('libelle')} »")
         if f.get("elearning_tier") not in (None, "", "standard", "premium"):
             raise HTTPException(status_code=400, detail="Niveau e-learning : standard ou premium")
+        if f.get("nb_categories") not in (None, 0, 1, 2, 3):
+            raise HTTPException(status_code=400, detail="Catégories CACES comprises : 1, 2 ou 3")
         vues.add(cle)
         out.append({**f, "cle": cle, "libelle": f["libelle"].strip(), "elearning_tier": f.get("elearning_tier") or None})
     return out

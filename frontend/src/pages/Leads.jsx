@@ -336,6 +336,11 @@ const TEMPLATES = {
          La session dure <b>3 jours</b> : théorie, pratique sur engins, puis examen passé
          le dernier jour, dans notre centre d'<b>Épinay-sur-Seine (93)</b>.
        </p>
+       <p style="margin:0 0 14px 0;font-size:15px;line-height:1.7;color:#333333;">
+         <b>1 catégorie au choix : 790 €</b>. Ou <b>les 3 catégories (1B + 3 + 5) : 1 190 €</b>
+         au lieu de 2 370 €, soit <b>1 180 € d'économie</b>. Avec les 3, vous pouvez conduire
+         les chariots les plus utilisés en entrepôt : plus d'offres d'emploi accessibles.
+       </p>
        <p style="margin:0 0 8px 0;font-size:15px;line-height:1.7;color:#333333;">
          Plusieurs financements sont possibles selon votre situation : employeur, OPCO,
          France Travail ou financement personnel. Réservez votre place :
