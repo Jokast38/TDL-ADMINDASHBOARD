@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -89,6 +89,10 @@ export default function RendezVous() {
   const [replanFor, setReplanFor] = useState(null); // RDV à replanifier
   // Type de rendez-vous (2026-12-08) : physique (présentiel) ou téléphonique.
   const [typeFilter, setTypeFilter] = useState("all");
+  // « Placé par » (2026-12-17) : la personne qui a placé le RDV (ou l'agent
+  // qui s'est attribué le créneau Cosmosia), cumulable avec les autres filtres.
+  const [placeParFilter, setPlaceParFilter] = useState("all");
+  const requestSeq = useRef(0);
 
   // Lien « Renseigner le rendez-vous » de la notification : on ouvre la
   // bonne journée et la bonne vue pour que la ligne soit visible.
@@ -121,11 +125,17 @@ export default function RendezVous() {
     }
   };
 
+  // Une réponse arrivée après une requête plus récente (filtre ou date
+  // changé entre-temps) est ignorée : sinon le tableau pouvait afficher les
+  // RDV de l'ancien filtre (2026-12-17).
   const load = () => {
+    const myId = ++requestSeq.current;
     const p = vue === "moi" ? { vue, date_from: dateFrom, date_to: dateFrom } : { vue, date_from: dateFrom, date_to: dateTo };
     if (vue === "equipe" && assignee !== "all") p.commercial_id = assignee;
     if (categorie !== "all") p.categorie = categorie;
-    api.get("/call-center/rendez-vous", { params: p }).then((r) => setData(r.data)).catch(() => toast.error("Rendez-vous non chargés"));
+    api.get("/call-center/rendez-vous", { params: p })
+      .then((r) => { if (myId === requestSeq.current) setData(r.data); })
+      .catch(() => { if (myId === requestSeq.current) toast.error("Rendez-vous non chargés"); });
   };
   useEffect(load, [vue, dateFrom, dateTo, assignee, categorie]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -156,12 +166,26 @@ export default function RendezVous() {
     }
   };
 
-  const allItems = data.items || [];
+  const allItems = useMemo(() => data.items || [], [data.items]);
   const estPhysique = (a) => a.kind === "physique";
   const nbType = { all: allItems.length, physique: allItems.filter(estPhysique).length, telephonique: allItems.filter((a) => !estPhysique(a)).length };
+  const placeParDe = (a) => a.place_par_id || (a.place_par_name ? `nom:${a.place_par_name}` : "inconnu");
+  const placeParOptions = useMemo(() => {
+    const m = new Map();
+    for (const a of allItems) {
+      const k = placeParDe(a);
+      const cur = m.get(k) || { key: k, name: a.place_par_name || "Non renseigné", n: 0 };
+      cur.n += 1;
+      m.set(k, cur);
+    }
+    return [...m.values()].sort((x, y) => x.name.localeCompare(y.name, "fr"));
+  }, [allItems]); // eslint-disable-line react-hooks/exhaustive-deps
   const items = allItems
     .filter((a) => typeFilter === "all" || (typeFilter === "physique") === estPhysique(a))
-    .filter((a) => qualifFilter === "all" || (a.lead_qualification || "a_contacter") === qualifFilter);
+    .filter((a) => qualifFilter === "all" || (a.lead_qualification || "a_contacter") === qualifFilter)
+    .filter((a) => placeParFilter === "all" || placeParDe(a) === placeParFilter);
+  const filtresActifs = typeFilter !== "all" || qualifFilter !== "all" || placeParFilter !== "all" || categorie !== "all" || assignee !== "all";
+  const effacerFiltres = () => { setTypeFilter("all"); setQualifFilter("all"); setPlaceParFilter("all"); setCategorie("all"); setAssignee("all"); };
   const aRenseigner = items.filter((a) => a.statut_suivi === "retour_a_renseigner").length;
 
   return (
@@ -231,6 +255,17 @@ export default function RendezVous() {
             {Object.entries(qualifOptions).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={placeParFilter} onValueChange={setPlaceParFilter}>
+          <SelectTrigger className="w-52 h-9" data-testid="rdv-filtre-place-par"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Placé par : tout le monde</SelectItem>
+            {placeParOptions.map((o) => <SelectItem key={o.key} value={o.key}>{o.name} ({o.n})</SelectItem>)}
+            {placeParFilter !== "all" && !placeParOptions.some((o) => o.key === placeParFilter) && (
+              <SelectItem value={placeParFilter}>Personne choisie (0)</SelectItem>
+            )}
+          </SelectContent>
+        </Select>
+        {filtresActifs && <Button variant="ghost" size="sm" onClick={effacerFiltres} data-testid="rdv-effacer-filtres">Effacer les filtres</Button>}
         {dateFrom !== today() && <Button variant="ghost" size="sm" onClick={() => { setDateFrom(today()); setDateTo(today()); }}>Aujourd'hui</Button>}
       </div>
 
@@ -261,7 +296,7 @@ export default function RendezVous() {
             <tbody>
               {!items.length && (
                 <tr><td colSpan="11" className="py-10 text-center text-gray-400">
-                  {(qualifFilter !== "all" || typeFilter !== "all") && allItems.length ? "Aucun rendez-vous avec ces filtres."
+                  {(qualifFilter !== "all" || typeFilter !== "all" || placeParFilter !== "all") && allItems.length ? "Aucun rendez-vous avec ces filtres."
                     : vue === "moi" ? "Aucun rendez-vous ce jour-là." : "Aucun rendez-vous sur cette période."}
                 </td></tr>
               )}

@@ -35,12 +35,16 @@ async def log_action(user: dict, action: str, target_type: Optional[str] = None,
     incident de logging ne doit jamais faire échouer l'action métier qui
     l'a déclenché)."""
     try:
-        await db.activity_log.insert_one({
+        entry = {
             "id": str(uuid.uuid4()),
             "user_id": user["id"], "user_name": user.get("name", ""),
             "action": action, "target_type": target_type, "target_id": target_id,
             "meta": meta or {}, "at": now_iso(),
-        })
+        }
+        await db.activity_log.insert_one(entry)
+        # Filtre « Traité par » à jour tout de suite (sinon jusqu'à 60 s de retard).
+        from services.suivi_prospects import noter_traitement
+        noter_traitement(entry)
     except Exception:
         pass
 

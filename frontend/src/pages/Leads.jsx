@@ -686,6 +686,11 @@ function LeadsList() {
   // Cosmosia et l'onglet Meta depuis le 2026-10-21 (avant ça, Leads.jsx
   // filtrait sur un champ `status` legacy disjoint des deux autres pages).
   const [statutQuickFilter, setStatutQuickFilter] = useState("");
+  // Menu « Qualification » : la qualification AFFICHÉE (rdv_pris,
+  // pas_de_reponse...), traduite côté serveur (paramètre `qualification`,
+  // voir services/lead_migration.filtre_qualification). Distinct des cartes
+  // KPI, qui filtrent sur le statut unifié (2026-12-17).
+  const [qualifFilter, setQualifFilter] = useState("all");
 
   // Rappel visuel des leads "à relancer" — popup animée à l'ouverture de la
   // page (une fois par session, pas à chaque re-render) plutôt qu'une
@@ -703,6 +708,7 @@ function LeadsList() {
     const params = {};
     if (q) params.q = q;
     if (statutQuickFilter) params.statut = statutQuickFilter;
+    if (qualifFilter !== "all") params.qualification = qualifFilter;
     if (contactedFilter !== "all") params.contacted = contactedFilter === "yes";
     if (callOnlyFilter) params.has_email = false;
     if (dateFrom) params.date_from = dateFrom;
@@ -761,7 +767,7 @@ function LeadsList() {
   useEffect(() => {
     if (isFirstFilterRun.current) { isFirstFilterRun.current = false; return; }
     if (page === 1) load(1); else setPage(1);
-  }, [statutQuickFilter, contactedFilter, callOnlyFilter, interestFilter, villeFilter, originFilter, smsQualifFilter, traiteParFilter, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [statutQuickFilter, qualifFilter, contactedFilter, callOnlyFilter, interestFilter, villeFilter, originFilter, smsQualifFilter, traiteParFilter, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
   // Recherche texte : debounce, et retour à la page 1 (sinon "page 3" pourrait
   // se retrouver vide après une nouvelle recherche plus étroite).
   useEffect(() => {
@@ -1316,7 +1322,7 @@ function LeadsList() {
                 <Button
                   size="sm"
                   className="h-7 text-xs bg-amber-500 hover:bg-amber-600 text-white"
-                  onClick={() => { setStatutQuickFilter("a_relancer"); setShowRelancePopup(false); }}
+                  onClick={() => { setStatutQuickFilter("a_relancer"); setQualifFilter("all"); setShowRelancePopup(false); }}
                 >
                   Voir la liste
                 </Button>
@@ -1842,7 +1848,7 @@ function LeadsList() {
               <Card
                 key={b.statut}
                 className={`p-4 cursor-pointer hover:border-gray-300 transition-colors ${statutQuickFilter === b.statut ? "border-gray-400 ring-1 ring-gray-300" : ""}`}
-                onClick={() => setStatutQuickFilter((cur) => (cur === b.statut ? "" : b.statut))}
+                onClick={() => { setQualifFilter("all"); setStatutQuickFilter((cur) => (cur === b.statut ? "" : b.statut)); }}
               >
                 <p className="text-sm text-gray-500 flex items-center gap-1.5">
                   <span
@@ -1905,8 +1911,8 @@ function LeadsList() {
           )}
         </div>
 
-        <Select value={statutQuickFilter || "all"} onValueChange={(v) => setStatutQuickFilter(v === "all" ? "" : v)}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+        <Select value={qualifFilter} onValueChange={(v) => { setQualifFilter(v); if (v !== "all") setStatutQuickFilter(""); }}>
+          <SelectTrigger className="w-44" data-testid="leads-qualif-filter"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Toutes qualifications</SelectItem>
             {Object.entries(qualifOptions).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
@@ -2131,7 +2137,7 @@ function LeadsList() {
           (les deux pilotent le même état `interestFilter`). */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1" data-testid="leads-interest-tabs">
         <button
-          onClick={() => setStatutQuickFilter((cur) => (cur === "a_relancer" ? "" : "a_relancer"))}
+          onClick={() => { setQualifFilter("all"); setStatutQuickFilter((cur) => (cur === "a_relancer" ? "" : "a_relancer")); }}
           className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${statutQuickFilter === "a_relancer" ? "bg-amber-500 text-white" : "bg-amber-50 text-amber-700 hover:bg-amber-100"}`}
           data-testid="leads-tab-relance"
         >

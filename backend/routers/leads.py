@@ -532,7 +532,13 @@ async def list_leads(
     # utile pour le filtre Centre (Centre d'appel) qui ne connaît que les
     # deux mots-clés "Epinay"/"Creil" plutôt que la valeur exacte stockée.
     if ville: query["ville"] = {"$regex": re.escape(ville), "$options": "i"}
-    if qualification: query["qualification"] = qualification
+    if qualification:
+        # Qualification AFFICHÉE (menu « Qualification » des pages Prospects
+        # et Cosmosia), traduite en conditions sur le statut unifié — l'ancien
+        # champ `qualification` n'est plus tenu à jour (2026-12-17).
+        from services.lead_migration import filtre_qualification
+        cond = filtre_qualification(qualification)
+        query["$and"] = query.get("$and", []) + [cond if cond is not None else {"qualification": qualification}]
     if statut:
         # Filtre sur le champ unifié (voir services.lead_migration) —
         # distinct du legacy `status`/`qualification` : les cartes KPI
@@ -688,7 +694,9 @@ async def _avec_suivi(items: list) -> None:
     Et la session de l'inscription sous « Inscrit » / « Payé » (2026-12-08)."""
     from services.suivi_prospects import suivi_resume
     from services.session_inscrit import ajouter_sessions
-    resume = await suivi_resume([i["id"] for i in items])
+    from services.notes_liees import anciens_ids_meta
+    alias = {old: i["id"] for i in items for old in anciens_ids_meta(i)}
+    resume = await suivi_resume([i["id"] for i in items], alias)
     for i in items:
         i["suivi"] = resume.get(i["id"])
     await ajouter_sessions(items)

@@ -864,7 +864,7 @@ function CosmosiaTab() {
               <Card
                 key={b.statut}
                 className={`p-4 cursor-pointer hover:border-gray-300 transition-colors ${statutQuickFilter === b.statut ? "border-gray-400 ring-1 ring-gray-300" : ""}`}
-                onClick={() => setStatutQuickFilter((cur) => (cur === b.statut ? "" : b.statut))}
+                onClick={() => { setQualifFilter(""); setStatutQuickFilter((cur) => (cur === b.statut ? "" : b.statut)); }}
               >
                 <p className="text-sm text-gray-500 flex items-center gap-1.5">
                   <span
@@ -1134,8 +1134,12 @@ function MetaEventsTab() {
       .then(({ data }) => setRelanceDueCount((data.items || []).length)).catch(() => {});
   }, []);
 
-  const load = () => {
-    setLoading(true);
+  // Une réponse arrivée après une requête plus récente (filtre changé
+  // entre-temps, ou rafraîchissement automatique) est ignorée (2026-12-17).
+  const requestSeq = useRef(0);
+  const load = ({ silencieux = false } = {}) => {
+    const myId = ++requestSeq.current;
+    if (!silencieux) setLoading(true);
     const params = {};
     if (search.trim()) params.search = search.trim();
     if (qualifFilter) params.qualification = qualifFilter;
@@ -1144,25 +1148,39 @@ function MetaEventsTab() {
     if (traiteParFilter !== "all") params.traite_par = traiteParFilter;
     api.get("/meta-lead-import", { params })
       .then(({ data }) => {
+        if (myId !== requestSeq.current) return;
         setItems(data.items);
         setQualifOptions(data.qualification_options);
         setAccountOptions(data.account_options || []);
         setCampaignOptions(data.campaign_options || []);
       })
-      .catch(() => toast.error("Erreur de chargement des leads Meta"))
-      .finally(() => setLoading(false));
+      .catch(() => { if (myId === requestSeq.current && !silencieux) toast.error("Erreur de chargement des leads Meta"); })
+      .finally(() => { if (myId === requestSeq.current) setLoading(false); });
   };
-  useEffect(load, [search, qualifFilter, accountFilter, campaignFilter, traiteParFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Toujours la dernière version de load (avec les filtres du moment) pour
+  // le rafraîchissement automatique : avant, il gardait les filtres d'avant
+  // et le tableau perdait le filtre « Traité par » au bout de 15 s.
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  // Recherche : petit délai pendant la frappe (une requête par mot, pas par lettre).
+  const firstMetaSearch = useRef(true);
+  useEffect(() => {
+    if (firstMetaSearch.current) { firstMetaSearch.current = false; return undefined; }
+    const t = setTimeout(() => loadRef.current(), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+  useEffect(() => loadRef.current(), [qualifFilter, accountFilter, campaignFilter, traiteParFilter]);
   useEffect(() => { setPage(1); }, [search, qualifFilter, accountFilter, campaignFilter, traiteParFilter]);
 
   // Rafraîchit le statut de paiement en temps réel : un lien envoyé passe en
   // "Payé" dès que le webhook Stripe confirme la transaction côté serveur
   // (voir GET /meta-lead-import, qui croise db.custom_payments), sans que
-  // l'agent ait besoin de recharger la page à la main.
+  // l'agent ait besoin de recharger la page à la main. Sans écran de
+  // chargement, pour ne pas faire clignoter le tableau.
   useEffect(() => {
-    const id = setInterval(load, 15000);
+    const id = setInterval(() => loadRef.current({ silencieux: true }), 15000);
     return () => clearInterval(id);
-  }, [search, qualifFilter, accountFilter, campaignFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // Meta Lead Ads ne fournit ni champ "intérêt" structuré ni champ ville —
   // l'intérêt est déduit du nom du formulaire/de la campagne (même

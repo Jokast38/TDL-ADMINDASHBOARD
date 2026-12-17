@@ -403,9 +403,11 @@ async def _avec_auteur(appts: list) -> None:
     for a in appts:
         if a.get("claimed_at"):
             a["place_par_name"], a["place_le"] = a.get("commercial_name") or "", a["claimed_at"]
+            a["place_par_id"] = a.get("commercial_id")
         else:
             a["place_par_name"] = a.get("created_by_name") or names.get(a.get("created_by")) or ""
             a["place_le"] = a.get("created_at")
+            a["place_par_id"] = a.get("created_by")
 
 
 async def _fiche_prospect_de(appt: dict):

@@ -251,3 +251,33 @@ def statut_to_qualification(lead: dict) -> str:
         # simples inscrits non encore payés dans les cartes KPI.
         "inscrit": "inscrit", "paye": "paye", "injoignable": "pas_de_reponse",
     }.get(statut, "a_contacter")
+
+
+# Statuts qui ne s'affichent PAS « À contacter » (voir statut_to_qualification).
+_STATUTS_QUALIFIES = ["non_interesse", "a_relancer", "rendez_vous", "en_cours_inscription", "inscrit", "paye", "injoignable"]
+
+
+def filtre_qualification(qualification: str) -> Optional[dict]:
+    """Condition Mongo qui sélectionne exactement les prospects dont la
+    qualification AFFICHÉE (statut_to_qualification) vaut `qualification`
+    (2026-12-17). Avant, le menu « Qualification » envoyait sa clé
+    (rdv_pris, pas_de_reponse, plus_interesse...) comme un `statut` ou sur
+    l'ancien champ `qualification` : « Rendez-vous pris », « Pas de réponse »,
+    « Plus intéressé »... ne remontaient jamais rien. None = valeur inconnue."""
+    seuil = (datetime.now(timezone.utc) + timedelta(days=300)).isoformat()
+    simple = {"rdv_pris": "rendez_vous", "pas_de_reponse": "injoignable", "en_cours_inscription": "en_cours_inscription",
+              "inscrit": "inscrit", "paye": "paye"}
+    if qualification in simple:
+        return {"statut": simple[qualification]}
+    if qualification == "a_contacter":
+        return {"$or": [{"statut": {"$exists": False}}, {"statut": None}, {"statut": {"$nin": _STATUTS_QUALIFIES}}]}
+    if qualification == "plus_interesse":
+        return {"statut": "non_interesse", "motif_cloture": "plus_interesse"}
+    if qualification == "non_qualifie":
+        return {"statut": "non_interesse", "motif_cloture": {"$ne": "plus_interesse"}}
+    if qualification == "a_relancer":
+        return {"statut": "a_relancer", "$or": [{"relancer_le": {"$exists": False}}, {"relancer_le": None},
+                                                {"relancer_le": ""}, {"relancer_le": {"$lte": seuil}}]}
+    if qualification == "a_relancer_1_an":
+        return {"statut": "a_relancer", "relancer_le": {"$gt": seuil}}
+    return None

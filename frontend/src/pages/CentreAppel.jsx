@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
@@ -127,22 +127,47 @@ export default function CentreAppel() {
     }
   };
 
-  const load = () => {
-    setLoading(true);
+  // Filtres cumulables (2026-12-17) : tous envoyés au serveur, recherche
+  // comprise, pour porter sur toute la base et pas seulement sur les
+  // 200 premiers prospects chargés. Jusqu'à MAX_PAGES pages de 200 ; au-delà,
+  // un message invite à affiner. Une réponse arrivée après une requête plus
+  // récente (filtre changé entre-temps) est ignorée.
+  const MAX_PAGES = 5;
+  const requestSeq = useRef(0);
+  const [total, setTotal] = useState(0);
+  const load = ({ silencieux = false } = {}) => {
+    const myId = ++requestSeq.current;
+    if (!silencieux) setLoading(true);
     const params = { page_size: 200 };
     if (isAdminLike && filterAgent !== "all") params.assigned_to = filterAgent;
     if (filterOrigin !== "all") params.origin = filterOrigin;
     if (filterFormationCategory !== "all") params.category = filterFormationCategory;
     if (filterCenter !== "all") params.ville = filterCenter === "epinay" ? "pinay" : "creil";
     if (filterTraitePar !== "all") params.traite_par = filterTraitePar;
-    return api.get("/leads", { params })
-      .then((r) => setItems(r.data.items || []))
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
+    if (q.trim()) params.q = q.trim();
+    return (async () => {
+      const first = (await api.get("/leads", { params: { ...params, page: 1 } })).data;
+      const all = [...(first.items || [])];
+      const pages = Math.min(first.pages || 1, MAX_PAGES);
+      const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) =>
+        api.get("/leads", { params: { ...params, page: i + 2 } }).then((r) => r.data.items || [])));
+      rest.forEach((l) => all.push(...l));
+      return { all, total: first.total || all.length };
+    })()
+      .then(({ all, total: n }) => { if (myId === requestSeq.current) { setItems(all); setTotal(n); } })
+      .catch(() => { if (myId === requestSeq.current) { setItems([]); setTotal(0); toast.error("Prospects non chargés"); } })
+      .finally(() => { if (myId === requestSeq.current) setLoading(false); });
   };
   const loadOrigins = () => api.get("/leads/origins").then((r) => setOrigins(r.data || [])).catch(() => setOrigins([]));
 
   useEffect(() => { load(); }, [filterAgent, filterOrigin, filterFormationCategory, filterCenter, filterTraitePar]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Recherche : serveur, avec un court délai pendant la frappe.
+  const firstSearch = useRef(true);
+  useEffect(() => {
+    if (firstSearch.current) { firstSearch.current = false; return undefined; }
+    const t = setTimeout(() => load({ silencieux: true }), 350);
+    return () => clearTimeout(t);
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadOrigins();
@@ -238,7 +263,7 @@ export default function CentreAppel() {
       await api.put(`/leads/${finalizeLead.id}`, { qualification: "inscrit", pipeline_status: finalizeLead.pipeline_status });
       toast.success("Inscription créée — à retrouver dans Dossiers");
       setFinalizeLead(null);
-      load();
+      load({ silencieux: true });
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur lors de la création de l'inscription");
     } finally {
@@ -308,6 +333,14 @@ export default function CentreAppel() {
           </button>
         ))}
       </div>
+
+      {!loading && (
+        <p className="text-xs text-gray-500" data-testid="centre-appel-total">
+          {total > items.length
+            ? `${items.length} prospects affichés sur ${total} : ajoutez un filtre ou une recherche pour cibler la liste.`
+            : `${total} prospect${total > 1 ? "s" : ""}`}
+        </p>
+      )}
 
       {loading ? (
         <Card className="p-12 text-center border-dashed"><p className="text-gray-500">Chargement...</p></Card>

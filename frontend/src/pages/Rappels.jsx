@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -61,15 +61,19 @@ export default function Rappels() {
     api.get("/call-center/assignees").then((r) => setAssignees(r.data || [])).catch(() => {});
   }, []);
 
+  // Une réponse arrivée après une requête plus récente (filtre changé
+  // entre-temps) est ignorée (2026-12-17).
+  const requestSeq = useRef(0);
   const load = () => {
+    const myId = ++requestSeq.current;
     setLoading(true);
     const params = { etat };
     if (assigne !== "all") params.assigne = assigne;
     if (categorie !== "all") params.categorie = categorie;
     api.get("/call-center/rappels", { params })
-      .then((r) => setData(r.data))
-      .catch(() => toast.error("Rappels non chargés"))
-      .finally(() => setLoading(false));
+      .then((r) => { if (myId === requestSeq.current) setData(r.data); })
+      .catch(() => { if (myId === requestSeq.current) toast.error("Rappels non chargés"); })
+      .finally(() => { if (myId === requestSeq.current) setLoading(false); });
   };
   useEffect(load, [etat, assigne, categorie]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setPage(1); }, [etat, assigne, categorie]);
