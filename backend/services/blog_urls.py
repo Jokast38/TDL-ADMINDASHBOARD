@@ -29,7 +29,10 @@ REDIRECTIONS: Dict[str, str] = {
     "formation-vtc-guide-complet-en-7-etapes-pour-chauffeur": "/blog/comment-devenir-chauffeur-vtc-en-france-le-guide-complet",
     "formation-vtc-guide-complet-en-7-etapes-pour-devenir-chauffeur": "/blog/comment-devenir-chauffeur-vtc-en-france-le-guide-complet",
     "devenir-vtc-le-guide-complet-en-6-etapes-pour-devenir-chauffeur": "/blog/comment-devenir-chauffeur-vtc-en-france-le-guide-complet",
-    "formation-vtc-2026-guide-complet-pour-reussir-lrsquoexamen": "/blog/examen-vtc-paris-2026-guide-complet-inscription-038-reussite",
+    # 2026-12-17 (Ayoub) : examen-vtc-paris-… redirige à son tour vers
+    # reviser-examen-vtc ; on y envoie directement (pas de chaîne de 301).
+    "formation-vtc-2026-guide-complet-pour-reussir-lrsquoexamen": "/blog/reviser-examen-vtc",
+    "examen-vtc-paris-2026-guide-complet-inscription-038-reussite": "/blog/reviser-examen-vtc",
     "5-conseils-pour-reussir-lrsquoexamen-vtc-du-premier-coup": "/blog/reviser-examen-vtc",
     "formation vtc paris": "/blog/formation-vtc-paris-2-centres-facilement-accessibles",
     "formation vtc saint denis": "/blog/formation-vtc-saint-denis-acces-rapide-en-12-min",

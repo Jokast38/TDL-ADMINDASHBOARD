@@ -54,127 +54,127 @@
     {
       "source": "/kami-street",
       "destination": "https://kamistreet.fr/",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/caces-debouches-metiers-cariste/",
       "destination": "/blog/debouches-caces-metiers-salaires-et-secteurs-qui-recrutent",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/caces-debouches-metiers-cariste",
       "destination": "/blog/debouches-caces-metiers-salaires-et-secteurs-qui-recrutent",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/passerelle-vtc-taxi/",
       "destination": "/formations/formation-passerelle-vtc-vers-taxi",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/passerelle-vtc-taxi",
       "destination": "/formations/formation-passerelle-vtc-vers-taxi",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-caces-r489-chariots/",
       "destination": "/formations/caces-r489-cat-3-chariot-elevateur",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-caces-r489-chariots",
       "destination": "/formations/caces-r489-cat-3-chariot-elevateur",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/financement-formation-taxi-cpf/",
       "destination": "/blog/financement-formation-taxi-cpf-2026-demarches-et-montants",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/financement-formation-taxi-cpf",
       "destination": "/blog/financement-formation-taxi-cpf-2026-demarches-et-montants",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/renouvellement-carte-taxi/",
       "destination": "/blog/renouvellement-carte-taxi-2026-formation-continue-obligatoire",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/renouvellement-carte-taxi",
       "destination": "/blog/renouvellement-carte-taxi-2026-formation-continue-obligatoire",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-caces-guide-complet/",
       "destination": "/blog/formation-caces-2026-guide-complet-des-certifications",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-caces-guide-complet",
       "destination": "/blog/formation-caces-2026-guide-complet-des-certifications",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/prix-formation-caces-financement-cpf/",
       "destination": "/blog/prix-formation-caces-2026-tarifs-et-financement-cpf",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/prix-formation-caces-financement-cpf",
       "destination": "/blog/prix-formation-caces-2026-tarifs-et-financement-cpf",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-caces-r482-engins-chantier/",
       "destination": "/formations/caces-r482-engins-de-chantier",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-caces-r482-engins-chantier",
       "destination": "/formations/caces-r482-engins-de-chantier",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-caces-r486-nacelles/",
       "destination": "/formations/caces-r486-cat-b-nacelle-elevatrice",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-caces-r486-nacelles",
       "destination": "/formations/caces-r486-cat-b-nacelle-elevatrice",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-taxi-initiale-programme/",
       "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-taxi-initiale-programme",
       "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-taxi-guide-complet/",
       "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/formation-taxi-guide-complet",
       "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/licence-ads-taxi/",
       "destination": "/blog/licence-ads-taxi-2026-obtention-location-et-couts",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/licence-ads-taxi",
       "destination": "/blog/licence-ads-taxi-2026-obtention-location-et-couts",
-      "permanent": true
+      "statusCode": 301
     }
   ],
   "rewrites": [
