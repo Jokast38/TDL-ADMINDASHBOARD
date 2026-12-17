@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from core.config import CRM_SYNC_SECRET
 from core.database import db
 from core.security import require_role
-from models.elearning import ElearningRegisterIn, ElearningUpdateIn
+from models.elearning import ElearningRegisterIn, ElearningUpdateIn, ElearningNoteIn
 from services import tdl_brain
 from services.email import send_email
 from services.push import send_push_to_users
@@ -91,7 +91,25 @@ async def update_apprenant(apprenant_id: str, payload: ElearningUpdateIn, user: 
             reason=payload.reason,
             uber_ineligible_resolution=payload.uber_ineligible_resolution,
             uber_ineligible_note=payload.uber_ineligible_note,
+            theory_exam_date=payload.theory_exam_date,
+            cma_department=payload.cma_department,
+            call_qualification=payload.call_qualification,
         )
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+# Note d'appel horodatée (17/12/2026, page d'appel des comptes Uber) - même principe que
+# leads.notes_history (routers/leads.py), mais stockée côté TDL Brain (source de vérité
+# pour tout ce qui concerne un apprenant e-learning).
+@router.post("/apprenants/{apprenant_id}/notes")
+async def add_apprenant_note(apprenant_id: str, payload: ElearningNoteIn, user: dict = Depends(require_role(*_ROLES))):
+    if not payload.text.strip():
+        raise HTTPException(status_code=400, detail="text requis")
+    try:
+        return await tdl_brain.add_apprenant_note(apprenant_id, payload.text.strip(), by=user.get("name", ""))
     except tdl_brain.TdlBrainNotConfigured as e:
         raise HTTPException(status_code=400, detail=str(e))
     except tdl_brain.TdlBrainError as e:

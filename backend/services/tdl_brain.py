@@ -101,6 +101,9 @@ async def update_apprenant(
     reason: Optional[str] = None,
     uber_ineligible_resolution: Optional[str] = None,
     uber_ineligible_note: Optional[str] = None,
+    theory_exam_date: Optional[str] = None,
+    cma_department: Optional[str] = None,
+    call_qualification: Optional[str] = None,
 ) -> Dict[str, Any]:
     payload: Dict[str, Any] = {}
     if elearning_tier:
@@ -115,8 +118,22 @@ async def update_apprenant(
         payload["uberIneligibleResolution"] = uber_ineligible_resolution
     if uber_ineligible_note:
         payload["uberIneligibleNote"] = uber_ineligible_note
+    # "" explicite = effacer le champ côté TDL Brain (ex. retirer une date d'examen saisie
+    # par erreur) - on la distingue de None (champ non touché par ce PATCH) avec `is not None`.
+    if theory_exam_date is not None:
+        payload["theoryExamDate"] = theory_exam_date
+    if cma_department is not None:
+        payload["cmaDepartment"] = cma_department
+    if call_qualification is not None:
+        payload["callQualification"] = call_qualification
     data = await _call("PATCH", f"/api/v1/apprenants/{apprenant_id}", json=payload)
     return data["apprenant"]
+
+
+# Note d'appel horodatée (17/12/2026, page d'appel des comptes Uber) - voir
+# app/api/v1/apprenants/[id]/notes côté TDL Brain.
+async def add_apprenant_note(apprenant_id: str, text: str, by: Optional[str] = None) -> Dict[str, Any]:
+    return await _call("POST", f"/api/v1/apprenants/{apprenant_id}/notes", json={"text": text, "by": by})
 
 
 # ── Activité détaillée + dossier CMA (01/12/2026, page E-learning du dashboard) ───────────

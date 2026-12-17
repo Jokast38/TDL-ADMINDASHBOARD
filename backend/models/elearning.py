@@ -21,3 +21,13 @@ class ElearningUpdateIn(BaseModel):
     # (30/11/2026) - jamais automatisée, juste tracée côté TDL Brain.
     uber_ineligible_resolution: Optional[str] = None  # "tarif_non_partenaire" | "offre_presentiel" | "perdu" | "autre"
     uber_ineligible_note: Optional[str] = None
+    # Page d'appel des comptes Uber (17/12/2026) : date exacte de l'examen théorique CMA
+    # (ISO YYYY-MM-DD), modifiable/ajoutable manuellement ; département CMA d'inscription ;
+    # qualification de l'appel (voir TDL Brain supabase/schema.sql pour les valeurs).
+    theory_exam_date: Optional[str] = None
+    cma_department: Optional[str] = None
+    call_qualification: Optional[str] = None
+
+
+class ElearningNoteIn(BaseModel):
+    text: str

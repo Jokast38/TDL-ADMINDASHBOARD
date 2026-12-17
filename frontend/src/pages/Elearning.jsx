@@ -3,6 +3,7 @@ import { api } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -162,6 +163,38 @@ const CMA_STATUS_BADGE = {
   complet: "bg-green-100 text-green-700 hover:bg-green-100",
 };
 
+// Page d'appel des comptes Uber (17/12/2026) : mêmes intentions que la qualification des
+// leads (voir Leads.jsx), adaptée à un candidat déjà inscrit (l'appel sert à faire le
+// point sur sa progression/son dossier CMA, pas à le convertir en client).
+const CALL_QUALIFICATION_LABEL = {
+  a_contacter: "À contacter",
+  interesse: "Intéressé / avance bien",
+  pas_de_reponse: "Pas de réponse",
+  injoignable: "Injoignable",
+  a_relancer: "À relancer",
+  plus_interesse: "Plus intéressé",
+  inscrit: "Inscrit CMA",
+};
+const CALL_QUALIFICATION_BADGE = {
+  a_contacter: "bg-zinc-100 text-zinc-600 hover:bg-zinc-100",
+  interesse: "bg-green-100 text-green-700 hover:bg-green-100",
+  pas_de_reponse: "bg-amber-100 text-amber-700 hover:bg-amber-100",
+  injoignable: "bg-red-100 text-red-700 hover:bg-red-100",
+  a_relancer: "bg-blue-100 text-blue-700 hover:bg-blue-100",
+  plus_interesse: "bg-zinc-200 text-zinc-700 hover:bg-zinc-200",
+  inscrit: "bg-emerald-100 text-emerald-700 hover:bg-emerald-100",
+};
+
+// Statut d'inscription CMA (distinct du statut du dossier administratif ci-dessus) :
+// "en_cours" = examen blanc final validé, pas encore inscrit à une session réelle ;
+// "valide" = déjà inscrit à sa date d'examen théorique (voir TDL Brain
+// lib/examEnrollment.ts). null = aucun des deux.
+const CMA_REGISTRATION_LABEL = { en_cours: "En cours", valide: "Validé" };
+const CMA_REGISTRATION_BADGE = {
+  en_cours: "bg-blue-100 text-blue-700 hover:bg-blue-100",
+  valide: "bg-green-100 text-green-700 hover:bg-green-100",
+};
+
 // Candidats en difficulté : placer directement un candidat sur un créneau de visio depuis
 // le CRM (demandé le 03/12/2026), sans attendre qu'il réserve lui-même depuis son espace -
 // voir backend/routers/elearning.py (/followups, /live-sessions, /followups/{id}/book) et
@@ -284,6 +317,60 @@ function FollowupsPanel() {
   );
 }
 
+// Notes d'appel horodatées (17/12/2026, page d'appel des comptes Uber) - même principe
+// visuel que l'historique de notes des leads (Leads.jsx), dans un dialog dédié.
+function CallNotesDialog({ apprenant, open, onOpenChange, onAddNote }) {
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const history = apprenant?.callNotesHistory || [];
+
+  const submit = async () => {
+    if (!text.trim()) return;
+    setSaving(true);
+    try {
+      await onAddNote(text.trim());
+      setText("");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Notes d'appel — {apprenant ? ([apprenant.firstName, apprenant.lastName].filter(Boolean).join(" ") || apprenant.email) : ""}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          {history.length === 0 ? (
+            <p className="text-sm text-zinc-400 italic">Aucune note pour l'instant.</p>
+          ) : (
+            <ul className="space-y-2 max-h-64 overflow-y-auto">
+              {[...history].reverse().map((n, i) => (
+                <li key={i} className="rounded-md border border-zinc-100 p-2 text-sm">
+                  <p className="whitespace-pre-wrap">{n.text}</p>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    {formatDateTimeFR(n.at)}{n.by ? ` — ${n.by}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Textarea
+            rows={3}
+            placeholder="Ajouter une note (ex : contacté le, point sur son dossier CMA...)"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <Button className="w-full" disabled={saving || !text.trim()} onClick={submit}>
+            {saving ? "Enregistrement..." : "Ajouter la note"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function Elearning() {
   const [tab, setTab] = useState("pending"); // pending | uber | all
   const [items, setItems] = useState([]);
@@ -305,6 +392,8 @@ export default function Elearning() {
   const [permisInput, setPermisInput] = useState("");
   const [savingPermis, setSavingPermis] = useState(false);
   const [unlockingExamBlanc, setUnlockingExamBlanc] = useState(false);
+  // Page d'appel des comptes Uber (17/12/2026) : notes horodatées.
+  const [notesFor, setNotesFor] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -480,6 +569,49 @@ export default function Elearning() {
     }
   };
 
+  // Page d'appel des comptes Uber (17/12/2026) : date d'examen, département CMA,
+  // qualification d'appel et notes horodatées - voir backend/routers/elearning.py.
+  const changeExamDate = async (apprenant, value) => {
+    try {
+      await api.patch(`/elearning/apprenants/${apprenant.id}`, { theory_exam_date: value || "" });
+      toast.success(value ? `Date d'examen mise à jour (${value})` : "Date d'examen retirée");
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur");
+    }
+  };
+
+  const changeCmaDepartment = async (apprenant, value) => {
+    try {
+      await api.patch(`/elearning/apprenants/${apprenant.id}`, { cma_department: value });
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur");
+    }
+  };
+
+  const changeCallQualification = async (apprenant, value) => {
+    try {
+      await api.patch(`/elearning/apprenants/${apprenant.id}`, { call_qualification: value });
+      toast.success(`Qualification : ${CALL_QUALIFICATION_LABEL[value]}`);
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur");
+    }
+  };
+
+  const addCallNote = async (text) => {
+    if (!notesFor) return;
+    try {
+      const { data } = await api.post(`/elearning/apprenants/${notesFor.id}/notes`, { text });
+      setNotesFor((prev) => (prev ? { ...prev, callNotesHistory: data.callNotesHistory } : prev));
+      setItems((prev) => prev.map((a) => (a.id === notesFor.id ? { ...a, callNotesHistory: data.callNotesHistory } : a)));
+      toast.success("Note ajoutée");
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors de l'ajout de la note");
+    }
+  };
+
   const cancelExamBlancUnlock = async () => {
     if (!activityFor) return;
     setUnlockingExamBlanc(true);
@@ -533,7 +665,7 @@ export default function Elearning() {
         <TabsList>
           <TabsTrigger value="pending">En attente d'activation</TabsTrigger>
           <TabsTrigger value="uber_ineligible">Non éligibles Uber - à appeler</TabsTrigger>
-          <TabsTrigger value="uber">Comptes Uber</TabsTrigger>
+          <TabsTrigger value="uber">Comptes Uber - appels</TabsTrigger>
           <TabsTrigger value="all">Tous les comptes</TabsTrigger>
           <TabsTrigger value="difficulte">Candidats en difficulté</TabsTrigger>
         </TabsList>
@@ -584,16 +716,25 @@ export default function Elearning() {
                 Niveau {sort.key === "elearningTier" && (sort.dir === "asc" ? "↑" : "↓")}
               </th>
               <th className="text-left p-3">Dossier CMA</th>
+              {tab === "uber" && (
+                <>
+                  <th className="text-left p-3">Qualification</th>
+                  <th className="text-left p-3">Inscription CMA</th>
+                  <th className="text-left p-3">Département CMA</th>
+                  <th className="text-left p-3">Date d'examen</th>
+                  <th className="text-left p-3">Notes</th>
+                </>
+              )}
               <th className="text-left p-3">Accès</th>
               <th className="text-left p-3">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={9} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
+              <tr><td colSpan={tab === "uber" ? 14 : 9} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
             )}
             {!loading && sortedItems.length === 0 && (
-              <tr><td colSpan={9} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
+              <tr><td colSpan={tab === "uber" ? 14 : 9} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
             )}
             {sortedItems.map((a) => (
               <tr
@@ -658,6 +799,62 @@ export default function Elearning() {
                     <span className="text-xs text-zinc-400">Aucun dossier</span>
                   )}
                 </td>
+                {tab === "uber" && (
+                  <>
+                    <td className="p-3">
+                      <Select value={a.callQualification || undefined} onValueChange={(v) => changeCallQualification(a, v)}>
+                        <SelectTrigger className="h-8 w-[150px] inline-flex">
+                          <SelectValue placeholder="—">
+                            {a.callQualification && (
+                              <Badge className={CALL_QUALIFICATION_BADGE[a.callQualification]}>
+                                {CALL_QUALIFICATION_LABEL[a.callQualification]}
+                              </Badge>
+                            )}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(CALL_QUALIFICATION_LABEL).map(([v, label]) => (
+                            <SelectItem key={v} value={v}>{label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </td>
+                    <td className="p-3">
+                      {a.cmaRegistrationStatus ? (
+                        <Badge className={CMA_REGISTRATION_BADGE[a.cmaRegistrationStatus]}>
+                          {CMA_REGISTRATION_LABEL[a.cmaRegistrationStatus]}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-zinc-400">—</span>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      <Input
+                        defaultValue={a.cmaDepartment || ""}
+                        placeholder="ex : 75"
+                        className="h-8 w-[90px] text-sm"
+                        onBlur={(e) => {
+                          if (e.target.value !== (a.cmaDepartment || "")) changeCmaDepartment(a, e.target.value.trim());
+                        }}
+                      />
+                    </td>
+                    <td className="p-3">
+                      <Input
+                        type="date"
+                        defaultValue={a.theoryExamDate || ""}
+                        className="h-8 w-[150px] text-sm"
+                        onBlur={(e) => {
+                          if (e.target.value !== (a.theoryExamDate || "")) changeExamDate(a, e.target.value);
+                        }}
+                      />
+                    </td>
+                    <td className="p-3">
+                      <Button size="sm" variant="outline" onClick={() => setNotesFor(a)}>
+                        Notes {a.callNotesHistory?.length ? `(${a.callNotesHistory.length})` : ""}
+                      </Button>
+                    </td>
+                  </>
+                )}
                 <td className="p-3">
                   {a.uberIneligible?.awaitingCall ? (
                     <span className="flex items-center gap-1 text-orange-600 text-xs font-medium"><Lock size={14} /> Non éligible Uber</span>
@@ -824,6 +1021,13 @@ export default function Elearning() {
           )}
         </DialogContent>
       </Dialog>
+
+      <CallNotesDialog
+        apprenant={notesFor}
+        open={!!notesFor}
+        onOpenChange={(v) => !v && setNotesFor(null)}
+        onAddNote={addCallNote}
+      />
     </div>
   );
 }
