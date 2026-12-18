@@ -151,7 +151,10 @@ def test_alerte_sous_effectif_sans_formateurs(monkeypatch):
     async def _mail(to, *_a, **_k): mails.append(to)
     async def _push(ids, *_a, **_k): pushes.extend(ids)
 
-    monkeypatch.setattr(sn, "db", _Db())
+    import services.session_bilan as sb
+    fake = _Db()
+    monkeypatch.setattr(sn, "db", fake)
+    monkeypatch.setattr(sb, "db", fake)
     monkeypatch.setattr(sn, "send_email", _mail)
     monkeypatch.setattr(sn, "send_push_to_users", _push)
     asyncio.run(sn.send_understaffed_session_alerts())

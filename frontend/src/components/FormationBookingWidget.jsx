@@ -159,7 +159,9 @@ export default function FormationBookingWidget({ formationId: initialFormationId
     const inscription = data?.inscription || data;
     trackLead({ content_name: selectedFormation.title, value: prix, currency: "EUR" }, eventId);
     trackInitiateCheckout({ content_name: selectedFormation.title, value: prix, currency: "EUR" });
-    const { data: checkout } = await api.post("/payments/checkout", { inscription_id: inscription.id, allow_klarna: false, ...getFbCookies() });
+    // Klarna (2026-12-18) : paiement en 3 ou 4 fois proposé sur la page Stripe,
+    // en plus de la carte (Klarna décide selon l'éligibilité de la personne).
+    const { data: checkout } = await api.post("/payments/checkout", { inscription_id: inscription.id, allow_klarna: true, ...getFbCookies() });
     window.location.href = checkout.url;
   };
 
@@ -469,7 +471,7 @@ export default function FormationBookingWidget({ formationId: initialFormationId
                     {canPayOnline ? (
                       <div className="grid sm:grid-cols-2 gap-3">
                         {[
-                          { id: "payer", titre: "Payer en ligne maintenant", desc: `Carte bancaire, paiement sécurisé · ${priceLabel}. Votre place est réservée dès le paiement.` },
+                          { id: "payer", titre: "Payer en ligne maintenant", desc: `Carte bancaire, ou en 3 ou 4 fois avec Klarna · ${priceLabel}. Votre place est réservée dès le paiement.` },
                           { id: "rappel", titre: "Être rappelé d'abord", desc: "Un conseiller vous appelle sous 24 h ouvrées pour confirmer la session et le paiement." },
                         ].map((o) => (
                           <button

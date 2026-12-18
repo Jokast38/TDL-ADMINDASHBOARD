@@ -28,7 +28,8 @@ def run(c):
 @pytest.fixture
 def db(monkeypatch):
     d = _Db()
-    for mod in (cc, cb):
+    import services.rappels_inscriptions as ri
+    for mod in (cc, cb, ri):
         monkeypatch.setattr(mod, "db", d)
 
     async def no_log(*_a, **_k):
