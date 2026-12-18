@@ -513,12 +513,12 @@
     },
     {
       "source": "/formation-caces-r486-nacelles/",
-      "destination": "https://www.tdl-formation.fr/formations/caces-r486-cat-b-nacelle-elevatrice",
+      "destination": "https://www.tdl-formation.fr/blog/caces-nacelle-a-ou-b",
       "statusCode": 301
     },
     {
       "source": "/formation-caces-r486-nacelles",
-      "destination": "https://www.tdl-formation.fr/formations/caces-r486-cat-b-nacelle-elevatrice",
+      "destination": "https://www.tdl-formation.fr/blog/caces-nacelle-a-ou-b",
       "statusCode": 301
     },
     {
