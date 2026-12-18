@@ -40,15 +40,390 @@
   ],
   "redirects": [
     {
+      "source": "/politique-de-confidentialite-new/",
+      "has": [
+        {
+          "type": "host",
+          "value": "recuperation-points.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/politique-de-confidentialite",
+      "statusCode": 301
+    },
+    {
+      "source": "/politique-de-confidentialite-new",
+      "has": [
+        {
+          "type": "host",
+          "value": "recuperation-points.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/politique-de-confidentialite",
+      "statusCode": 301
+    },
+    {
       "source": "/",
-      "has": [{ "type": "host", "value": "tdl-formation.fr" }],
-      "destination": "https://www.tdl-formation.fr/",
+      "has": [
+        {
+          "type": "host",
+          "value": "recuperation-points.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/formations/recuperation-points-de-permis",
       "statusCode": 301
     },
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "tdl-formation.fr" }],
-      "destination": "https://www.tdl-formation.fr/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "recuperation-points.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/formations/recuperation-points-de-permis",
+      "statusCode": 301
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "ecsr.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/formations/ecsr-enseignant-de-la-conduite-et-de-la-securite-routiere",
+      "statusCode": 301
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "ecsr.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/formations/ecsr-enseignant-de-la-conduite-et-de-la-securite-routiere",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-ssiap-1/",
+      "has": [
+        {
+          "type": "host",
+          "value": "blog.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/formations/ssiap-1-agent-de-securite-incendie",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-ssiap-1",
+      "has": [
+        {
+          "type": "host",
+          "value": "blog.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/formations/ssiap-1-agent-de-securite-incendie",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-caces-r486-nacelles/",
+      "has": [
+        {
+          "type": "host",
+          "value": "blog.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/blog/caces-nacelle-a-ou-b",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-caces-r486-nacelles",
+      "has": [
+        {
+          "type": "host",
+          "value": "blog.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/blog/caces-nacelle-a-ou-b",
+      "statusCode": 301
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "blog.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "blog.tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/stage-recuperation-de-point/",
+      "destination": "https://www.tdl-formation.fr/formations/recuperation-points-de-permis",
+      "statusCode": 301
+    },
+    {
+      "source": "/stage-recuperation-de-point",
+      "destination": "https://www.tdl-formation.fr/formations/recuperation-points-de-permis",
+      "statusCode": 301
+    },
+    {
+      "source": "/mobilite-taxi-paris-banlieue/",
+      "destination": "https://www.tdl-formation.fr/formations/formation-mobilite-taxi-banlieue-60-75-92-93-95",
+      "statusCode": 301
+    },
+    {
+      "source": "/mobilite-taxi-paris-banlieue",
+      "destination": "https://www.tdl-formation.fr/formations/formation-mobilite-taxi-banlieue-60-75-92-93-95",
+      "statusCode": 301
+    },
+    {
+      "source": "/devenir-vtc-guide-complet-6-etapes/",
+      "destination": "https://www.tdl-formation.fr/blog/comment-devenir-chauffeur-vtc-en-france-le-guide-complet",
+      "statusCode": 301
+    },
+    {
+      "source": "/devenir-vtc-guide-complet-6-etapes",
+      "destination": "https://www.tdl-formation.fr/blog/comment-devenir-chauffeur-vtc-en-france-le-guide-complet",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-continue-vtc-obligation/",
+      "destination": "https://www.tdl-formation.fr/formations/formation-continue-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-continue-vtc-obligation",
+      "destination": "https://www.tdl-formation.fr/formations/formation-continue-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-continue-vtc/",
+      "destination": "https://www.tdl-formation.fr/formations/formation-continue-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-continue-vtc",
+      "destination": "https://www.tdl-formation.fr/formations/formation-continue-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-continue-taxi/",
+      "destination": "https://www.tdl-formation.fr/formations/formation-continue-taxi",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-continue-taxi",
+      "destination": "https://www.tdl-formation.fr/formations/formation-continue-taxi",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-vtc-en-ligne/",
+      "destination": "https://www.tdl-formation.fr/formations/formation-vtc-en-ligne",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-vtc-en-ligne",
+      "destination": "https://www.tdl-formation.fr/formations/formation-vtc-en-ligne",
+      "statusCode": 301
+    },
+    {
+      "source": "/ecsr/",
+      "destination": "https://www.tdl-formation.fr/formations/ecsr-enseignant-de-la-conduite-et-de-la-securite-routiere",
+      "statusCode": 301
+    },
+    {
+      "source": "/ecsr",
+      "destination": "https://www.tdl-formation.fr/formations/ecsr-enseignant-de-la-conduite-et-de-la-securite-routiere",
+      "statusCode": 301
+    },
+    {
+      "source": "/vehicule-double-commande/",
+      "destination": "https://www.tdl-formation.fr/formations/ecsr-enseignant-de-la-conduite-et-de-la-securite-routiere",
+      "statusCode": 301
+    },
+    {
+      "source": "/vehicule-double-commande",
+      "destination": "https://www.tdl-formation.fr/formations/ecsr-enseignant-de-la-conduite-et-de-la-securite-routiere",
+      "statusCode": 301
+    },
+    {
+      "source": "/examen-vtc-paris/",
+      "destination": "https://www.tdl-formation.fr/blog/reviser-examen-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/examen-vtc-paris",
+      "destination": "https://www.tdl-formation.fr/blog/reviser-examen-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/passerelle-vtc/",
+      "destination": "https://www.tdl-formation.fr/formations/formation-passerelle-taxi-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/passerelle-vtc",
+      "destination": "https://www.tdl-formation.fr/formations/formation-passerelle-taxi-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/passerelle-taxi/",
+      "destination": "https://www.tdl-formation.fr/formations/formation-passerelle-vtc-vers-taxi",
+      "statusCode": 301
+    },
+    {
+      "source": "/passerelle-taxi",
+      "destination": "https://www.tdl-formation.fr/formations/formation-passerelle-vtc-vers-taxi",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-ssiap-1/",
+      "destination": "https://www.tdl-formation.fr/formations/ssiap-1-agent-de-securite-incendie",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-ssiap-1",
+      "destination": "https://www.tdl-formation.fr/formations/ssiap-1-agent-de-securite-incendie",
+      "statusCode": 301
+    },
+    {
+      "source": "/ssiap/",
+      "destination": "https://www.tdl-formation.fr/formations/ssiap-1-agent-de-securite-incendie",
+      "statusCode": 301
+    },
+    {
+      "source": "/ssiap",
+      "destination": "https://www.tdl-formation.fr/formations/ssiap-1-agent-de-securite-incendie",
+      "statusCode": 301
+    },
+    {
+      "source": "/tp-vendeur/",
+      "destination": "https://www.tdl-formation.fr/formations/titre-professionnel-conseiller-de-vente",
+      "statusCode": 301
+    },
+    {
+      "source": "/tp-vendeur",
+      "destination": "https://www.tdl-formation.fr/formations/titre-professionnel-conseiller-de-vente",
+      "statusCode": 301
+    },
+    {
+      "source": "/politique-confidentialite/",
+      "destination": "https://www.tdl-formation.fr/politique-de-confidentialite",
+      "statusCode": 301
+    },
+    {
+      "source": "/politique-confidentialite",
+      "destination": "https://www.tdl-formation.fr/politique-de-confidentialite",
+      "statusCode": 301
+    },
+    {
+      "source": "/a-propos-tdl-formation/",
+      "destination": "https://www.tdl-formation.fr/",
+      "statusCode": 301
+    },
+    {
+      "source": "/a-propos-tdl-formation",
+      "destination": "https://www.tdl-formation.fr/",
+      "statusCode": 301
+    },
+    {
+      "source": "/testimonials/excellent-centre-recommande/",
+      "destination": "https://www.tdl-formation.fr/",
+      "statusCode": 301
+    },
+    {
+      "source": "/testimonials/excellent-centre-recommande",
+      "destination": "https://www.tdl-formation.fr/",
+      "statusCode": 301
+    },
+    {
+      "source": "/testimonials/licence-en-poche-grace-a-tdl-formation/",
+      "destination": "https://www.tdl-formation.fr/",
+      "statusCode": 301
+    },
+    {
+      "source": "/testimonials/licence-en-poche-grace-a-tdl-formation",
+      "destination": "https://www.tdl-formation.fr/",
+      "statusCode": 301
+    },
+    {
+      "source": "/category/uncategorized/",
+      "destination": "https://www.tdl-formation.fr/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/category/uncategorized",
+      "destination": "https://www.tdl-formation.fr/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/category/conseils-formation/",
+      "destination": "https://www.tdl-formation.fr/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/category/conseils-formation",
+      "destination": "https://www.tdl-formation.fr/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/a-venir/",
+      "destination": "https://www.tdl-formation.fr/formations",
+      "statusCode": 301
+    },
+    {
+      "source": "/a-venir",
+      "destination": "https://www.tdl-formation.fr/formations",
+      "statusCode": 301
+    },
+    {
+      "source": "/program/program-for-seniors-2/",
+      "destination": "https://www.tdl-formation.fr/formations",
+      "statusCode": 301
+    },
+    {
+      "source": "/program/program-for-seniors-2",
+      "destination": "https://www.tdl-formation.fr/formations",
+      "statusCode": 301
+    },
+    {
+      "source": "/program/adult-in-car-lessons/",
+      "destination": "https://www.tdl-formation.fr/formations",
+      "statusCode": 301
+    },
+    {
+      "source": "/program/adult-in-car-lessons",
+      "destination": "https://www.tdl-formation.fr/formations",
+      "statusCode": 301
+    },
+    {
+      "source": "/wp-content/uploads/2024/12/programme_formation-vtc-complete.pdf",
+      "destination": "https://www.tdl-formation.fr/formations/formation-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/wp-content/uploads/2024/12/programme_formation-continue-vtc.pdf",
+      "destination": "https://www.tdl-formation.fr/formations/formation-continue-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/wp-content/uploads/2024/12/TOP-DRIVE-LEARNING-Certificat-01168-QUALIOPI-1.pdf",
+      "destination": "https://www.tdl-formation.fr/doc/certificat-qualiopi-tdl-formation.pdf",
       "statusCode": 301
     },
     {
@@ -58,122 +433,144 @@
     },
     {
       "source": "/caces-debouches-metiers-cariste/",
-      "destination": "/blog/debouches-caces-metiers-salaires-et-secteurs-qui-recrutent",
+      "destination": "https://www.tdl-formation.fr/blog/debouches-caces-metiers-salaires-et-secteurs-qui-recrutent",
       "statusCode": 301
     },
     {
       "source": "/caces-debouches-metiers-cariste",
-      "destination": "/blog/debouches-caces-metiers-salaires-et-secteurs-qui-recrutent",
+      "destination": "https://www.tdl-formation.fr/blog/debouches-caces-metiers-salaires-et-secteurs-qui-recrutent",
       "statusCode": 301
     },
     {
       "source": "/passerelle-vtc-taxi/",
-      "destination": "/formations/formation-passerelle-vtc-vers-taxi",
+      "destination": "https://www.tdl-formation.fr/formations/formation-passerelle-vtc-vers-taxi",
       "statusCode": 301
     },
     {
       "source": "/passerelle-vtc-taxi",
-      "destination": "/formations/formation-passerelle-vtc-vers-taxi",
+      "destination": "https://www.tdl-formation.fr/formations/formation-passerelle-vtc-vers-taxi",
       "statusCode": 301
     },
     {
       "source": "/formation-caces-r489-chariots/",
-      "destination": "/formations/caces-r489-cat-3-chariot-elevateur",
+      "destination": "https://www.tdl-formation.fr/formations/caces-r489-cat-3-chariot-elevateur",
       "statusCode": 301
     },
     {
       "source": "/formation-caces-r489-chariots",
-      "destination": "/formations/caces-r489-cat-3-chariot-elevateur",
+      "destination": "https://www.tdl-formation.fr/formations/caces-r489-cat-3-chariot-elevateur",
       "statusCode": 301
     },
     {
       "source": "/financement-formation-taxi-cpf/",
-      "destination": "/blog/financement-formation-taxi-cpf-2026-demarches-et-montants",
+      "destination": "https://www.tdl-formation.fr/blog/financement-formation-taxi-cpf-2026-demarches-et-montants",
       "statusCode": 301
     },
     {
       "source": "/financement-formation-taxi-cpf",
-      "destination": "/blog/financement-formation-taxi-cpf-2026-demarches-et-montants",
+      "destination": "https://www.tdl-formation.fr/blog/financement-formation-taxi-cpf-2026-demarches-et-montants",
       "statusCode": 301
     },
     {
       "source": "/renouvellement-carte-taxi/",
-      "destination": "/blog/renouvellement-carte-taxi-2026-formation-continue-obligatoire",
+      "destination": "https://www.tdl-formation.fr/blog/renouvellement-carte-taxi-2026-formation-continue-obligatoire",
       "statusCode": 301
     },
     {
       "source": "/renouvellement-carte-taxi",
-      "destination": "/blog/renouvellement-carte-taxi-2026-formation-continue-obligatoire",
+      "destination": "https://www.tdl-formation.fr/blog/renouvellement-carte-taxi-2026-formation-continue-obligatoire",
       "statusCode": 301
     },
     {
       "source": "/formation-caces-guide-complet/",
-      "destination": "/blog/formation-caces-2026-guide-complet-des-certifications",
+      "destination": "https://www.tdl-formation.fr/blog/formation-caces-2026-guide-complet-des-certifications",
       "statusCode": 301
     },
     {
       "source": "/formation-caces-guide-complet",
-      "destination": "/blog/formation-caces-2026-guide-complet-des-certifications",
+      "destination": "https://www.tdl-formation.fr/blog/formation-caces-2026-guide-complet-des-certifications",
       "statusCode": 301
     },
     {
       "source": "/prix-formation-caces-financement-cpf/",
-      "destination": "/blog/prix-formation-caces-2026-tarifs-et-financement-cpf",
+      "destination": "https://www.tdl-formation.fr/blog/prix-formation-caces-2026-tarifs-et-financement-cpf",
       "statusCode": 301
     },
     {
       "source": "/prix-formation-caces-financement-cpf",
-      "destination": "/blog/prix-formation-caces-2026-tarifs-et-financement-cpf",
+      "destination": "https://www.tdl-formation.fr/blog/prix-formation-caces-2026-tarifs-et-financement-cpf",
       "statusCode": 301
     },
     {
       "source": "/formation-caces-r482-engins-chantier/",
-      "destination": "/formations/caces-r482-engins-de-chantier",
+      "destination": "https://www.tdl-formation.fr/formations/caces-r482-engins-de-chantier",
       "statusCode": 301
     },
     {
       "source": "/formation-caces-r482-engins-chantier",
-      "destination": "/formations/caces-r482-engins-de-chantier",
+      "destination": "https://www.tdl-formation.fr/formations/caces-r482-engins-de-chantier",
       "statusCode": 301
     },
     {
       "source": "/formation-caces-r486-nacelles/",
-      "destination": "/formations/caces-r486-cat-b-nacelle-elevatrice",
+      "destination": "https://www.tdl-formation.fr/formations/caces-r486-cat-b-nacelle-elevatrice",
       "statusCode": 301
     },
     {
       "source": "/formation-caces-r486-nacelles",
-      "destination": "/formations/caces-r486-cat-b-nacelle-elevatrice",
+      "destination": "https://www.tdl-formation.fr/formations/caces-r486-cat-b-nacelle-elevatrice",
       "statusCode": 301
     },
     {
       "source": "/formation-taxi-initiale-programme/",
-      "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
+      "destination": "https://www.tdl-formation.fr/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
       "statusCode": 301
     },
     {
       "source": "/formation-taxi-initiale-programme",
-      "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
+      "destination": "https://www.tdl-formation.fr/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
       "statusCode": 301
     },
     {
       "source": "/formation-taxi-guide-complet/",
-      "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
+      "destination": "https://www.tdl-formation.fr/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
       "statusCode": 301
     },
     {
       "source": "/formation-taxi-guide-complet",
-      "destination": "/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
+      "destination": "https://www.tdl-formation.fr/blog/formation-taxi-2026-guide-complet-pour-devenir-chauffeur",
       "statusCode": 301
     },
     {
       "source": "/licence-ads-taxi/",
-      "destination": "/blog/licence-ads-taxi-2026-obtention-location-et-couts",
+      "destination": "https://www.tdl-formation.fr/blog/licence-ads-taxi-2026-obtention-location-et-couts",
       "statusCode": 301
     },
     {
       "source": "/licence-ads-taxi",
-      "destination": "/blog/licence-ads-taxi-2026-obtention-location-et-couts",
+      "destination": "https://www.tdl-formation.fr/blog/licence-ads-taxi-2026-obtention-location-et-couts",
+      "statusCode": 301
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/",
+      "statusCode": 301
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "tdl-formation.fr"
+        }
+      ],
+      "destination": "https://www.tdl-formation.fr/:path*",
       "statusCode": 301
     }
   ],

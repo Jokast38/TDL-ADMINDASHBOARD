@@ -125,6 +125,11 @@ export default function SiteFooter({ className = "" }) {
             {LEGAL_LINKS.map((l) => (
               <Link key={l.to} to={l.to} className="text-xs text-gray-500 hover:text-white transition-colors">{l.label}</Link>
             ))}
+            {/* Certificat Qualiopi (18/12/2026) : l'ancienne adresse WordPress y redirige (vercel.json). */}
+            <a href="/doc/certificat-qualiopi-tdl-formation.pdf" target="_blank" rel="noreferrer"
+              className="text-xs text-gray-500 hover:text-white transition-colors" data-testid="footer-qualiopi">
+              Certificat Qualiopi
+            </a>
           </div>
         </div>
       </div>
