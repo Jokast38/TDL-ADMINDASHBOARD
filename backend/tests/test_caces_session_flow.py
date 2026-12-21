@@ -80,6 +80,12 @@ class _Coll:
     async def count_documents(self, query):
         return len([d for d in self.docs if _matches(d, query)])
 
+    async def delete_one(self, query):
+        for i, d in enumerate(self.docs):
+            if _matches(d, query):
+                del self.docs[i]
+                return
+
     async def update_one(self, query, update, upsert=False):
         for d in self.docs:
             if _matches(d, query):

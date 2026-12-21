@@ -11,11 +11,42 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { formatDateTimeFR } from "@/lib/dateFormat";
 import {
   EnvelopeSimple, EnvelopeOpen, PaperPlaneTilt, Paperclip, DownloadSimple,
-  Plus, ArrowClockwise, ArrowLeft, ArrowRight, X, PencilSimple, MagnifyingGlass, Trash,
+  Plus, ArrowClockwise, ArrowLeft, ArrowRight, X, PencilSimple, MagnifyingGlass, Trash, FloppyDisk,
 } from "@phosphor-icons/react";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
 const PAGE_SIZE = 25;
+
+// Modèles de mail du compositeur (2026-12-21). Ceux-ci sont fournis d'office ;
+// l'équipe enregistre les siens (« Enregistrer comme modèle »), partagés entre
+// tous via /mailbox/templates. {{nom}} est remplacé par le nom du destinataire
+// quand la messagerie est ouverte depuis une fiche, sinon retiré.
+const MODELES_INTEGRES = [
+  {
+    id: "integre:documents",
+    name: "Demande de documents manquants",
+    subject: "Documents manquants pour votre dossier — TDL Formation",
+    body: "Bonjour {{nom}},\n\nPour finaliser votre dossier d'inscription, il nous manque encore les documents suivants :\n\n- \n- \n\nVous pouvez nous les envoyer en réponse à ce mail ou les déposer depuis votre espace stagiaire.\n\nMerci d'avance,",
+  },
+  {
+    id: "integre:paiement",
+    name: "Relance de paiement",
+    subject: "Votre inscription est en attente de paiement — TDL Formation",
+    body: "Bonjour {{nom}},\n\nVotre place est réservée, mais nous n'avons pas encore reçu votre paiement. Votre convocation vous sera envoyée dès sa réception.\n\nN'hésitez pas à nous appeler au 01 80 90 72 49 si vous avez une question.\n\nCordialement,",
+  },
+  {
+    id: "integre:caces",
+    name: "Convocation CACES",
+    subject: "Convocation — formation CACES",
+    body: "Bonjour {{nom}},\n\nNous vous confirmons votre convocation à la formation CACES.\n\nDate : \nHoraires : de 8h à 16h\nLieu : 59 Avenue Joffre, 93800 Épinay-sur-Seine\n\nÉQUIPEMENTS OBLIGATOIRES : vous devez impérativement venir avec vos CHAUSSURES DE SÉCURITÉ et votre GILET de sécurité (haute visibilité). Sans ces équipements, vous ne pourrez pas participer aux épreuves pratiques.\n\nMerci de vous présenter avec une pièce d'identité valide.\n\nCordialement,",
+  },
+];
+
+function remplirModele(texte, nom) {
+  const t = texte || "";
+  return nom ? t.split("{{nom}}").join(nom) : t.split(" {{nom}}").join("").split("{{nom}}").join("");
+}
 
 // Filtres rapides par objet — simples raccourcis qui préremplissent la
 // recherche libre (même mécanisme côté serveur : SUBJECT contains, voir
@@ -286,6 +317,7 @@ export default function Mailbox() {
           // brut, mis en forme et habillé du gabarit TDL côté serveur
           // (render_branded_email) au moment de l'envoi.
           body: searchParams.get("nom") ? `Bonjour ${searchParams.get("nom")},\n\n` : "",
+          nom: searchParams.get("nom") || "",
         }}
       />
       <SignatureDialog open={signatureOpen} onOpenChange={setSignatureOpen} />
@@ -358,15 +390,97 @@ function ComposeDialog({ open, onOpenChange, onSent, prefill }) {
   const [selectedLibraryIds, setSelectedLibraryIds] = useState([]);
   const [showLibrary, setShowLibrary] = useState(false);
   const [sending, setSending] = useState(false);
+  const [modeles, setModeles] = useState([]); // modèles enregistrés par l'équipe
+  const [modeleId, setModeleId] = useState("libre");
+  const [nomModele, setNomModele] = useState(null); // null = champ de nom fermé
+  const [savingModele, setSavingModele] = useState(false);
+
+  const chargerModeles = useCallback(() => {
+    api.get("/mailbox/templates/list").then((r) => setModeles(r.data)).catch(() => setModeles([]));
+  }, []);
 
   useEffect(() => {
     if (open) {
       setTo(prefill.to); setSubject(prefill.subject); setBody(prefill.body);
       setCc(""); setFiles([]); setSelectedLibraryIds([]); setShowLibrary(false);
       setShowButton(false); setButtonLabel(""); setButtonUrl("");
+      setModeleId("libre"); setNomModele(null);
+      chargerModeles();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  const modeleEnregistre = modeles.find((m) => m.id === modeleId) || null;
+
+  const appliquerModele = (id) => {
+    if (id === "libre") {
+      setModeleId(id);
+      return;
+    }
+    const m = MODELES_INTEGRES.find((x) => x.id === id) || modeles.find((x) => x.id === id);
+    if (!m) return;
+    const dejaEcrit = body.trim() && body !== prefill.body;
+    if (dejaEcrit && !window.confirm("Remplacer l'objet et le message déjà écrits par ce modèle ?")) return;
+    setModeleId(id);
+    setSubject(remplirModele(m.subject, prefill.nom));
+    setBody(remplirModele(m.body, prefill.nom));
+    const avecBouton = !!(m.button_label && m.button_url);
+    setShowButton(avecBouton);
+    setButtonLabel(avecBouton ? m.button_label : "");
+    setButtonUrl(avecBouton ? m.button_url : "");
+  };
+
+  // Le nom du destinataire est remis en {{nom}} avant l'enregistrement, pour
+  // que le modèle serve à tout le monde.
+  const contenuModele = () => {
+    const generique = (t) => (prefill.nom ? t.split(prefill.nom).join("{{nom}}") : t);
+    return {
+      subject: generique(subject), body: generique(body),
+      button_label: showButton ? buttonLabel : "", button_url: showButton ? buttonUrl : "",
+    };
+  };
+
+  const enregistrerModele = async () => {
+    if (!nomModele?.trim()) return toast.error("Donnez un nom au modèle");
+    if (!subject.trim() && !body.trim()) return toast.error("Écrivez d'abord l'objet ou le message");
+    setSavingModele(true);
+    try {
+      const r = await api.post("/mailbox/templates/list", { name: nomModele.trim(), ...contenuModele() });
+      toast.success("Modèle enregistré");
+      setNomModele(null);
+      setModeles((prev) => [...prev, r.data].sort((a, b) => a.name.localeCompare(b.name)));
+      setModeleId(r.data.id);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors de l'enregistrement");
+    } finally {
+      setSavingModele(false);
+    }
+  };
+
+  const mettreAJourModele = async () => {
+    if (!modeleEnregistre) return;
+    if (!window.confirm(`Remplacer le modèle « ${modeleEnregistre.name} » par l'objet et le message actuels ?`)) return;
+    try {
+      const r = await api.put(`/mailbox/templates/${modeleEnregistre.id}`, { name: modeleEnregistre.name, ...contenuModele() });
+      setModeles((prev) => prev.map((m) => (m.id === r.data.id ? r.data : m)));
+      toast.success("Modèle mis à jour");
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors de la mise à jour");
+    }
+  };
+
+  const supprimerModele = async () => {
+    if (!modeleEnregistre) return;
+    if (!window.confirm(`Supprimer le modèle « ${modeleEnregistre.name} » pour toute l'équipe ?`)) return;
+    try {
+      await api.delete(`/mailbox/templates/${modeleEnregistre.id}`);
+      setModeles((prev) => prev.filter((m) => m.id !== modeleEnregistre.id));
+      setModeleId("libre");
+      toast.success("Modèle supprimé");
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors de la suppression");
+    }
+  };
 
   const openLibrary = () => {
     setShowLibrary(true);
@@ -414,6 +528,34 @@ function ComposeDialog({ open, onOpenChange, onSent, prefill }) {
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>Nouveau message</DialogTitle></DialogHeader>
         <div className="space-y-3 mt-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Select value={modeleId} onValueChange={appliquerModele}>
+              <SelectTrigger className="w-full sm:w-80" data-testid="compose-modele"><SelectValue placeholder="Modèle" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="libre">Message libre (sans modèle)</SelectItem>
+                <SelectGroup>
+                  <SelectLabel>Modèles fournis</SelectLabel>
+                  {MODELES_INTEGRES.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+                </SelectGroup>
+                {modeles.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Modèles de l'équipe</SelectLabel>
+                    {modeles.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+                  </SelectGroup>
+                )}
+              </SelectContent>
+            </Select>
+            {modeleEnregistre && (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={mettreAJourModele} data-testid="compose-modele-maj">
+                  <FloppyDisk size={14} className="mr-1" /> Mettre à jour
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={supprimerModele} className="text-red-600" data-testid="compose-modele-suppr">
+                  <Trash size={14} />
+                </Button>
+              </>
+            )}
+          </div>
           <Input placeholder="À" value={to} onChange={(e) => setTo(e.target.value)} data-testid="compose-to" />
           <Input placeholder="Cc (facultatif, séparés par des virgules)" value={cc} onChange={(e) => setCc(e.target.value)} data-testid="compose-cc" />
           <Input placeholder="Objet" value={subject} onChange={(e) => setSubject(e.target.value)} data-testid="compose-subject" />
@@ -445,7 +587,30 @@ function ComposeDialog({ open, onOpenChange, onSent, prefill }) {
               >
                 <Plus size={12} /> Bouton d'action
               </button>
+              <button
+                type="button"
+                onClick={() => setNomModele((v) => (v === null ? "" : null))}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border transition-colors ${nomModele !== null ? "border-[#d4af37] text-[#d4af37]" : "border-gray-200 hover:border-[#d4af37] hover:text-[#d4af37]"}`}
+                data-testid="compose-modele-enregistrer"
+              >
+                <FloppyDisk size={12} /> Enregistrer comme modèle
+              </button>
             </div>
+
+            {nomModele !== null && (
+              <div className="flex gap-2 mt-2">
+                <Input
+                  placeholder="Nom du modèle (ex : Rectification horaires CACES)"
+                  value={nomModele}
+                  onChange={(e) => setNomModele(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") enregistrerModele(); }}
+                  data-testid="compose-modele-nom"
+                />
+                <Button type="button" onClick={enregistrerModele} disabled={savingModele} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="compose-modele-valider">
+                  {savingModele ? "..." : "Enregistrer"}
+                </Button>
+              </div>
+            )}
 
             {showButton && (
               <div className="grid grid-cols-2 gap-2 mt-2">

@@ -2,6 +2,7 @@
 services/mailbox.py pour la logique IMAP/SMTP. Accessible à l'équipe
 (mêmes rôles que la bibliothèque de documents)."""
 import base64
+import uuid
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -78,6 +79,62 @@ async def list_library_documents(
     if category:
         q["category"] = category
     return await db.company_documents.find(q, {"_id": 0}).sort("created_at", -1).to_list(500)
+
+
+# Modèles de mail du compositeur (demande du 2026-12-21) : enregistrés par
+# l'équipe et partagés entre tous ceux qui ont accès à la messagerie. Routes
+# déclarées avant /{folder} et /{folder}/{uid}, pour la même raison que
+# /library/documents ci-dessus.
+class MailTemplateIn(BaseModel):
+    name: str
+    subject: str = ""
+    body: str = ""
+    button_label: str = ""
+    button_url: str = ""
+
+
+def _clean_template(payload: MailTemplateIn) -> dict:
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Nom du modèle requis")
+    if not payload.subject.strip() and not payload.body.strip():
+        raise HTTPException(status_code=400, detail="Le modèle est vide (objet et message)")
+    return {
+        "name": name[:120], "subject": payload.subject.strip()[:300], "body": payload.body[:20000],
+        "button_label": payload.button_label.strip()[:80], "button_url": payload.button_url.strip()[:500],
+    }
+
+
+@router.get("/templates/list")
+async def list_mail_templates(user: dict = Depends(require_role(*ROLES_MAILBOX))):
+    return await db.mailbox_templates.find({}, {"_id": 0}).sort("name", 1).to_list(500)
+
+
+@router.post("/templates/list")
+async def create_mail_template(payload: MailTemplateIn, user: dict = Depends(require_role(*ROLES_MAILBOX))):
+    doc = {
+        "id": str(uuid.uuid4()), **_clean_template(payload),
+        "created_by": user.get("id"), "created_by_name": user.get("name"), "created_at": now_iso(),
+    }
+    await db.mailbox_templates.insert_one(dict(doc))
+    return doc
+
+
+@router.put("/templates/{template_id}")
+async def update_mail_template(template_id: str, payload: MailTemplateIn, user: dict = Depends(require_role(*ROLES_MAILBOX))):
+    fields = {**_clean_template(payload), "updated_by_name": user.get("name"), "updated_at": now_iso()}
+    if not await db.mailbox_templates.find_one({"id": template_id}, {"_id": 0, "id": 1}):
+        raise HTTPException(status_code=404, detail="Modèle introuvable")
+    await db.mailbox_templates.update_one({"id": template_id}, {"$set": fields})
+    return await db.mailbox_templates.find_one({"id": template_id}, {"_id": 0})
+
+
+@router.delete("/templates/{template_id}")
+async def delete_mail_template(template_id: str, user: dict = Depends(require_role(*ROLES_MAILBOX))):
+    if not await db.mailbox_templates.find_one({"id": template_id}, {"_id": 0, "id": 1}):
+        raise HTTPException(status_code=404, detail="Modèle introuvable")
+    await db.mailbox_templates.delete_one({"id": template_id})
+    return {"ok": True}
 
 
 @router.get("/{folder}")
