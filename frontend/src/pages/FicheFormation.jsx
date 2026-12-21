@@ -17,6 +17,7 @@ import FicheDates from "@/components/fiche/FicheDates";
 import FicheCarte from "@/components/fiche/FicheCarte";
 import FicheReservation from "@/components/fiche/FicheReservation";
 import FicheIcone, { Coche } from "@/components/fiche/FicheIcone";
+import { heroForCategory } from "@/constants/formationAssets";
 import { CENTRES, TEL, TEL_HREF, centreDeVille, euros, sessionFiche } from "@/components/fiche/ficheConfig";
 import "@/styles/fiche-formation.css";
 
@@ -221,7 +222,11 @@ export default function FicheFormation({ fiche: ficheBrute, formation, formation
       </nav>
 
       <section className="tdl-fp__hero">
-        <div className="tdl-fp__hero-bg" aria-hidden="true" />
+        {/* Même image que l'ancienne fiche (image de la formation, sinon celle de
+            sa catégorie) ; voile noir et zoom lent : styles de la maquette. */}
+        <div className="tdl-fp__hero-bg" aria-hidden="true">
+          <img src={formation.image_url || heroForCategory(formation.category)} alt="" loading="eager" fetchPriority="high" />
+        </div>
         <div className="tdl-container tdl-fp__hero-in">
           <div className="tdl-fp__hero-text">
             <span className="tdl-fp__badge">{t.category}</span>
@@ -447,7 +452,7 @@ export default function FicheFormation({ fiche: ficheBrute, formation, formation
             <p className="tdl-fp__price-note">{t.price.note}</p>
             <ul>
               {t.facts.slice(0, 4).map((f) => <li key={f.label}><FicheIcone name={f.icon} size={18} />{f.label} : <b>{f.value}</b></li>)}
-              {formation.diplome && <li><FicheIcone name="diplome" size={18} />Diplôme : <b>{formation.diplome}</b></li>}
+              {formation.diplome && !t.facts.slice(0, 4).some((f) => f.label === "Diplôme") && <li><FicheIcone name="diplome" size={18} />Diplôme : <b>{formation.diplome}</b></li>}
             </ul>
             {prochaines.length > 0 && (
               <>

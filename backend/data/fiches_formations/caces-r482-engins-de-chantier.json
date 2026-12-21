@@ -1,0 +1,331 @@
+{
+  "slug": "caces-r482-engins-de-chantier",
+  "formId": "caces",
+  "formType": "R482 – Engins de chantier",
+  "category": "CACES",
+  "article": "le",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "CACES R482 – Engins de chantier"
+    }
+  ],
+  "seo": {
+    "title": "CACES R482 engins de chantier à Épinay (93) et Creil | TDL",
+    "description": "Formation CACES R482 engins de chantier (pelles, chargeuses, bulldozers) : 35 h, 850 € TTC, éligible CPF. 3 sessions par mois à Épinay-sur-Seine et Creil.",
+    "canonical": "https://www.tdl-formation.fr/formations/caces-r482-engins-de-chantier"
+  },
+  "h1": "CACES R482 – Engins de chantier",
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "lead": "Formation à la conduite en sécurité des engins de chantier (pelles, chargeuses, bulldozers…) : théorie, pratique sur engin et passage des tests CACES R482 en fin de formation.",
+  "networkText": "Théorie en salle, pratique sur engin et préparation aux tests CACES théorique et pratique, avec des formateurs expérimentés.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "35 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "850 € TTC"
+    },
+    {
+      "icon": "calendar",
+      "label": "Sessions",
+      "value": "3 par mois"
+    },
+    {
+      "icon": "users",
+      "label": "Format",
+      "value": "Présentiel"
+    },
+    {
+      "icon": "check",
+      "label": "Validité",
+      "value": "10 ans"
+    }
+  ],
+  "price": {
+    "amount": 850,
+    "label": "850 €",
+    "note": "TTC · CPF, France Travail, OPCO"
+  },
+  "sessionHours": "5 jours",
+  "presentationTitle": "Qu'est-ce que le CACES R482 ?",
+  "presentation": [
+    "Le CACES R482 concerne la conduite en sécurité des engins de chantier : pelles, chargeuses, bouteurs (bulldozers), compacteurs, tombereaux… Il est organisé en catégories selon le type d'engin : nous vous orientons vers la catégorie adaptée à votre projet.",
+    "La formation s'adresse aux personnes qui travaillent ou veulent travailler dans le BTP, les travaux publics, le terrassement ou l'aménagement. Elle se termine par les tests théorique et pratique du CACES.",
+    "En bref : le CACES R482 prouve que vous savez conduire en sécurité un engin de chantier. Chez TDL Formation, la formation dure 35 heures, coûte 850 € TTC, est éligible au CPF et se termine par les tests CACES, à Épinay-sur-Seine (93) ou à Creil (60).",
+    "Le CACES R482 est valable 10 ans. Il n'est pas obligatoire en lui-même, mais l'employeur doit délivrer une autorisation de conduite à chaque conducteur d'engin, et le CACES est la façon la plus reconnue de prouver vos connaissances et votre savoir-faire.",
+    "Les tests sont réalisés par un testeur d'un organisme certifié : un test théorique, puis un test pratique sur un engin de la catégorie choisie. Il faut réussir les deux pour obtenir le certificat.",
+    "Le CACES R482 ouvre les postes de conducteur d'engins dans le BTP, les travaux publics, le terrassement, les carrières, le paysagisme et les entreprises de location d'engins."
+  ],
+  "stepsTitle": "Votre parcours, de l'inscription au CACES",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Dossier et financement",
+      "detail": "Nous vérifions les conditions d'accès avec vous, montons votre dossier de financement (CPF, France Travail, OPCO) et vous inscrivons à une session."
+    },
+    {
+      "title": "Théorie",
+      "short": "En salle",
+      "detail": "Réglementation, technologie des engins, risques sur chantier et règles de sécurité."
+    },
+    {
+      "title": "Pratique",
+      "short": "Sur engin",
+      "detail": "Vérifications de prise de poste, circulation, manœuvres et travaux avec l'engin, en conditions de chantier."
+    },
+    {
+      "title": "Tests CACES",
+      "short": "Théorique + pratique",
+      "detail": "Un test théorique (QCM) puis un test pratique sur engin, réalisés par un testeur certifié en fin de formation."
+    },
+    {
+      "title": "Certificat",
+      "short": "Valable 10 ans",
+      "detail": "En cas de réussite, vous recevez votre CACES R482 pour la catégorie passée. Votre employeur vous délivre ensuite l'autorisation de conduite."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Avoir 18 ans minimum",
+      "Aptitude médicale à la conduite d'engins (médecin du travail)",
+      "Bonne compréhension du français écrit et oral"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Photo d'identité récente"
+    ]
+  },
+  "modulesTitle": "Programme de la formation CACES R482",
+  "modules": [
+    {
+      "title": "Réglementation et responsabilités",
+      "hours": "",
+      "points": [
+        "Textes applicables aux engins de chantier",
+        "Rôle du CACES et de l'autorisation de conduite",
+        "Responsabilités du conducteur"
+      ]
+    },
+    {
+      "title": "Technologie des engins de chantier",
+      "hours": "",
+      "points": [
+        "Catégories du CACES R482",
+        "Organes, commandes et dispositifs de sécurité",
+        "Stabilité de l'engin"
+      ]
+    },
+    {
+      "title": "Risques et sécurité sur chantier",
+      "hours": "",
+      "points": [
+        "Renversement, heurt de personnes, ensevelissement",
+        "Réseaux enterrés et lignes électriques",
+        "Signalisation et circulation sur chantier"
+      ]
+    },
+    {
+      "title": "Vérifications et entretien",
+      "hours": "",
+      "points": [
+        "Vérifications de prise de poste",
+        "Entretien de premier niveau",
+        "Signalement des anomalies"
+      ]
+    },
+    {
+      "title": "Pratique sur engin",
+      "hours": "",
+      "points": [
+        "Circulation et manœuvres",
+        "Travaux de terrassement et de chargement",
+        "Fin de poste et stationnement en sécurité"
+      ]
+    },
+    {
+      "title": "Préparation aux tests",
+      "hours": "",
+      "points": [
+        "Entraînement au QCM théorique",
+        "Mise en situation pratique"
+      ]
+    }
+  ],
+  "examTitle": "Les tests du CACES R482",
+  "exam": {
+    "headers": [
+      "Test",
+      "Contenu",
+      "Durée",
+      "Évalué par"
+    ],
+    "rows": [
+      {
+        "code": "1",
+        "subject": "Test théorique : réglementation, technologie et sécurité (QCM)",
+        "duration": "—",
+        "coef": "Testeur certifié"
+      },
+      {
+        "code": "2",
+        "subject": "Test pratique sur engin de la catégorie choisie",
+        "duration": "—",
+        "coef": "Testeur certifié"
+      }
+    ],
+    "notes": [
+      "Il faut réussir le test théorique et le test pratique pour obtenir le CACES.",
+      "Le CACES R482 est valable 10 ans."
+    ],
+    "source": "Recommandation R482 de l'Assurance Maladie – Risques professionnels. Tests réalisés par un organisme testeur certifié."
+  },
+  "pricing": {
+    "intro": [
+      "Le CACES R482 concerne la conduite des engins de chantier. La formation dure 35 heures, avec un test théorique et un test pratique en fin de formation.",
+      "Le CACES R482 est valable 10 ans. Nous proposons aussi le CACES R489 chariots élévateurs : pack 3 catégories 1B + 3 + 5 à 1 190 € au lieu de 2 370 €, ou 790 € pour une catégorie."
+    ],
+    "columns": [
+      "Durée",
+      "Sessions",
+      "Format",
+      "CPF"
+    ],
+    "rows": [
+      {
+        "name": "CACES R482",
+        "sub": "Engins de chantier",
+        "cells": [
+          "35 h",
+          "3 / mois",
+          "Présentiel",
+          "Éligible"
+        ],
+        "price": "850 €",
+        "tone": "dark",
+        "current": true,
+        "href": "#reservation"
+      },
+      {
+        "name": "Pack CACES R489",
+        "sub": "1B + 3 + 5 · au lieu de 2 370 €",
+        "cells": [
+          "21 h",
+          "—",
+          "Présentiel",
+          "Éligible"
+        ],
+        "price": "1 190 €",
+        "tone": "gold",
+        "href": "/formations/caces-r489-cat-3-chariot-elevateur"
+      },
+      {
+        "name": "CACES R489",
+        "sub": "1 catégorie au choix",
+        "cells": [
+          "21 h",
+          "—",
+          "Présentiel",
+          "Éligible"
+        ],
+        "price": "790 €",
+        "tone": "stone",
+        "href": "/formations/caces-r489-cat-3-chariot-elevateur"
+      }
+    ],
+    "note": "Prix TTC. Financement possible : CPF, France Travail, OPCO, paiement en plusieurs fois."
+  },
+  "financingTitle": "Financer votre CACES R482",
+  "financing": [
+    {
+      "title": "CPF",
+      "text": "La formation est éligible au Compte personnel de formation."
+    },
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "reviews": [],
+  "gallery": [],
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap, selon l'aptitude à la conduite d'engins. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "faqTitle": "Questions fréquentes sur le CACES R482",
+  "faq": [
+    {
+      "q": "Le CACES est-il obligatoire pour conduire un engin de chantier ?",
+      "a": "Le Code du travail impose une formation adaptée et une autorisation de conduite délivrée par l'employeur. Le CACES n'est pas obligatoire en lui-même, mais c'est la façon reconnue de prouver vos compétences, et la plupart des employeurs du BTP le demandent."
+    },
+    {
+      "q": "Quelle est la durée de validité d'un CACES R482 ?",
+      "a": "Le CACES R482 est valable 10 ans. Pour le renouveler, il faut repasser les tests théorique et pratique, après une formation de recyclage si besoin."
+    },
+    {
+      "q": "Quels engins sont concernés par le CACES R482 ?",
+      "a": "Le CACES R482 couvre les engins de chantier, classés en catégories : engins compacts, pelles, chargeuses, bouteurs (bulldozers), niveleuses, compacteurs, tombereaux… Chaque catégorie se passe séparément."
+    },
+    {
+      "q": "Puis-je financer ma formation CACES avec le CPF ou France Travail ?",
+      "a": "Oui, la formation est éligible au CPF. Elle peut aussi être financée par France Travail ou un OPCO selon votre situation."
+    },
+    {
+      "q": "Combien de temps dure une formation CACES ?",
+      "a": "Le CACES R482 dure 35 heures, soit 5 jours, chez TDL Formation. Le CACES R489 dure 21 heures, pour une catégorie comme pour le pack 1B + 3 + 5."
+    },
+    {
+      "q": "Quelles sont les conditions pour passer le CACES R482 ?",
+      "a": "Il faut avoir 18 ans minimum et être reconnu apte à la conduite d'engins par le médecin du travail."
+    },
+    {
+      "q": "Quelle différence entre le CACES R482 et le CACES R489 ?",
+      "a": "Le R482 concerne les engins de chantier (pelles, chargeuses, bouteurs…), valable 10 ans. Le R489 concerne les chariots de manutention à conducteur porté (chariots élévateurs), valable 5 ans."
+    },
+    {
+      "q": "Faut-il le permis B pour passer le CACES R482 ?",
+      "a": "Le permis B n'est pas demandé pour passer les tests. Il peut être nécessaire pour circuler sur la voie publique avec certains engins : renseignez-vous auprès de votre employeur."
+    }
+  ],
+  "related": [
+    {
+      "label": "CACES R489 – Chariots élévateurs",
+      "href": "/formations/caces-r489-cat-3-chariot-elevateur"
+    },
+    {
+      "label": "SSIAP 1 – Agent de sécurité incendie",
+      "href": "/formations/ssiap-1-agent-de-securite-incendie"
+    },
+    {
+      "label": "Article : CACES sans le permis B",
+      "href": "/blog/caces-sans-permis"
+    },
+    {
+      "label": "Article : Formation CACES à Tremblay-en-France",
+      "href": "/blog/formation-caces-tremblay-en-france-21-min-facile"
+    },
+    {
+      "label": "Article : CACES 1 : 1A ou 1B",
+      "href": "/blog/caces-1-1a-ou-1b-lrsquoessentiel-2026"
+    }
+  ]
+}

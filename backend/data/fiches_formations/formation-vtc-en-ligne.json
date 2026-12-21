@@ -1,0 +1,372 @@
+{
+  "slug": "formation-vtc-en-ligne",
+  "article": "la",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "100 % à distance, à votre rythme",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "vtc",
+  "formType": "Formation VTC en ligne – Gold",
+  "category": "VTC",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Formation VTC en ligne"
+    }
+  ],
+  "seo": {
+    "title": "Formation VTC en ligne 100 % à distance | TDL Formation",
+    "description": "Formation VTC en ligne 100 % à distance : formule Gold 790 € (standard), Platinum 1 450 € frais d'examen inclus (premium), Silver 199 €. 50 h, éligible CPF.",
+    "canonical": "https://www.tdl-formation.fr/formations/formation-vtc-en-ligne"
+  },
+  "h1": "Formation VTC en ligne",
+  "lead": "Préparez l'examen VTC depuis chez vous, à votre rythme : cours en ligne, quiz, plateforme TDL Brain et examens blancs. Gold est la formule standard à 790 €, Platinum la formule premium à 1 450 €.",
+  "networkText": "Vous révisez en ligne, et nos centres d'Épinay-sur-Seine et de Creil restent à votre disposition pour vos questions et votre dossier.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "50 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "790 € (Gold)"
+    },
+    {
+      "icon": "calendar",
+      "label": "Rythme",
+      "value": "Libre"
+    },
+    {
+      "icon": "users",
+      "label": "Format",
+      "value": "100 % en ligne"
+    },
+    {
+      "icon": "check",
+      "label": "CPF",
+      "value": "Éligible"
+    }
+  ],
+  "price": {
+    "amount": 790,
+    "label": "790 €",
+    "note": "TTC · formule Gold (standard) · éligible CPF"
+  },
+  "sessionHours": "Accès en ligne",
+  "presentationTitle": "Une formation VTC en ligne, à votre rythme",
+  "presentation": [
+    "La formation VTC en ligne prépare aux épreuves de l'examen VTC sans venir en centre : vous suivez les cours quand vous voulez, sur ordinateur, tablette ou smartphone.",
+    "Trois formules : Gold, la formule standard (plateforme TDL Brain complète avec assistant et examens blancs), Platinum, la formule premium (accompagnement par un formateur dédié, frais d'examen inclus), et Silver (cours et quiz en ligne), qui se réserve par un lien dédié.",
+    "En bref : la formation VTC en ligne de TDL Formation prépare à l'examen VTC 100 % à distance, en 50 heures, à votre rythme. La formule standard, Gold, coûte 790 € TTC. La formule premium, Platinum, coûte 1 450 € TTC, frais d'examen inclus. La formule Silver coûte 199 €.",
+    "C'est la bonne option si vous travaillez déjà, si vous habitez loin de nos centres ou si vous préférez réviser seul. Les cours couvrent toutes les épreuves écrites de l'examen : réglementation du T3P, gestion, sécurité routière, français, anglais et épreuves propres au VTC.",
+    "La formule Gold donne accès à la plateforme complète TDL Brain, avec un assistant et des examens blancs. La formule Platinum ajoute un formateur dédié et inclut les frais d'inscription à l'examen. La formule Silver se limite aux cours et aux quiz.",
+    "L'épreuve pratique se passe en voiture, sur un parcours d'au moins 20 minutes avec un client. Pour la préparer, vous pouvez compléter la formation en ligne par des heures en centre à Épinay-sur-Seine (93) ou à Creil (60) : demandez conseil à notre équipe."
+  ],
+  "stepsTitle": "Votre parcours, de l'inscription à la carte VTC",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Choix de la formule",
+      "detail": "Vous choisissez votre formule (Gold, Platinum ou Silver) et votre mode de financement : CPF ou paiement par carte."
+    },
+    {
+      "title": "Accès en ligne",
+      "short": "Plateforme",
+      "detail": "Vous recevez vos accès et commencez les cours tout de suite, sur ordinateur, tablette ou smartphone."
+    },
+    {
+      "title": "Révisions",
+      "short": "À votre rythme",
+      "detail": "Cours, quiz et, selon la formule, examens blancs et accompagnement par un formateur."
+    },
+    {
+      "title": "Examen VTC",
+      "short": "Théorique + pratique",
+      "detail": "Épreuves écrites (admissibilité) organisées par la Chambre de Métiers et de l'Artisanat, puis épreuve pratique (admission)."
+    },
+    {
+      "title": "Carte VTC",
+      "short": "Vous démarrez",
+      "detail": "Après la réussite, vous demandez votre carte professionnelle VTC. Notre équipe peut vous aider pour le dossier."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Permis B depuis plus de 3 ans (2 ans en cas de conduite accompagnée)",
+      "Casier judiciaire compatible avec l'exercice de la profession",
+      "Bonne compréhension du français écrit et oral",
+      "Un ordinateur, une tablette ou un smartphone avec internet"
+    ],
+    "documents": [
+      "Pièce d'identité ou titre de séjour en cours de validité",
+      "Justificatif de domicile de moins de 3 mois",
+      "Copie du permis de conduire",
+      "Photo d'identité récente"
+    ]
+  },
+  "modulesTitle": "Programme de la formation VTC en ligne",
+  "modules": [
+    {
+      "title": "Réglementation du transport public particulier de personnes (T3P)",
+      "hours": "",
+      "points": [
+        "Cadre légal des taxis, VTC et VMDTR",
+        "Obligations du conducteur",
+        "Sanctions et contrôles"
+      ]
+    },
+    {
+      "title": "Gestion",
+      "hours": "",
+      "points": [
+        "Statuts juridiques et création d'entreprise",
+        "Comptabilité et calcul du coût de revient",
+        "Charges sociales et fiscalité"
+      ]
+    },
+    {
+      "title": "Sécurité routière",
+      "hours": "",
+      "points": [
+        "Règles du code de la route",
+        "Conduite préventive",
+        "Gestion des situations à risque"
+      ]
+    },
+    {
+      "title": "Français et anglais",
+      "hours": "",
+      "points": [
+        "Compréhension de textes",
+        "Expression écrite",
+        "Vocabulaire anglais du transport de clients"
+      ]
+    },
+    {
+      "title": "Développement commercial et gestion propre à l'activité VTC",
+      "hours": "",
+      "points": [
+        "Trouver et fidéliser ses clients",
+        "Travailler avec les plateformes de réservation",
+        "Fixer ses tarifs et suivre sa rentabilité"
+      ]
+    },
+    {
+      "title": "Réglementation nationale spécifique VTC",
+      "hours": "",
+      "points": [
+        "Conditions d'exercice du VTC",
+        "Réservation préalable et registre",
+        "Véhicule et signalétique"
+      ]
+    },
+    {
+      "title": "Pratique et examens blancs",
+      "hours": "",
+      "points": [
+        "Conduite en situation réelle",
+        "Accueil et relation client",
+        "Examens blancs corrigés en conditions réelles"
+      ]
+    }
+  ],
+  "examTitle": "Les épreuves de l'examen VTC",
+  "exam": {
+    "rows": [
+      {
+        "code": "A",
+        "subject": "Réglementation du T3P, prévention des discriminations et des violences sexuelles et sexistes",
+        "duration": "45 min",
+        "coef": "3"
+      },
+      {
+        "code": "B",
+        "subject": "Gestion",
+        "duration": "45 min",
+        "coef": "2"
+      },
+      {
+        "code": "C",
+        "subject": "Sécurité routière",
+        "duration": "30 min",
+        "coef": "3"
+      },
+      {
+        "code": "D",
+        "subject": "Français",
+        "duration": "30 min",
+        "coef": "2"
+      },
+      {
+        "code": "E",
+        "subject": "Anglais (niveau A2)",
+        "duration": "30 min",
+        "coef": "1"
+      },
+      {
+        "code": "F",
+        "subject": "Développement commercial et gestion propre à l'activité VTC",
+        "duration": "30 min",
+        "coef": "3"
+      },
+      {
+        "code": "G",
+        "subject": "Réglementation nationale spécifique VTC",
+        "duration": "20 min",
+        "coef": "3"
+      }
+    ],
+    "notes": [
+      "Admissibilité : moyenne pondérée d'au moins 10/20, sans note inférieure à 6/20 (4/20 en anglais).",
+      "Admission : épreuve pratique d'au moins 20 minutes de conduite avec un client, réussie à partir de 12/20. Après l'admissibilité, vous avez 3 tentatives sur un an."
+    ],
+    "source": "Examen organisé par la Chambre de métiers et de l'artisanat (CMA). Barème : arrêté du 6 avril 2017 modifié relatif aux programmes et à l'évaluation des épreuves des examens taxi, VTC et VMDTR."
+  },
+  "pricing": {
+    "intro": [
+      "La formation VTC en ligne dure 50 heures et se suit 100 % à distance. Elle prépare aux mêmes épreuves que la formation en centre.",
+      "Vous préférez être en salle avec un formateur ? Découvrez notre formation VTC en présentiel à Épinay-sur-Seine et Creil."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Inclus"
+    ],
+    "rows": [
+      {
+        "name": "Gold",
+        "sub": "Formule standard · TDL Brain",
+        "cells": [
+          "50 h",
+          "En ligne",
+          "Éligible",
+          "Assistant, examens blancs"
+        ],
+        "price": "790 €",
+        "tone": "dark",
+        "current": true,
+        "href": "#reservation"
+      },
+      {
+        "name": "Platinum",
+        "sub": "Formule premium · formateur dédié",
+        "cells": [
+          "50 h",
+          "En ligne",
+          "Éligible",
+          "Frais d'examen inclus"
+        ],
+        "price": "1 450 €",
+        "tone": "stone",
+        "href": "#reservation"
+      },
+      {
+        "name": "Silver",
+        "sub": "Cours en ligne · lien dédié",
+        "cells": [
+          "50 h",
+          "En ligne",
+          "Éligible",
+          "Cours et quiz"
+        ],
+        "price": "199 €",
+        "tone": "gold",
+        "href": "#reservation"
+      }
+    ],
+    "note": "Prix TTC. Financement possible : CPF, France Travail, OPCO, paiement en plusieurs fois."
+  },
+  "financingTitle": "Financer votre formation VTC en ligne",
+  "financing": [
+    {
+      "title": "CPF",
+      "text": "La formation est éligible au Compte personnel de formation."
+    },
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur la formation VTC en ligne",
+  "faq": [
+    {
+      "q": "Quelle est la différence entre les formules Gold, Platinum et Silver ?",
+      "a": "Gold est la formule standard : plateforme TDL Brain complète, avec un assistant et des examens blancs. Platinum est la formule premium : elle ajoute un formateur dédié et inclut les frais d'examen. Silver donne accès aux cours et aux quiz en ligne, et se réserve par un lien dédié."
+    },
+    {
+      "q": "Combien de temps dure la formation en ligne ?",
+      "a": "La formation représente 50 heures de contenu, que vous suivez à votre rythme."
+    },
+    {
+      "q": "La formation VTC en ligne est-elle finançable par le CPF ?",
+      "a": "Oui, elle est éligible au CPF. Vous pouvez aussi payer par carte, en une fois ou en plusieurs fois avec Klarna."
+    },
+    {
+      "q": "L'examen se passe-t-il aussi en ligne ?",
+      "a": "Non. Les épreuves écrites sont organisées par la Chambre de Métiers et de l'Artisanat, puis l'épreuve pratique se passe en conduite réelle."
+    },
+    {
+      "q": "Puis-je passer à la formation en centre ?",
+      "a": "Oui. Contactez-nous au 01 80 90 72 49 : un conseiller vous présente la formation VTC en présentiel à Épinay-sur-Seine et Creil."
+    },
+    {
+      "q": "Quelle formule choisir pour la formation VTC en ligne ?",
+      "a": "Gold (790 €) est la formule standard, avec les examens blancs et l'assistant TDL Brain. Platinum (1 450 €) est la formule premium, avec un formateur dédié et les frais d'examen inclus. Silver (199 €) convient si vous êtes autonome et voulez seulement les cours et les quiz."
+    },
+    {
+      "q": "La formation VTC en ligne prépare-t-elle à l'épreuve pratique ?",
+      "a": "Elle prépare surtout aux épreuves écrites. Pour la conduite, nous conseillons des heures de pratique en centre avant l'épreuve d'admission ; notre équipe vous indique la solution adaptée."
+    },
+    {
+      "q": "Combien de temps faut-il pour se préparer en ligne ?",
+      "a": "Le programme représente 50 heures. Avec 1 à 2 heures par jour, comptez quelques semaines ; vous avancez à votre rythme, sans date imposée."
+    }
+  ],
+  "related": [
+    {
+      "label": "Formation VTC en présentiel",
+      "href": "/formations/formation-vtc"
+    },
+    {
+      "label": "Formation continue VTC",
+      "href": "/formations/formation-continue-vtc"
+    },
+    {
+      "label": "Formation Taxi initiale",
+      "href": "/formations/formation-taxi-initiale"
+    },
+    {
+      "label": "Article : Formation VTC à Melun : passer en ligne",
+      "href": "/blog/formation-vtc-melun-3-raisons-de-passer-en-ligne"
+    },
+    {
+      "label": "Article : Coefficient examen VTC",
+      "href": "/blog/coefficient-examen-vtc"
+    },
+    {
+      "label": "Article : Anglais examen VTC",
+      "href": "/blog/anglais-examen-vtc"
+    }
+  ]
+}

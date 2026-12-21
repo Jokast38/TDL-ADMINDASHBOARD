@@ -1,0 +1,333 @@
+{
+  "slug": "ssiap-1-agent-de-securite-incendie",
+  "formId": "ssiap",
+  "formType": "SSIAP 1 – Formation initiale",
+  "category": "SSIAP",
+  "article": "la",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "SSIAP 1 – Agent de sécurité incendie"
+    }
+  ],
+  "seo": {
+    "title": "Formation SSIAP 1 à Épinay-sur-Seine (93) et Creil | TDL",
+    "description": "Formation SSIAP 1 agent de sécurité incendie : 67 h + examen, 980 € TTC, éligible CPF. 2 sessions par mois à Épinay-sur-Seine et Creil.",
+    "canonical": "https://www.tdl-formation.fr/formations/ssiap-1-agent-de-securite-incendie"
+  },
+  "h1": "SSIAP 1 – Agent de sécurité incendie",
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "lead": "Formation initiale SSIAP 1 de 67 heures suivie de l'examen, pour devenir agent de service de sécurité incendie dans les établissements recevant du public (ERP) et les immeubles de grande hauteur (IGH).",
+  "networkText": "Cours en salle, exercices pratiques et préparation à l'examen devant jury, avec des formateurs du métier de la sécurité incendie.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "67 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "980 € TTC"
+    },
+    {
+      "icon": "calendar",
+      "label": "Sessions",
+      "value": "2 par mois"
+    },
+    {
+      "icon": "users",
+      "label": "Format",
+      "value": "Présentiel"
+    },
+    {
+      "icon": "check",
+      "label": "Recyclage",
+      "value": "Tous les 3 ans"
+    }
+  ],
+  "price": {
+    "amount": 980,
+    "label": "980 €",
+    "note": "TTC · CPF, France Travail, OPCO"
+  },
+  "sessionHours": "Du lundi au vendredi",
+  "presentationTitle": "Qu'est-ce que le SSIAP 1 ?",
+  "presentation": [
+    "Le SSIAP 1 (Service de sécurité incendie et d'assistance à personnes) est le premier niveau du diplôme d'agent de sécurité incendie. L'agent SSIAP 1 prévient les incendies, fait les rondes, alerte et accueille les secours, et assiste les personnes en cas d'évacuation.",
+    "Il travaille dans les établissements recevant du public (centres commerciaux, hôpitaux, hôtels, salles de spectacle…) et dans les immeubles de grande hauteur. La formation initiale dure 67 heures, hors examen.",
+    "En bref : le SSIAP 1 est le diplôme demandé pour travailler comme agent de sécurité incendie dans un ERP ou un IGH. Chez TDL Formation, la formation initiale dure 67 heures hors examen, coûte 980 € TTC et est éligible au CPF, à Épinay-sur-Seine (93) ou à Creil (60).",
+    "Pour passer l'examen, il faut une aptitude médicale, une attestation de secourisme en cours de validité (PSC1 de moins de 2 ans, SST ou PSE1) et savoir rédiger une main courante en français.",
+    "L'examen comprend une épreuve écrite (QCM) et une épreuve pratique : une ronde avec anomalies et sinistres. Une fois diplômé, l'agent suit un recyclage tous les 3 ans, et une remise à niveau s'il n'a pas exercé pendant plus de 3 ans.",
+    "Avec au moins 1 607 heures d'exercice sur 24 mois, l'agent SSIAP 1 peut évoluer vers le SSIAP 2 (chef d'équipe), puis vers le SSIAP 3 (chef de service)."
+  ],
+  "stepsTitle": "Votre parcours, de l'inscription au diplôme SSIAP 1",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Prérequis et financement",
+      "detail": "Nous vérifions vos prérequis (secourisme, certificat médical, français), montons votre dossier de financement (CPF, France Travail, OPCO) et vous inscrivons."
+    },
+    {
+      "title": "Formation",
+      "short": "67 heures",
+      "detail": "Le feu et ses conséquences, la sécurité incendie des bâtiments, les installations techniques et le rôle de l'agent, avec des mises en situation."
+    },
+    {
+      "title": "Examen",
+      "short": "Devant un jury",
+      "detail": "Un QCM puis une épreuve pratique (ronde avec anomalies et sinistres), devant un jury."
+    },
+    {
+      "title": "Diplôme",
+      "short": "SSIAP 1",
+      "detail": "En cas de réussite, vous obtenez le diplôme SSIAP 1 et pouvez travailler comme agent de sécurité incendie."
+    },
+    {
+      "title": "Recyclage",
+      "short": "Tous les 3 ans",
+      "detail": "Pour garder votre qualification, vous suivez une formation de recyclage tous les 3 ans."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Secourisme : PSC1 de moins de 2 ans, ou SST ou PSE1 en cours de validité",
+      "Certificat médical d'aptitude de moins de 3 mois",
+      "Savoir lire, écrire et comprendre le français"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Attestation de secourisme (PSC1, SST ou PSE1)",
+      "Certificat médical (modèle réglementaire)",
+      "Photo d'identité récente"
+    ]
+  },
+  "modulesTitle": "Programme de la formation SSIAP 1",
+  "modules": [
+    {
+      "title": "Le feu et ses conséquences",
+      "hours": "",
+      "points": [
+        "Le feu et son comportement",
+        "Les effets du feu sur l'homme",
+        "Les moyens d'extinction"
+      ]
+    },
+    {
+      "title": "La sécurité incendie et les bâtiments",
+      "hours": "",
+      "points": [
+        "Classement des bâtiments (ERP, IGH)",
+        "Dégagements, désenfumage, compartimentage",
+        "Éclairage de sécurité"
+      ]
+    },
+    {
+      "title": "Les installations techniques",
+      "hours": "",
+      "points": [
+        "Systèmes de sécurité incendie (SSI)",
+        "Installations fixes d'extinction",
+        "Ascenseurs et installations électriques"
+      ]
+    },
+    {
+      "title": "Rôle et missions de l'agent",
+      "hours": "",
+      "points": [
+        "Le service de sécurité et le poste central",
+        "Rondes et surveillance",
+        "Alerte, accueil des secours, évacuation"
+      ]
+    },
+    {
+      "title": "Mises en situation et visites",
+      "hours": "",
+      "points": [
+        "Exercices pratiques",
+        "Visites d'établissements",
+        "Préparation à l'examen"
+      ]
+    }
+  ],
+  "examTitle": "L'examen SSIAP 1",
+  "exam": {
+    "headers": [
+      "Épreuve",
+      "Contenu",
+      "Durée",
+      "Évalué par"
+    ],
+    "rows": [
+      {
+        "code": "1",
+        "subject": "Épreuve écrite : QCM de 30 questions",
+        "duration": "40 min",
+        "coef": "Jury d'examen"
+      },
+      {
+        "code": "2",
+        "subject": "Épreuve pratique : ronde avec anomalies et sinistres",
+        "duration": "15 min",
+        "coef": "Jury d'examen"
+      }
+    ],
+    "notes": [
+      "Il faut réussir l'épreuve écrite puis l'épreuve pratique pour obtenir le diplôme.",
+      "Le SSIAP 1 doit être recyclé tous les 3 ans."
+    ],
+    "source": "Arrêté du 2 mai 2005 modifié relatif aux missions, à l'emploi et à la qualification du personnel permanent des services de sécurité incendie des ERP et des IGH."
+  },
+  "pricing": {
+    "intro": [
+      "La formation initiale SSIAP 1 dure 67 heures, suivies de l'examen. Elle permet de travailler comme agent de sécurité incendie dans les ERP et les IGH.",
+      "Après le SSIAP 1, vous pouvez évoluer vers le SSIAP 2 (chef d'équipe) puis le SSIAP 3 (chef de service). Ces formations sont proposées sur devis."
+    ],
+    "columns": [
+      "Durée",
+      "Sessions",
+      "Format",
+      "CPF"
+    ],
+    "rows": [
+      {
+        "name": "SSIAP 1",
+        "sub": "Agent de sécurité incendie",
+        "cells": [
+          "67 h",
+          "2 / mois",
+          "Présentiel",
+          "Éligible"
+        ],
+        "price": "980 €",
+        "tone": "dark",
+        "current": true,
+        "href": "#reservation"
+      },
+      {
+        "name": "SSIAP 2",
+        "sub": "Chef d'équipe sécurité incendie",
+        "cells": [
+          "70 h",
+          "Sur demande",
+          "Présentiel",
+          "—"
+        ],
+        "price": "Sur devis",
+        "tone": "gold",
+        "href": "/formations/ssiap-2-chef-dequipe-securite-incendie"
+      },
+      {
+        "name": "SSIAP 3",
+        "sub": "Chef de service sécurité incendie",
+        "cells": [
+          "216 h",
+          "Sur demande",
+          "Présentiel",
+          "—"
+        ],
+        "price": "Sur devis",
+        "tone": "stone",
+        "href": "/formations/ssiap-3-chef-de-service-securite-incendie"
+      }
+    ],
+    "note": "Prix TTC. Financement possible : CPF, France Travail, OPCO, paiement en plusieurs fois."
+  },
+  "financingTitle": "Financer votre formation SSIAP 1",
+  "financing": [
+    {
+      "title": "CPF",
+      "text": "La formation est éligible au Compte personnel de formation."
+    },
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "reviews": [],
+  "gallery": [],
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap, sous réserve de l'aptitude médicale exigée pour le SSIAP. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "faqTitle": "Questions fréquentes sur le SSIAP",
+  "faq": [
+    {
+      "q": "Quelle est la différence entre SSIAP 1, 2 et 3 ?",
+      "a": "Le SSIAP 1 forme l'agent de sécurité incendie, le SSIAP 2 le chef d'équipe et le SSIAP 3 le chef de service. Chaque niveau demande d'avoir le niveau précédent et une expérience dans le métier."
+    },
+    {
+      "q": "Le diplôme SSIAP est-il reconnu au niveau national ?",
+      "a": "Oui. Le SSIAP est encadré par un arrêté ministériel et il est valable dans toute la France pour travailler dans la sécurité incendie des ERP et des IGH."
+    },
+    {
+      "q": "Quelle est la durée de validité du SSIAP et le recyclage ?",
+      "a": "Le SSIAP 1 doit être recyclé tous les 3 ans. Si le recyclage n'est pas fait à temps, une remise à niveau est nécessaire."
+    },
+    {
+      "q": "Faut-il un diplôme de secourisme pour s'inscrire au SSIAP ?",
+      "a": "Oui : un PSC1 de moins de 2 ans, ou un SST ou un PSE1 en cours de validité."
+    },
+    {
+      "q": "Faut-il un certificat médical ?",
+      "a": "Oui, un certificat médical d'aptitude de moins de 3 mois est demandé pour l'inscription."
+    },
+    {
+      "q": "La formation SSIAP 1 est-elle finançable par le CPF ?",
+      "a": "Oui, elle est éligible au CPF. Elle peut aussi être financée par France Travail ou un OPCO selon votre situation."
+    },
+    {
+      "q": "Faut-il un diplôme de secourisme pour le SSIAP 1 ?",
+      "a": "Oui : PSC1 de moins de 2 ans, ou SST ou PSE1 en cours de validité. C'est une condition pour se présenter à l'examen."
+    },
+    {
+      "q": "Où travaille un agent SSIAP 1 ?",
+      "a": "Dans les établissements recevant du public (centres commerciaux, hôpitaux, hôtels, salles de spectacle) et les immeubles de grande hauteur, souvent pour une entreprise de sécurité privée."
+    }
+  ],
+  "related": [
+    {
+      "label": "SSIAP 2 – Chef d'équipe sécurité incendie",
+      "href": "/formations/ssiap-2-chef-dequipe-securite-incendie"
+    },
+    {
+      "label": "SSIAP 3 – Chef de service sécurité incendie",
+      "href": "/formations/ssiap-3-chef-de-service-securite-incendie"
+    },
+    {
+      "label": "CACES R489 – Chariots élévateurs",
+      "href": "/formations/caces-r489-cat-3-chariot-elevateur"
+    },
+    {
+      "label": "Article : SSIAP 1 : 7 étapes pour devenir agent",
+      "href": "/blog/ssiap-1"
+    },
+    {
+      "label": "Article : Examen SSIAP 1 : 10 questions types",
+      "href": "/blog/examen-ssiap-1"
+    },
+    {
+      "label": "Article : Reconversion agent de sécurité incendie",
+      "href": "/blog/reconversion-agent-de-securite-incendie"
+    },
+    {
+      "label": "Article : Formation SSIAP Montreuil",
+      "href": "/blog/formation-ssiap-montreuil"
+    }
+  ]
+}

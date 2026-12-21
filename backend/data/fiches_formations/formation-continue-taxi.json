@@ -1,0 +1,282 @@
+{
+  "slug": "formation-continue-taxi",
+  "article": "la",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "taxi",
+  "formType": "Formation continue Taxi",
+  "category": "Taxi",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Formation continue Taxi"
+    }
+  ],
+  "seo": {
+    "title": "Formation continue Taxi (renouvellement carte) | TDL Formation",
+    "description": "Formation continue Taxi de 14 h pour renouveler votre carte professionnelle : réglementation, qualité de service, sécurité routière, gestion. 200 € TTC.",
+    "canonical": "https://www.tdl-formation.fr/formations/formation-continue-taxi"
+  },
+  "h1": "Formation continue Taxi",
+  "lead": "La formation de 14 heures pour renouveler votre carte professionnelle de taxi : évolutions réglementaires, qualité de service, sécurité routière et gestion. Sans l'attestation, le renouvellement est refusé.",
+  "networkText": "Formation de 14 heures en centre, attestation remise à la fin pour votre demande de renouvellement de carte.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "14 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "200 € TTC"
+    },
+    {
+      "icon": "calendar",
+      "label": "Obligatoire",
+      "value": "Tous les 5 ans"
+    },
+    {
+      "icon": "users",
+      "label": "Format",
+      "value": "Présentiel"
+    },
+    {
+      "icon": "check",
+      "label": "Remise",
+      "value": "Attestation"
+    }
+  ],
+  "price": {
+    "amount": 200,
+    "label": "200 €",
+    "note": "TTC · paiement en plusieurs fois possible"
+  },
+  "sessionHours": "2 jours · 7 h par jour",
+  "presentationTitle": "Pourquoi la formation continue Taxi ?",
+  "presentation": [
+    "Pour garder votre carte professionnelle, vous devez suivre une formation continue tous les 5 ans dans un centre agréé. L'attestation remise en fin de formation est indispensable : sans elle, le renouvellement est refusé.",
+    "La formation fait le point sur les évolutions réglementaires, la qualité du service client, la sécurité routière et la gestion de votre activité (comptabilité, fiscalité, outils numériques).",
+    "En bref : la carte professionnelle de taxi est valable 5 ans. Pour la renouveler, il faut suivre un stage de formation continue de 14 heures, sur 2 jours, dans un centre agréé, dans les 3 mois qui précèdent la fin de validité de la carte.",
+    "TDL Formation propose ce stage à 200 € TTC, à Épinay-sur-Seine (93) et à Creil (60). Vous recevez en fin de stage l'attestation à joindre à votre demande de renouvellement.",
+    "Le programme fait le point sur les évolutions de la réglementation des taxis, la sécurité routière, la qualité du service et la relation client, ainsi que la gestion de votre activité : comptabilité, fiscalité et outils numériques.",
+    "Le stage ne se termine pas par un examen : il suffit d'être présent aux 14 heures. Sans l'attestation, la préfecture refuse le renouvellement de la carte."
+  ],
+  "stepsTitle": "Votre renouvellement en 5 étapes",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Date et centre",
+      "detail": "Vous choisissez votre date et votre centre. Nous vérifions avec vous la date d'expiration de votre carte."
+    },
+    {
+      "title": "Jour 1",
+      "short": "7 heures",
+      "detail": "Évolutions réglementaires du taxi et qualité du service client."
+    },
+    {
+      "title": "Jour 2",
+      "short": "7 heures",
+      "detail": "Sécurité routière et gestion de l'activité : comptabilité, fiscalité, outils numériques."
+    },
+    {
+      "title": "Attestation",
+      "short": "Fin de formation",
+      "detail": "Vous recevez votre attestation de formation continue, indispensable au renouvellement."
+    },
+    {
+      "title": "Renouvellement",
+      "short": "Carte taxi",
+      "detail": "Vous joignez l'attestation à votre demande de renouvellement de carte professionnelle."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Être titulaire d'une carte professionnelle de taxi",
+      "Présence obligatoire aux 14 heures de formation"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Carte professionnelle de taxi",
+      "Permis de conduire"
+    ]
+  },
+  "modulesTitle": "Programme de la formation continue Taxi",
+  "modules": [
+    {
+      "title": "Évolutions réglementaires",
+      "hours": "",
+      "points": [
+        "Réglementation nationale et locale du taxi",
+        "Obligations du conducteur"
+      ]
+    },
+    {
+      "title": "Qualité du service client",
+      "hours": "",
+      "points": [
+        "Accueil et relation client",
+        "Gestion des situations difficiles"
+      ]
+    },
+    {
+      "title": "Sécurité routière",
+      "hours": "",
+      "points": [
+        "Règles de conduite et prévention des risques",
+        "Comportement au volant"
+      ]
+    },
+    {
+      "title": "Gestion de l'activité",
+      "hours": "",
+      "points": [
+        "Comptabilité et fiscalité",
+        "Outils numériques"
+      ]
+    }
+  ],
+  "financingTitle": "Financer votre formation continue",
+  "financing": [
+    {
+      "title": "À titre personnel",
+      "text": "Vous réglez par carte au moment de l'inscription."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Paiement fractionné possible avec Klarna."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement possible par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Un conseiller vous guide",
+      "text": "Nous étudions avec vous la meilleure solution de financement."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur la formation continue Taxi",
+  "faq": [
+    {
+      "q": "La formation continue Taxi est-elle obligatoire ?",
+      "a": "Oui. Sans l'attestation de formation continue, le renouvellement de votre carte professionnelle de taxi est refusé."
+    },
+    {
+      "q": "Combien dure la formation ?",
+      "a": "14 heures, en centre à Épinay-sur-Seine ou à Creil."
+    },
+    {
+      "q": "Combien coûte la formation continue Taxi ?",
+      "a": "200 € TTC, payables par carte en une fois ou en plusieurs fois avec Klarna."
+    },
+    {
+      "q": "Y a-t-il un examen ?",
+      "a": "Non. Vous recevez une attestation de formation à la fin, à joindre à votre demande de renouvellement."
+    },
+    {
+      "q": "Quand suivre la formation continue taxi ?",
+      "a": "Dans les 3 mois qui précèdent la fin de validité de votre carte professionnelle, qui est valable 5 ans."
+    },
+    {
+      "q": "La formation continue taxi comporte-t-elle un examen ?",
+      "a": "Non. La présence aux 14 heures suffit ; l'attestation vous est remise à la fin du stage."
+    },
+    {
+      "q": "Je change de département : la formation continue suffit-elle ?",
+      "a": "Non. Pour exercer dans un nouveau département, il faut suivre la formation mobilité. Voir notre formation mobilité taxi banlieue (60, 75, 92, 93, 95)."
+    }
+  ],
+  "related": [
+    {
+      "label": "Formation Taxi initiale",
+      "href": "/formations/formation-taxi-initiale"
+    },
+    {
+      "label": "Mobilité Taxi banlieue",
+      "href": "/formations/formation-mobilite-taxi-banlieue-60-75-92-93-95"
+    },
+    {
+      "label": "Formation continue VTC",
+      "href": "/formations/formation-continue-vtc"
+    },
+    {
+      "label": "Article : Taxi : changer de département",
+      "href": "/blog/taxi-changer-de-departement"
+    },
+    {
+      "label": "Article : Maraude taxi et VTC",
+      "href": "/blog/maraude-taxi-vtc"
+    },
+    {
+      "label": "Article : Renouvellement de carte (VTC)",
+      "href": "/blog/renouvellement-carte-vtc"
+    }
+  ],
+  "pricing": {
+    "intro": [
+      "La formation continue Taxi dure 14 heures. L'attestation remise à la fin est indispensable pour renouveler votre carte professionnelle.",
+      "Vous voulez changer de zone ou devenir VTC ? Découvrez la formation mobilité et la passerelle Taxi → VTC."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Pour qui"
+    ],
+    "rows": [
+      {
+        "name": "Formation continue",
+        "sub": "Renouvellement carte taxi",
+        "cells": [
+          "14 h",
+          "Présentiel",
+          "—",
+          "Chauffeurs de taxi"
+        ],
+        "price": "200 €",
+        "tone": "dark",
+        "href": "#reservation",
+        "current": true
+      },
+      {
+        "name": "Mobilité",
+        "sub": "Taxi banlieue",
+        "cells": [
+          "50 h",
+          "Présentiel",
+          "—",
+          "Changement de zone"
+        ],
+        "price": "390 €",
+        "tone": "gold",
+        "href": "/formations/formation-mobilite-taxi-banlieue-60-75-92-93-95"
+      },
+      {
+        "name": "Passerelle",
+        "sub": "Taxi → VTC",
+        "cells": [
+          "—",
+          "Présentiel",
+          "Éligible",
+          "Chauffeurs de taxi"
+        ],
+        "price": "790 €",
+        "tone": "stone",
+        "href": "/formations/formation-passerelle-taxi-vtc"
+      }
+    ],
+    "note": "Prix TTC. Paiement par carte, en une fois ou en plusieurs fois avec Klarna."
+  }
+}

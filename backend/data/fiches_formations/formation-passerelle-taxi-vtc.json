@@ -1,0 +1,307 @@
+{
+  "slug": "formation-passerelle-taxi-vtc",
+  "article": "la",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "vtc",
+  "formType": "Passerelle Taxi → VTC",
+  "category": "VTC",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Passerelle Taxi → VTC"
+    }
+  ],
+  "seo": {
+    "title": "Formation passerelle Taxi → VTC | TDL Formation",
+    "description": "Formation passerelle Taxi vers VTC : réglementation VTC, développement commercial, gestion et relation client haut de gamme. 790 € TTC, éligible CPF.",
+    "canonical": "https://www.tdl-formation.fr/formations/formation-passerelle-taxi-vtc"
+  },
+  "h1": "Formation passerelle Taxi → VTC",
+  "lead": "Vous êtes chauffeur de taxi et voulez devenir VTC ? Préparez les épreuves spécifiques : réglementation VTC, développement commercial, gestion d'entreprise et relation client haut de gamme.",
+  "networkText": "Une préparation ciblée sur les épreuves spécifiques au VTC, dans nos centres d'Épinay-sur-Seine et de Creil.",
+  "facts": [
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "790 € TTC"
+    },
+    {
+      "icon": "check",
+      "label": "CPF",
+      "value": "Éligible"
+    },
+    {
+      "icon": "users",
+      "label": "Public",
+      "value": "Chauffeurs de taxi"
+    },
+    {
+      "icon": "calendar",
+      "label": "Format",
+      "value": "En centre"
+    },
+    {
+      "icon": "clock",
+      "label": "Objectif",
+      "value": "Carte VTC"
+    }
+  ],
+  "price": {
+    "amount": 790,
+    "label": "790 €",
+    "note": "TTC · CPF, France Travail, OPCO"
+  },
+  "sessionHours": "Dates sur demande",
+  "presentationTitle": "La passerelle Taxi → VTC",
+  "presentation": [
+    "La formation passerelle s'adresse aux chauffeurs de taxi titulaires de leur carte professionnelle depuis moins de 3 ans qui veulent exercer comme VTC.",
+    "Vous ne repassez pas tout l'examen : vous préparez uniquement les épreuves spécifiques au VTC, avec un programme centré sur la réglementation VTC, le développement commercial, la gestion d'entreprise et la relation client haut de gamme.",
+    "En bref : un chauffeur de taxi n'a pas besoin de repasser tout l'examen pour devenir VTC. Il prépare les deux épreuves écrites propres au VTC, puis l'épreuve pratique. La formation passerelle de TDL Formation coûte 790 € TTC et est éligible au CPF.",
+    "Elle se déroule à Épinay-sur-Seine (93) ou à Creil (60). Le programme porte sur la réglementation nationale du VTC, le développement commercial, la gestion d'entreprise et la relation client haut de gamme.",
+    "Le VTC travaille uniquement sur réservation préalable, avec un prix fixé à l'avance, via des plateformes ou sa propre clientèle. La passerelle vous apprend à trouver vos clients, fixer vos tarifs et respecter les règles propres au VTC (pas de maraude, réservation obligatoire)."
+  ],
+  "stepsTitle": "Votre parcours, du taxi au VTC",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Vérification",
+      "detail": "Nous vérifions votre situation (carte taxi, ancienneté) et montons votre dossier de financement."
+    },
+    {
+      "title": "Formation",
+      "short": "En centre",
+      "detail": "Réglementation VTC, développement commercial, gestion et relation client haut de gamme."
+    },
+    {
+      "title": "Examens blancs",
+      "short": "Entraînement",
+      "detail": "Entraînement sur les épreuves spécifiques au VTC, avec corrections."
+    },
+    {
+      "title": "Examen",
+      "short": "Épreuves VTC",
+      "detail": "Vous passez les épreuves spécifiques au VTC, organisées par la Chambre de Métiers et de l'Artisanat."
+    },
+    {
+      "title": "Carte VTC",
+      "short": "Vous démarrez",
+      "detail": "Après la réussite, vous demandez votre carte professionnelle VTC. Notre équipe vous aide pour le dossier."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Être titulaire d'une carte professionnelle de taxi depuis moins de 3 ans",
+      "Permis de conduire valide"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Carte professionnelle de taxi",
+      "Permis de conduire",
+      "Justificatif de domicile de moins de 3 mois"
+    ]
+  },
+  "modulesTitle": "Programme de la passerelle Taxi → VTC",
+  "modules": [
+    {
+      "title": "Réglementation VTC",
+      "hours": "",
+      "points": [
+        "Cadre légal du VTC",
+        "Différences avec le taxi",
+        "Obligations du conducteur VTC"
+      ]
+    },
+    {
+      "title": "Développement commercial",
+      "hours": "",
+      "points": [
+        "Trouver et fidéliser sa clientèle",
+        "Plateformes de réservation"
+      ]
+    },
+    {
+      "title": "Gestion d'entreprise",
+      "hours": "",
+      "points": [
+        "Statut et obligations",
+        "Calcul du prix de revient"
+      ]
+    },
+    {
+      "title": "Relation client haut de gamme",
+      "hours": "",
+      "points": [
+        "Accueil et qualité de service",
+        "Attentes d'une clientèle premium"
+      ]
+    }
+  ],
+  "examTitle": "Les épreuves spécifiques VTC",
+  "exam": {
+    "headers": [
+      "Épreuve",
+      "Matière",
+      "Durée",
+      "Coef."
+    ],
+    "rows": [
+      {
+        "code": "F",
+        "subject": "Développement commercial et gestion propre à l'activité VTC",
+        "duration": "30 min",
+        "coef": "3"
+      },
+      {
+        "code": "G",
+        "subject": "Réglementation nationale spécifique VTC",
+        "duration": "20 min",
+        "coef": "3"
+      }
+    ],
+    "notes": [
+      "Seules les épreuves spécifiques au VTC sont à passer.",
+      "Épreuves organisées par la Chambre de Métiers et de l'Artisanat."
+    ],
+    "source": "Examen organisé par la Chambre de métiers et de l'artisanat (CMA). Barème : arrêté du 6 avril 2017 modifié relatif aux programmes et à l'évaluation des épreuves des examens taxi, VTC et VMDTR."
+  },
+  "financingTitle": "Financer votre passerelle",
+  "financing": [
+    {
+      "title": "CPF",
+      "text": "La formation est éligible au Compte personnel de formation."
+    },
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur la passerelle Taxi → VTC",
+  "faq": [
+    {
+      "q": "Qui peut suivre la passerelle Taxi → VTC ?",
+      "a": "Les chauffeurs de taxi titulaires de leur carte professionnelle depuis moins de 3 ans."
+    },
+    {
+      "q": "Dois-je repasser tout l'examen VTC ?",
+      "a": "Non, seulement les épreuves spécifiques au VTC."
+    },
+    {
+      "q": "Combien coûte la passerelle ?",
+      "a": "790 € TTC. La formation est éligible au CPF."
+    },
+    {
+      "q": "Puis-je garder ma carte taxi ?",
+      "a": "Contactez-nous au 01 80 90 72 49 : un conseiller étudie votre situation."
+    },
+    {
+      "q": "Quelles épreuves passe un taxi pour devenir VTC ?",
+      "a": "Les deux épreuves écrites spécifiques au VTC : développement commercial et gestion propre à l'activité VTC (30 min, coefficient 3) et réglementation nationale spécifique VTC (20 min, coefficient 3), puis l'épreuve pratique."
+    },
+    {
+      "q": "La passerelle taxi vers VTC est-elle finançable ?",
+      "a": "Oui, elle est éligible au CPF. Elle peut aussi être financée par France Travail ou un OPCO selon votre situation."
+    }
+  ],
+  "related": [
+    {
+      "label": "Formation VTC",
+      "href": "/formations/formation-vtc"
+    },
+    {
+      "label": "Passerelle VTC → Taxi",
+      "href": "/formations/formation-passerelle-vtc-vers-taxi"
+    },
+    {
+      "label": "Formation continue VTC",
+      "href": "/formations/formation-continue-vtc"
+    },
+    {
+      "label": "Article : Maraude taxi et VTC : qui a le droit ?",
+      "href": "/blog/maraude-taxi-vtc"
+    },
+    {
+      "label": "Article : Examen pratique VTC",
+      "href": "/blog/examen-pratique-vtc"
+    },
+    {
+      "label": "Article : Location voiture VTC",
+      "href": "/blog/location-voiture-vtc"
+    }
+  ],
+  "pricing": {
+    "intro": [
+      "La passerelle Taxi → VTC prépare uniquement les épreuves spécifiques au VTC, pour les chauffeurs de taxi titulaires de leur carte depuis moins de 3 ans.",
+      "Vous partez de zéro ? La formation VTC complète prépare toutes les épreuves."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Pour qui"
+    ],
+    "rows": [
+      {
+        "name": "Passerelle",
+        "sub": "Taxi → VTC",
+        "cells": [
+          "—",
+          "Présentiel",
+          "Éligible",
+          "Chauffeurs de taxi"
+        ],
+        "price": "790 €",
+        "tone": "dark",
+        "href": "#reservation",
+        "current": true
+      },
+      {
+        "name": "Formation VTC",
+        "sub": "Carte VTC complète",
+        "cells": [
+          "50 h",
+          "Présentiel",
+          "Éligible",
+          "Futurs chauffeurs"
+        ],
+        "price": "1 650 €",
+        "tone": "gold",
+        "href": "/formations/formation-vtc"
+      },
+      {
+        "name": "Formation continue",
+        "sub": "Renouvellement carte VTC",
+        "cells": [
+          "14 h",
+          "Présentiel",
+          "—",
+          "Chauffeurs VTC"
+        ],
+        "price": "200 €",
+        "tone": "stone",
+        "href": "/formations/formation-continue-vtc"
+      }
+    ],
+    "note": "Prix TTC. Financement possible : CPF, France Travail, OPCO, paiement en plusieurs fois."
+  }
+}

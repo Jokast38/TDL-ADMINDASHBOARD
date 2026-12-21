@@ -1,0 +1,363 @@
+{
+  "slug": "caces-r489-cat-3-chariot-elevateur",
+  "article": "le",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap, selon l'aptitude médicale à la conduite de chariots. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "caces",
+  "formType": "R489 – Pack 1B + 3 + 5",
+  "category": "CACES",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "CACES R489"
+    }
+  ],
+  "seo": {
+    "title": "CACES R489 chariots élévateurs 1B, 3 et 5 à Épinay (93) et Creil | TDL",
+    "description": "CACES R489 à Épinay-sur-Seine et Creil : pack 3 catégories 1B + 3 + 5 à 1 190 € au lieu de 2 370 €, ou 790 € pour une catégorie. 21 h sur 3 jours, éligible CPF.",
+    "canonical": "https://www.tdl-formation.fr/formations/caces-r489-cat-3-chariot-elevateur"
+  },
+  "h1": "CACES R489",
+  "lead": "Formation à la conduite en sécurité des chariots élévateurs : gerbeur (1B), chariot frontal (3) et chariot à mât rétractable (5). Le pack 3 catégories coûte 1 190 € au lieu de 2 370 €, soit 1 180 € d'économie.",
+  "networkText": "Théorie en salle, pratique sur chariot élévateur et préparation aux tests CACES théorique et pratique, avec des formateurs expérimentés.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "21 h (3 jours)"
+    },
+    {
+      "icon": "euro",
+      "label": "Pack 1B + 3 + 5",
+      "value": "1 190 € TTC"
+    },
+    {
+      "icon": "check",
+      "label": "Économie",
+      "value": "1 180 €"
+    },
+    {
+      "icon": "users",
+      "label": "1 catégorie",
+      "value": "790 € TTC"
+    },
+    {
+      "icon": "calendar",
+      "label": "Recyclage",
+      "value": "890 € TTC"
+    }
+  ],
+  "price": {
+    "amount": 1190,
+    "label": "1 190 €",
+    "note": "TTC · pack 1B + 3 + 5 au lieu de 2 370 € · CPF"
+  },
+  "sessionHours": "3 jours",
+  "presentationTitle": "Qu'est-ce que le CACES R489 ?",
+  "presentation": [
+    "Le CACES R489 concerne les chariots de manutention automoteurs à conducteur porté. Chez TDL Formation, la formation couvre les trois catégories que l'on croise le plus en entrepôt : la catégorie 1B (gerbeurs à conducteur porté, hauteur de levée supérieure à 1,20 m), la catégorie 3 (chariots élévateurs frontaux en porte-à-faux jusqu'à 6 tonnes) et la catégorie 5 (chariots élévateurs à mât rétractable).",
+    "En bref : le pack CACES R489 1B + 3 + 5 coûte 1 190 € TTC au lieu de 2 370 €, soit 1 180 € d'économie par rapport aux trois catégories prises une par une. La formation dure 21 heures sur 3 jours, tests compris, à Épinay-sur-Seine (93) ou à Creil (60). Une seule catégorie au choix coûte 790 € TTC.",
+    "Avec les trois catégories, vous pouvez conduire le gerbeur, le chariot frontal et le chariot à mât rétractable. Vous répondez ainsi à beaucoup plus d'offres d'emploi en logistique, sans repasser de formation plus tard pour ajouter une catégorie.",
+    "La formation s'adresse aux futurs caristes, préparateurs de commandes, magasiniers et à tous ceux qui chargent, déchargent ou stockent des marchandises. Elle prépare aux tests théorique et pratique du CACES. Vous avez déjà le CACES ? Le recyclage permet de le renouveler.",
+    "Le CACES R489 est valable 5 ans. Le recyclage coûte 890 € TTC. La formation est éligible au CPF et peut aussi être prise en charge par France Travail ou un OPCO.",
+    "Le CACES n'est pas obligatoire en lui-même, mais l'employeur doit délivrer une autorisation de conduite à chaque cariste. Il la délivre après un avis médical, un contrôle des connaissances et du savoir-faire, et une information sur le site : le CACES sert à prouver ce contrôle, et presque toutes les entreprises de logistique le demandent.",
+    "Débouchés : cariste, préparateur de commandes, magasinier, agent de quai ou de logistique, dans les entrepôts, la grande distribution, l'industrie et les plateformes de e-commerce."
+  ],
+  "stepsTitle": "Votre parcours, de l'inscription au CACES",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Dossier et financement",
+      "detail": "Nous vérifions les conditions d'accès avec vous, montons votre dossier de financement (CPF, France Travail, OPCO) et vous inscrivons à une session."
+    },
+    {
+      "title": "Théorie",
+      "short": "En salle",
+      "detail": "Réglementation, technologie des chariots, stabilité, règles de circulation et de sécurité en entrepôt."
+    },
+    {
+      "title": "Pratique",
+      "short": "Sur chariot",
+      "detail": "Vérifications de prise de poste, circulation à vide et en charge, prise et dépose de charges, gerbage et dégerbage, chargement de camion."
+    },
+    {
+      "title": "Tests CACES",
+      "short": "Théorique + pratique",
+      "detail": "Un test théorique (QCM) puis un test pratique pour chaque catégorie préparée, réalisés par un testeur certifié."
+    },
+    {
+      "title": "Certificat",
+      "short": "Valable 5 ans",
+      "detail": "En cas de réussite, vous recevez votre CACES R489 catégorie 3. Votre employeur vous délivre ensuite l'autorisation de conduite."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Avoir 18 ans minimum",
+      "Aptitude médicale à la conduite de chariots (médecin du travail)",
+      "Bonne compréhension du français écrit et oral"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Photo d'identité récente",
+      "Pour un recyclage : votre CACES R489 actuel"
+    ]
+  },
+  "modulesTitle": "Programme de la formation CACES R489",
+  "modules": [
+    {
+      "title": "Réglementation et responsabilités",
+      "hours": "",
+      "points": [
+        "Textes applicables aux chariots de manutention",
+        "Rôle du CACES et de l'autorisation de conduite",
+        "Responsabilités du cariste"
+      ]
+    },
+    {
+      "title": "Technologie des chariots",
+      "hours": "",
+      "points": [
+        "Catégories de chariots R489",
+        "Composants, commandes et dispositifs de sécurité",
+        "Plaque de charge et capacité nominale"
+      ]
+    },
+    {
+      "title": "Stabilité et sécurité",
+      "hours": "",
+      "points": [
+        "Centre de gravité et risque de renversement",
+        "Circulation, piétons et signalisation",
+        "Équipements de protection individuelle"
+      ]
+    },
+    {
+      "title": "Vérifications avant utilisation",
+      "hours": "",
+      "points": [
+        "Vérifications de prise et de fin de poste",
+        "Contrôle des documents de l'engin",
+        "Signalement des anomalies"
+      ]
+    },
+    {
+      "title": "Pratique sur chariots",
+      "hours": "",
+      "points": [
+        "Conduite des chariots des catégories choisies (1B, 3 et/ou 5)",
+        "Circulation à vide et en charge, en marche avant et arrière",
+        "Prise, dépose, gerbage et dégerbage de charges",
+        "Chargement et déchargement d'un camion"
+      ]
+    },
+    {
+      "title": "Préparation aux tests",
+      "hours": "",
+      "points": [
+        "Entraînement au QCM théorique",
+        "Mise en situation pratique"
+      ]
+    }
+  ],
+  "examTitle": "Les tests du CACES R489",
+  "exam": {
+    "headers": [
+      "Test",
+      "Contenu",
+      "Moment",
+      "Évalué par"
+    ],
+    "rows": [
+      {
+        "code": "1",
+        "subject": "Test théorique : réglementation, technologie et sécurité (QCM)",
+        "duration": "Fin de formation",
+        "coef": "Testeur certifié"
+      },
+      {
+        "code": "2",
+        "subject": "Test pratique pour chaque catégorie préparée (1B, 3 et/ou 5)",
+        "duration": "Fin de formation",
+        "coef": "Testeur certifié"
+      }
+    ],
+    "notes": [
+      "Il faut réussir le test théorique et le test pratique de chaque catégorie pour l'obtenir.",
+      "Le CACES R489 est valable 5 ans."
+    ],
+    "source": "Recommandation R489 de l'Assurance Maladie – Risques professionnels."
+  },
+  "pricing": {
+    "intro": [
+      "Le pack 3 catégories (1B + 3 + 5) est la formule la plus avantageuse : 1 190 € au lieu de 2 370 €, soit 1 180 € d'économie. Une catégorie seule coûte 790 €. Dans les deux cas, la formation dure 21 heures sur 3 jours, tests compris.",
+      "Le CACES R489 est valable 5 ans : pour le renouveler, nous proposons un recyclage à 890 €. Nous proposons aussi le CACES R482 engins de chantier."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Pour qui"
+    ],
+    "rows": [
+      {
+        "name": "Pack CACES R489",
+        "sub": "1B + 3 + 5 · au lieu de 2 370 €",
+        "cells": [
+          "21 h",
+          "Présentiel",
+          "Éligible",
+          "3 catégories"
+        ],
+        "price": "1 190 €",
+        "tone": "dark",
+        "current": true,
+        "href": "#reservation"
+      },
+      {
+        "name": "CACES R489",
+        "sub": "1 catégorie au choix : 1B, 3 ou 5",
+        "cells": [
+          "21 h",
+          "Présentiel",
+          "Éligible",
+          "1 catégorie"
+        ],
+        "price": "790 €",
+        "tone": "gold",
+        "href": "#reservation"
+      },
+      {
+        "name": "CACES R489",
+        "sub": "Recyclage",
+        "cells": [
+          "—",
+          "Présentiel",
+          "Éligible",
+          "Renouvellement"
+        ],
+        "price": "890 €",
+        "tone": "stone",
+        "href": "#reservation"
+      },
+      {
+        "name": "CACES R482",
+        "sub": "Engins de chantier",
+        "cells": [
+          "35 h",
+          "Présentiel",
+          "Éligible",
+          "Première obtention"
+        ],
+        "price": "850 €",
+        "tone": "stone",
+        "href": "/formations/caces-r482-engins-de-chantier"
+      }
+    ],
+    "note": "Prix TTC. Financement possible : CPF, France Travail, OPCO, paiement en plusieurs fois."
+  },
+  "financingTitle": "Financer votre CACES R489",
+  "financing": [
+    {
+      "title": "CPF",
+      "text": "La formation est éligible au Compte personnel de formation."
+    },
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur le CACES R489",
+  "faq": [
+    {
+      "q": "Le CACES est-il obligatoire pour conduire un chariot élévateur ?",
+      "a": "Le Code du travail impose une formation adaptée et une autorisation de conduite délivrée par l'employeur. Le CACES n'est pas obligatoire en lui-même, mais c'est la façon reconnue de prouver vos compétences, et la plupart des employeurs le demandent."
+    },
+    {
+      "q": "Combien coûte le CACES R489 chez TDL Formation ?",
+      "a": "790 € TTC pour une catégorie au choix (1B, 3 ou 5), 1 190 € TTC pour le pack 3 catégories au lieu de 2 370 €, et 890 € TTC pour le recyclage."
+    },
+    {
+      "q": "Quels chariots couvre le pack CACES R489 1B + 3 + 5 ?",
+      "a": "La catégorie 1B couvre les gerbeurs à conducteur porté (hauteur de levée supérieure à 1,20 m), la catégorie 3 les chariots élévateurs frontaux en porte-à-faux jusqu'à 6 tonnes, et la catégorie 5 les chariots élévateurs à mât rétractable."
+    },
+    {
+      "q": "Quelle est la durée de validité du CACES R489 ?",
+      "a": "Le CACES R489 est valable 5 ans. Pour le renouveler, il faut repasser les tests théorique et pratique : nous proposons une formation de recyclage à 890 €."
+    },
+    {
+      "q": "Combien de temps dure la formation CACES R489 ?",
+      "a": "21 heures sur 3 jours, tests compris, pour une catégorie comme pour le pack 1B + 3 + 5."
+    },
+    {
+      "q": "Puis-je financer ma formation CACES avec le CPF ou France Travail ?",
+      "a": "Oui, la formation est éligible au CPF. Elle peut aussi être financée par France Travail ou un OPCO selon votre situation."
+    },
+    {
+      "q": "Quelles sont les conditions pour passer le CACES R489 ?",
+      "a": "Il faut avoir 18 ans minimum et être reconnu apte à la conduite de chariots par le médecin du travail."
+    },
+    {
+      "q": "Peut-on passer plusieurs catégories du CACES R489 ?",
+      "a": "Oui, et c'est la formule la plus avantageuse : le pack 1B + 3 + 5 coûte 1 190 € au lieu de 2 370 €, soit 1 180 € d'économie. Vous pouvez aussi choisir une seule catégorie à 790 €."
+    },
+    {
+      "q": "Quand ont lieu les tests du CACES R489 ?",
+      "a": "Le dernier jour de la formation : un test théorique, puis un test pratique pour chaque catégorie préparée, réalisés par un testeur certifié."
+    }
+  ],
+  "related": [
+    {
+      "label": "CACES R482 – Engins de chantier",
+      "href": "/formations/caces-r482-engins-de-chantier"
+    },
+    {
+      "label": "SSIAP 1 – Agent de sécurité incendie",
+      "href": "/formations/ssiap-1-agent-de-securite-incendie"
+    },
+    {
+      "label": "Récupération de points de permis",
+      "href": "/formations/recuperation-points-de-permis"
+    },
+    {
+      "label": "Article : Test pratique du CACES R489",
+      "href": "/blog/test-pratique-caces-r489"
+    },
+    {
+      "label": "Article : Test théorique du CACES R489",
+      "href": "/blog/test-theorique-caces-r489"
+    },
+    {
+      "label": "Article : Recyclage CACES 3",
+      "href": "/blog/recyclage-caces-3"
+    },
+    {
+      "label": "Article : CACES 5 : chariot à mât rétractable",
+      "href": "/blog/caces-5"
+    },
+    {
+      "label": "Article : CACES 1, 1A ou 1B : l'essentiel",
+      "href": "/blog/caces-1-1a-ou-1b-lrsquoessentiel-2026"
+    }
+  ]
+}

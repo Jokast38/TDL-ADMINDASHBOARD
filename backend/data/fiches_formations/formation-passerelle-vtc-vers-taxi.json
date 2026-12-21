@@ -1,0 +1,302 @@
+{
+  "slug": "formation-passerelle-vtc-vers-taxi",
+  "article": "la",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "taxi",
+  "formType": "Passerelle VTC → Taxi",
+  "category": "Taxi",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Passerelle VTC → Taxi"
+    }
+  ],
+  "seo": {
+    "title": "Formation passerelle VTC → Taxi | TDL Formation",
+    "description": "Formation passerelle VTC vers Taxi : préparez les épreuves spécifiques au taxi (réglementation, connaissance du territoire). 790 € TTC. Épinay-sur-Seine et Creil.",
+    "canonical": "https://www.tdl-formation.fr/formations/formation-passerelle-vtc-vers-taxi"
+  },
+  "h1": "Formation passerelle VTC → Taxi",
+  "lead": "Vous êtes chauffeur VTC et voulez devenir taxi ? Préparez uniquement les épreuves spécifiques au taxi : réglementation nationale et locale, connaissance du territoire.",
+  "networkText": "Une préparation ciblée sur les épreuves spécifiques au taxi, dans nos centres d'Épinay-sur-Seine et de Creil.",
+  "facts": [
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "790 € TTC"
+    },
+    {
+      "icon": "users",
+      "label": "Public",
+      "value": "Chauffeurs VTC"
+    },
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "14 heures"
+    },
+    {
+      "icon": "check",
+      "label": "Examen",
+      "value": "Épreuves taxi"
+    },
+    {
+      "icon": "clock",
+      "label": "Objectif",
+      "value": "Carte taxi"
+    }
+  ],
+  "price": {
+    "amount": 790,
+    "label": "790 €",
+    "note": "TTC · éligible CPF"
+  },
+  "sessionHours": "Dates sur demande",
+  "presentationTitle": "La passerelle VTC → Taxi",
+  "presentation": [
+    "La formation passerelle s'adresse aux chauffeurs VTC titulaires de leur carte professionnelle qui veulent exercer comme taxi.",
+    "Vous ne repassez pas tout l'examen : vous préparez uniquement les épreuves spécifiques au taxi, sur la réglementation nationale et locale et la connaissance du territoire.",
+    "En bref : un chauffeur VTC peut devenir taxi en préparant seulement les épreuves propres au taxi, puis l'épreuve pratique. La formation passerelle VTC vers taxi de TDL Formation dure 14 heures, coûte 790 € TTC et est éligible au CPF.",
+    "Elle a lieu à Épinay-sur-Seine (93) ou à Creil (60). Le programme couvre la réglementation des taxis, la connaissance du territoire, le taximètre et la facturation, et une mise en situation pratique de prise en charge d'un client.",
+    "Les épreuves se passent auprès de la Chambre de métiers et de l'artisanat (CMA). Pour l'épreuve pratique taxi, l'examinateur évalue la conduite, l'accueil du client, la connaissance du territoire et la facturation avec le terminal de paiement."
+  ],
+  "stepsTitle": "Votre parcours, du VTC au taxi",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Vérification",
+      "detail": "Nous vérifions votre situation (carte VTC) et vous inscrivons à une session."
+    },
+    {
+      "title": "Formation",
+      "short": "En centre",
+      "detail": "Réglementation nationale et locale du taxi, taximètre et tarifs, connaissance du territoire."
+    },
+    {
+      "title": "Examens blancs",
+      "short": "Entraînement",
+      "detail": "Entraînement sur les épreuves spécifiques au taxi, avec corrections."
+    },
+    {
+      "title": "Examen",
+      "short": "Épreuves taxi",
+      "detail": "Vous passez les épreuves spécifiques au taxi, organisées par la Chambre de Métiers et de l'Artisanat."
+    },
+    {
+      "title": "Carte taxi",
+      "short": "Vous démarrez",
+      "detail": "Après la réussite, vous demandez votre carte professionnelle de taxi. Notre équipe vous aide pour le dossier."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Être titulaire d'une carte professionnelle VTC",
+      "Permis de conduire valide"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Carte professionnelle VTC",
+      "Permis de conduire",
+      "Justificatif de domicile de moins de 3 mois"
+    ]
+  },
+  "modulesTitle": "Programme de la passerelle VTC → Taxi",
+  "modules": [
+    {
+      "title": "Réglementation nationale du taxi",
+      "hours": "",
+      "points": [
+        "Taximètre et tarifs réglementés",
+        "Obligations du conducteur de taxi"
+      ]
+    },
+    {
+      "title": "Réglementation locale",
+      "hours": "",
+      "points": [
+        "Zones de prise en charge",
+        "Stationnement et règles locales"
+      ]
+    },
+    {
+      "title": "Connaissance du territoire",
+      "hours": "",
+      "points": [
+        "Principaux lieux et itinéraires",
+        "Lecture de plan"
+      ]
+    },
+    {
+      "title": "Préparation à l'examen",
+      "hours": "",
+      "points": [
+        "Examens blancs corrigés",
+        "Méthode pour les épreuves écrites"
+      ]
+    }
+  ],
+  "examTitle": "Les épreuves spécifiques taxi",
+  "exam": {
+    "headers": [
+      "Épreuve",
+      "Matière",
+      "Durée",
+      "Coef."
+    ],
+    "rows": [
+      {
+        "code": "F",
+        "subject": "Connaissance du territoire et réglementation locale",
+        "duration": "—",
+        "coef": "—"
+      },
+      {
+        "code": "G",
+        "subject": "Réglementation nationale taxi",
+        "duration": "—",
+        "coef": "—"
+      }
+    ],
+    "notes": [
+      "Seules les épreuves spécifiques au taxi sont à passer.",
+      "Épreuves organisées par la Chambre de Métiers et de l'Artisanat."
+    ],
+    "source": "Examen organisé par la Chambre de métiers et de l'artisanat (CMA). Barème : arrêté du 6 avril 2017 modifié relatif aux programmes et à l'évaluation des épreuves des examens taxi, VTC et VMDTR."
+  },
+  "financingTitle": "Financer votre passerelle",
+  "financing": [
+    {
+      "title": "À titre personnel",
+      "text": "Vous réglez par carte au moment de l'inscription."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Paiement fractionné possible avec Klarna."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement possible par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Un conseiller vous guide",
+      "text": "Nous étudions avec vous la meilleure solution de financement."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur la passerelle VTC → Taxi",
+  "faq": [
+    {
+      "q": "Qui peut suivre la passerelle VTC → Taxi ?",
+      "a": "Les chauffeurs VTC titulaires de leur carte professionnelle."
+    },
+    {
+      "q": "Dois-je repasser tout l'examen taxi ?",
+      "a": "Non, seulement les épreuves spécifiques au taxi."
+    },
+    {
+      "q": "Combien coûte la passerelle ?",
+      "a": "790 € TTC, payables par carte en une fois ou en plusieurs fois avec Klarna."
+    },
+    {
+      "q": "Où se déroule la formation ?",
+      "a": "Dans nos centres d'Épinay-sur-Seine (93) et de Creil (60)."
+    },
+    {
+      "q": "Combien de temps dure la passerelle VTC vers taxi ?",
+      "a": "14 heures chez TDL Formation, pour 790 € TTC, à Épinay-sur-Seine ou à Creil."
+    },
+    {
+      "q": "Faut-il le PSC1 pour devenir taxi ?",
+      "a": "Oui. L'examen taxi demande une attestation PSC1 de moins de 2 ans, contrairement à l'examen VTC où elle est seulement conseillée."
+    }
+  ],
+  "related": [
+    {
+      "label": "Formation Taxi initiale",
+      "href": "/formations/formation-taxi-initiale"
+    },
+    {
+      "label": "Passerelle Taxi → VTC",
+      "href": "/formations/formation-passerelle-taxi-vtc"
+    },
+    {
+      "label": "Mobilité Taxi banlieue",
+      "href": "/formations/formation-mobilite-taxi-banlieue-60-75-92-93-95"
+    },
+    {
+      "label": "Article : Maraude taxi et VTC",
+      "href": "/blog/maraude-taxi-vtc"
+    },
+    {
+      "label": "Article : Taxi : changer de département",
+      "href": "/blog/taxi-changer-de-departement"
+    }
+  ],
+  "pricing": {
+    "intro": [
+      "La passerelle VTC → Taxi prépare uniquement les épreuves spécifiques au taxi, pour les chauffeurs VTC titulaires de leur carte.",
+      "Vous partez de zéro ? La formation Taxi initiale prépare toutes les épreuves."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Pour qui"
+    ],
+    "rows": [
+      {
+        "name": "Passerelle",
+        "sub": "VTC → Taxi",
+        "cells": [
+          "14 h",
+          "Présentiel",
+          "Éligible",
+          "Chauffeurs VTC"
+        ],
+        "price": "790 €",
+        "tone": "dark",
+        "href": "#reservation",
+        "current": true
+      },
+      {
+        "name": "Taxi initiale",
+        "sub": "Carte taxi complète",
+        "cells": [
+          "66 h",
+          "Présentiel",
+          "Éligible",
+          "Futurs chauffeurs"
+        ],
+        "price": "1 490 €",
+        "tone": "gold",
+        "href": "/formations/formation-taxi-initiale"
+      },
+      {
+        "name": "Formation continue",
+        "sub": "Renouvellement carte taxi",
+        "cells": [
+          "14 h",
+          "Présentiel",
+          "—",
+          "Chauffeurs de taxi"
+        ],
+        "price": "200 €",
+        "tone": "stone",
+        "href": "/formations/formation-continue-taxi"
+      }
+    ],
+    "note": "Prix TTC. Paiement par carte, en une fois ou en plusieurs fois avec Klarna."
+  }
+}

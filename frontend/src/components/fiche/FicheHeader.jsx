@@ -25,7 +25,9 @@ function Lien({ href, children, ...rest }) {
   return <a href={href} {...rest}>{children}</a>;
 }
 
-export default function FicheHeader() {
+// `ancre` : bloc visé par « S'inscrire » et « Réserver ma formation »
+// (#reservation sur les fiches, #formulaire sur la page contact).
+export default function FicheHeader({ ancre = "#reservation" }) {
   const [ouvert, setOuvert] = useState(null);
   const [mobile, setMobile] = useState(false);
   const [panneau, setPanneau] = useState(null);
@@ -101,7 +103,7 @@ export default function FicheHeader() {
           <div className="tdl-hd__actions">
             <a className="tdl-hd__phone" href={`tel:${TEL_HREF}`}><Telephone /> {TEL}</a>
             <Link className="tdl-hd__account" to="/login" aria-label="Espace stagiaire – connexion" title="Espace stagiaire"><Compte /></Link>
-            <a className="tdl-hd__cta" href="#reservation">S'inscrire <span aria-hidden="true">→</span></a>
+            <a className="tdl-hd__cta" href={ancre}>S'inscrire <span aria-hidden="true">→</span></a>
             <button type="button" className="tdl-hd__burger" aria-label={mobile ? "Fermer le menu" : "Ouvrir le menu"}
               aria-expanded={mobile} aria-controls="tdl-mobile-menu" onClick={() => setMobile(!mobile)}>
               <span /><span /><span />
@@ -134,7 +136,7 @@ export default function FicheHeader() {
       </header>
       <div className="tdl-mbar" role="navigation" aria-label="Actions rapides">
         <a href={`tel:${TEL_HREF}`} className="tdl-mbar__call"><Telephone /> Appeler</a>
-        <a href="#reservation" className="tdl-mbar__book">Réserver ma formation</a>
+        <a href={ancre} className="tdl-mbar__book">Réserver ma formation</a>
       </div>
     </>
   );

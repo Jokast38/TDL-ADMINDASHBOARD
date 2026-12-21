@@ -1,0 +1,261 @@
+{
+  "slug": "ecsr-enseignant-de-la-conduite-et-de-la-securite-routiere",
+  "article": "le",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "ecsr",
+  "formType": "Titre pro ECSR",
+  "category": "ECSR",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "ECSR – Enseignant de la conduite"
+    }
+  ],
+  "seo": {
+    "title": "Formation ECSR moniteur auto-école à Épinay (93) | TDL Formation",
+    "description": "Titre professionnel ECSR (niveau 5, Bac+2) pour devenir moniteur d'auto-école : 910 h en centre + 280 h de stage. 6 990 € TTC, éligible CPF.",
+    "canonical": "https://www.tdl-formation.fr/formations/ecsr-enseignant-de-la-conduite-et-de-la-securite-routiere"
+  },
+  "h1": "ECSR – Enseignant de la conduite et de la sécurité routière",
+  "lead": "Devenez moniteur d'auto-école avec le titre professionnel ECSR, reconnu par l'État (niveau 5, Bac+2) : 910 heures en centre et 280 heures de stage en entreprise.",
+  "networkText": "Une formation longue, en centre et en entreprise, pour obtenir le titre professionnel ECSR et enseigner la conduite.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "1 190 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "6 990 € TTC"
+    },
+    {
+      "icon": "calendar",
+      "label": "Stage",
+      "value": "280 heures"
+    },
+    {
+      "icon": "users",
+      "label": "Niveau",
+      "value": "5 (Bac+2)"
+    },
+    {
+      "icon": "check",
+      "label": "CPF",
+      "value": "Éligible"
+    }
+  ],
+  "price": {
+    "amount": 6990,
+    "label": "6 990 €",
+    "note": "TTC · parcours complet CCP1 + CCP2 · CPF"
+  },
+  "sessionHours": "910 h en centre + 280 h en entreprise",
+  "presentationTitle": "Le titre professionnel ECSR",
+  "presentation": [
+    "Le titre professionnel ECSR (enseignant de la conduite et de la sécurité routière) est le diplôme qui permet de devenir moniteur d'auto-école. C'est un titre reconnu par l'État, de niveau 5 (Bac+2).",
+    "La formation dure 1 190 heures : 910 heures en centre et 280 heures de stage en entreprise. Débouchés : moniteur d'auto-école, coordinateur pédagogique ou formateur spécialisé.",
+    "En bref : pour devenir moniteur d'auto-école, il faut le titre professionnel ECSR (enseignant de la conduite et de la sécurité routière), délivré par le ministère chargé de l'emploi. Chez TDL Formation, le parcours complet dure 1 190 heures et coûte 6 990 € TTC ; il est éligible au CPF.",
+    "Le titre comprend deux blocs de compétences. Le CCP1 vous apprend à former des apprenants conducteurs, par des actions individuelles et collectives, en salle et en voiture. Le CCP2 vous apprend à sensibiliser tous les usagers de la route à des comportements sûrs et respectueux de l'environnement.",
+    "La formation se déroule à Épinay-sur-Seine (93) ou à Creil (60) : 910 heures en centre et 280 heures de stage en entreprise, en auto-école. Ce stage vous met en situation réelle d'enseignement avant l'examen.",
+    "Les auto-écoles recrutent régulièrement des enseignants. Avec le titre ECSR, vous pouvez être salarié d'une auto-école, ouvrir votre propre établissement plus tard, ou devenir formateur en sécurité routière."
+  ],
+  "stepsTitle": "Votre parcours vers le titre ECSR",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Dossier et financement",
+      "detail": "Nous vérifions vos prérequis et montons votre dossier de financement (CPF, France Travail, OPCO)."
+    },
+    {
+      "title": "CCP1",
+      "short": "Former les élèves",
+      "detail": "Former des apprenants par des actions individuelles et collectives, dans le respect des règles de sécurité."
+    },
+    {
+      "title": "CCP2",
+      "short": "Sensibiliser",
+      "detail": "Sensibiliser les usagers de la route à une conduite sûre et respectueuse de l'environnement."
+    },
+    {
+      "title": "Stage",
+      "short": "280 heures",
+      "detail": "Stage en auto-école pour mettre en pratique ce que vous avez appris."
+    },
+    {
+      "title": "Titre ECSR",
+      "short": "Vous enseignez",
+      "detail": "Après la validation du titre, vous pouvez demander votre autorisation d'enseigner et exercer comme moniteur."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Permis B en cours de validité, période probatoire terminée",
+      "Aptitude médicale",
+      "Casier judiciaire compatible avec l'enseignement de la conduite",
+      "Bonne maîtrise du français écrit et oral"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Permis de conduire",
+      "Justificatif de domicile de moins de 3 mois",
+      "Photo d'identité récente"
+    ]
+  },
+  "modulesTitle": "Programme du titre ECSR",
+  "modules": [
+    {
+      "title": "CCP1 – Former des apprenants",
+      "hours": "",
+      "points": [
+        "Actions de formation individuelles et collectives",
+        "Enseigner la conduite en sécurité",
+        "Évaluer la progression des élèves"
+      ]
+    },
+    {
+      "title": "CCP2 – Sensibiliser les usagers",
+      "hours": "",
+      "points": [
+        "Comportements sûrs sur la route",
+        "Conduite respectueuse de l'environnement",
+        "Animation de séances de sensibilisation"
+      ]
+    },
+    {
+      "title": "Stage en entreprise",
+      "hours": "280 h",
+      "points": [
+        "Mise en pratique en auto-école",
+        "Suivi par un tuteur"
+      ]
+    }
+  ],
+  "financingTitle": "Financer votre titre ECSR",
+  "financing": [
+    {
+      "title": "CPF",
+      "text": "La formation est éligible au Compte personnel de formation."
+    },
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur la formation ECSR",
+  "faq": [
+    {
+      "q": "Qu'est-ce que le titre ECSR ?",
+      "a": "C'est le titre professionnel qui permet de devenir moniteur d'auto-école. Il est reconnu par l'État, de niveau 5 (Bac+2)."
+    },
+    {
+      "q": "Combien dure la formation ECSR ?",
+      "a": "1 190 heures : 910 heures en centre et 280 heures de stage en entreprise."
+    },
+    {
+      "q": "Combien coûte la formation ?",
+      "a": "6 990 € TTC pour le parcours complet (CCP1 + CCP2). La formation est éligible au CPF."
+    },
+    {
+      "q": "Quels métiers après le titre ECSR ?",
+      "a": "Moniteur d'auto-école, coordinateur pédagogique ou formateur spécialisé."
+    },
+    {
+      "q": "Quelle est la durée de la formation ECSR ?",
+      "a": "1 190 heures chez TDL Formation : 910 heures en centre et 280 heures de stage en auto-école."
+    },
+    {
+      "q": "Quel est le niveau du titre ECSR ?",
+      "a": "Le titre professionnel ECSR est de niveau 5 (Bac+2). Il est reconnu par l'État."
+    },
+    {
+      "q": "Peut-on enseigner la conduite avant d'avoir le titre complet ?",
+      "a": "Dans certains cas, une autorisation temporaire permet d'enseigner après avoir validé une partie du titre. Lisez notre article sur l'ATRE ou contactez-nous pour étudier votre situation."
+    },
+    {
+      "q": "Quels financements pour la formation ECSR ?",
+      "a": "La formation est éligible au CPF. France Travail ou votre employeur peuvent aussi participer selon votre situation : notre équipe vous aide à monter le dossier."
+    }
+  ],
+  "related": [
+    {
+      "label": "Récupération de points de permis",
+      "href": "/formations/recuperation-points-de-permis"
+    },
+    {
+      "label": "Formation VTC",
+      "href": "/formations/formation-vtc"
+    },
+    {
+      "label": "Formation Taxi initiale",
+      "href": "/formations/formation-taxi-initiale"
+    },
+    {
+      "label": "Article : Devenir moniteur auto-école en 7 étapes",
+      "href": "/blog/devenir-moniteur-auto-ecole"
+    },
+    {
+      "label": "Article : Salaire d'un moniteur d'auto-école",
+      "href": "/blog/salaire-moniteur-auto-ecole"
+    },
+    {
+      "label": "Article : ATRE moniteur auto-école",
+      "href": "/blog/atre-moniteur-auto-ecole"
+    },
+    {
+      "label": "Article : Emploi de moniteur d'auto-école",
+      "href": "/blog/emploi-moniteur-auto-ecole"
+    }
+  ],
+  "pricing": {
+    "intro": [
+      "Le titre professionnel ECSR se prépare en 1 190 heures : 910 heures en centre et 280 heures de stage en entreprise. Le tarif couvre le parcours complet (CCP1 + CCP2).",
+      "La formation est éligible au CPF et peut aussi être financée par France Travail ou un OPCO."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Niveau"
+    ],
+    "rows": [
+      {
+        "name": "Titre ECSR",
+        "sub": "CCP1 + CCP2",
+        "cells": [
+          "1 190 h",
+          "Centre + stage",
+          "Éligible",
+          "5 (Bac+2)"
+        ],
+        "price": "6 990 €",
+        "tone": "dark",
+        "href": "#reservation",
+        "current": true
+      }
+    ],
+    "note": "Prix TTC. Financement possible : CPF, France Travail, OPCO, paiement en plusieurs fois."
+  }
+}

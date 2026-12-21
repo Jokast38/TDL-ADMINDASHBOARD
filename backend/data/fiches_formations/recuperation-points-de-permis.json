@@ -1,0 +1,287 @@
+{
+  "slug": "recuperation-points-de-permis",
+  "formId": "points",
+  "formType": "Stage volontaire",
+  "category": "Récupération de points",
+  "article": "le",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Récupération de points"
+    }
+  ],
+  "seo": {
+    "title": "Stage de récupération de points à Épinay (93) | TDL Formation",
+    "description": "Stage agréé de récupération de points : jusqu'à 4 points en 2 jours (14 h). Centres à Épinay-sur-Seine et Creil, 6 sessions par mois. 200 €.",
+    "canonical": "https://www.tdl-formation.fr/formations/recuperation-points-de-permis"
+  },
+  "h1": "Stage de récupération de points",
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "lead": "Stage agréé par la préfecture pour récupérer jusqu'à 4 points sur votre permis de conduire en 2 jours. Places disponibles chaque semaine dans nos deux centres.",
+  "networkText": "Inscription rapide, convocation envoyée avant le stage et accompagnement pour vérifier votre solde de points avant de vous inscrire.",
+  "facts": [
+    {
+      "icon": "check",
+      "label": "Points",
+      "value": "Jusqu'à 4"
+    },
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "2 jours (14 h)"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "200 € TTC"
+    },
+    {
+      "icon": "calendar",
+      "label": "Sessions",
+      "value": "6 par mois"
+    },
+    {
+      "icon": "users",
+      "label": "Agrément",
+      "value": "Préfecture"
+    }
+  ],
+  "price": {
+    "amount": 200,
+    "label": "200 €",
+    "note": "TTC · non éligible au CPF"
+  },
+  "datesTitle": "Nos prochaines dates de stage",
+  "sessionHours": "2 jours consécutifs · 7 h par jour",
+  "presentationTitle": "Présentation du stage",
+  "presentation": [
+    "Le stage de sensibilisation à la sécurité routière permet de récupérer jusqu'à 4 points sur votre permis de conduire, dans la limite du plafond de votre permis. Il se déroule sur 2 jours consécutifs, soit 14 heures.",
+    "Il est animé par un formateur spécialisé en sécurité routière et un psychologue. Aucun examen ni contrôle de connaissances : il suffit d'être présent et de participer aux 2 journées complètes.",
+    "En bref : un stage de récupération de points dure 2 jours (14 heures) et permet de récupérer jusqu'à 4 points, le lendemain du dernier jour de stage. Chez TDL Formation, il coûte 200 € TTC, à Épinay-sur-Seine (93) ou à Creil (60).",
+    "Les règles à connaître : il faut avoir encore au moins 1 point sur son permis, on ne peut suivre qu'un stage par an, et le solde ne peut pas dépasser le plafond du permis (12 points, ou 6 points pour un permis probatoire de moins d'un an).",
+    "En permis probatoire, une infraction qui retire 3 points ou plus entraîne l'envoi d'une lettre 48N. Le stage devient alors obligatoire dans les 4 mois. Le suivre dans ce délai permet aussi de demander le remboursement de l'amende liée à l'infraction.",
+    "Les points sont récupérés dès le lendemain du stage, mais ils n'apparaissent sur le relevé qu'après l'enregistrement de l'attestation par l'administration, ce qui peut prendre plusieurs semaines."
+  ],
+  "stepsTitle": "Votre stage en 5 étapes",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "En ligne ou par téléphone",
+      "detail": "Choisissez votre date et votre centre. Nous vérifions avec vous que vous pouvez faire le stage (solde de points, délai depuis votre dernier stage)."
+    },
+    {
+      "title": "Convocation",
+      "short": "Avant le stage",
+      "detail": "Vous recevez votre convocation avec l'adresse, les horaires et les documents à apporter."
+    },
+    {
+      "title": "Jour 1",
+      "short": "7 heures",
+      "detail": "Échanges en groupe sur les comportements au volant et les facteurs de risque : vitesse, alcool, stupéfiants, fatigue, téléphone."
+    },
+    {
+      "title": "Jour 2",
+      "short": "7 heures",
+      "detail": "Ateliers et cas pratiques pour adopter une conduite plus sûre. Remise de l'attestation de stage à la fin de la journée."
+    },
+    {
+      "title": "Points crédités",
+      "short": "Le lendemain",
+      "detail": "Les points sont ajoutés à votre permis le lendemain du stage. Nous transmettons l'attestation à la préfecture."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Permis de conduire valide (solde d'au moins 1 point)",
+      "Pas de stage de récupération de points suivi depuis moins d'un an",
+      "Présence obligatoire aux 2 journées complètes"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Permis de conduire (original)",
+      "Lettre 48N pour un stage obligatoire (permis probatoire)"
+    ]
+  },
+  "modulesTitle": "Programme du stage",
+  "modules": [
+    {
+      "title": "Accueil et présentation",
+      "hours": "Jour 1",
+      "points": [
+        "Présentation du stage et des participants",
+        "Le permis à points et son fonctionnement"
+      ]
+    },
+    {
+      "title": "Les facteurs de risque au volant",
+      "hours": "Jour 1",
+      "points": [
+        "Vitesse et distances d'arrêt",
+        "Alcool et stupéfiants",
+        "Fatigue, somnolence et distractions"
+      ]
+    },
+    {
+      "title": "Comportement et perception du risque",
+      "hours": "Jour 1",
+      "points": [
+        "Analyse de situations de conduite",
+        "Échanges animés par le psychologue"
+      ]
+    },
+    {
+      "title": "Ateliers et cas pratiques",
+      "hours": "Jour 2",
+      "points": [
+        "Travail en petits groupes",
+        "Situations réelles d'accidents et leurs causes"
+      ]
+    },
+    {
+      "title": "Bilan et engagement",
+      "hours": "Jour 2",
+      "points": [
+        "Synthèse des 2 journées",
+        "Remise de l'attestation de stage"
+      ]
+    }
+  ],
+  "pricing": {
+    "intro": [
+      "Le stage de récupération de points dure 2 jours (14 heures) et permet de récupérer jusqu'à 4 points. Les points sont crédités le lendemain du stage.",
+      "Vous pouvez faire un stage volontaire une fois par an. En permis probatoire, un stage obligatoire peut vous être demandé par courrier (lettre 48N)."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "Points récupérés",
+      "Points crédités"
+    ],
+    "rows": [
+      {
+        "name": "Stage volontaire",
+        "sub": "Tous permis",
+        "cells": [
+          "2 jours · 14 h",
+          "Présentiel",
+          "Jusqu'à 4",
+          "Le lendemain"
+        ],
+        "price": "200 €",
+        "tone": "dark",
+        "current": true,
+        "href": "#reservation"
+      },
+      {
+        "name": "Stage obligatoire",
+        "sub": "Permis probatoire (48N)",
+        "cells": [
+          "2 jours · 14 h",
+          "Présentiel",
+          "Jusqu'à 4"
+        ],
+        "price": "200 €",
+        "tone": "gold",
+        "href": "#reservation"
+      }
+    ],
+    "note": "Prix TTC. Stage non éligible au CPF. Paiement en plusieurs fois possible."
+  },
+  "financingTitle": "Financer votre stage",
+  "financing": [
+    {
+      "title": "À titre personnel",
+      "text": "Paiement par vos soins, avec des facilités de paiement."
+    },
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible selon votre situation."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Si le permis est nécessaire à votre travail."
+    },
+    {
+      "title": "Pas de CPF",
+      "text": "Le stage de récupération de points n'est pas éligible au CPF."
+    }
+  ],
+  "reviews": [],
+  "gallery": [],
+  "handicap": {
+    "text": "Stage accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "faqTitle": "Questions fréquentes sur le stage de récupération de points",
+  "faq": [
+    {
+      "q": "Combien de points récupère-t-on avec un stage agréé ?",
+      "a": "Jusqu'à 4 points, dans la limite du plafond de votre permis (12 points, ou moins en permis probatoire)."
+    },
+    {
+      "q": "Le stage se déroule-t-il sur combien de jours ?",
+      "a": "Sur 2 jours consécutifs, soit 14 heures. La présence aux 2 journées complètes est obligatoire pour récupérer vos points."
+    },
+    {
+      "q": "Puis-je faire un stage volontaire même sans perte de points imminente ?",
+      "a": "Oui, dès que vous avez perdu des points et que votre permis est encore valide. Vous pouvez faire un stage volontaire une fois par an."
+    },
+    {
+      "q": "Quand mes points sont-ils crédités ?",
+      "a": "Le lendemain du dernier jour de stage. Nous transmettons votre attestation à la préfecture."
+    },
+    {
+      "q": "Où se déroulent les stages TDL Formation ?",
+      "a": "Dans nos centres d'Épinay-sur-Seine (93) et de Creil (60)."
+    },
+    {
+      "q": "Le stage est-il finançable par le CPF ?",
+      "a": "Non. Il peut être payé à titre personnel, avec des facilités de paiement, ou pris en charge par France Travail ou votre employeur selon votre situation."
+    },
+    {
+      "q": "Combien de stages de récupération de points peut-on faire ?",
+      "a": "Un seul stage par an au maximum. Par exemple, après un stage les 1er et 2 octobre, le suivant est possible à partir du 1er octobre de l'année suivante."
+    },
+    {
+      "q": "Le stage est-il remboursé en permis probatoire ?",
+      "a": "Le stage n'est pas remboursé, mais s'il est suivi dans les 4 mois après la lettre 48N, vous pouvez demander le remboursement de l'amende liée à l'infraction."
+    }
+  ],
+  "related": [
+    {
+      "label": "Formation continue VTC",
+      "href": "/formations/formation-continue-vtc"
+    },
+    {
+      "label": "Formation VTC",
+      "href": "/formations/formation-vtc"
+    },
+    {
+      "label": "Formation Taxi initiale",
+      "href": "/formations/formation-taxi-initiale"
+    },
+    {
+      "label": "Article : Récupération de point en 6 étapes",
+      "href": "/blog/recuperation-de-point"
+    },
+    {
+      "label": "Article : Lettre 48N",
+      "href": "/blog/lettre-48n"
+    },
+    {
+      "label": "Article : Barème retrait de points 2026",
+      "href": "/blog/bareme-retrait-de-points"
+    },
+    {
+      "label": "Article : Récupération de points automatique",
+      "href": "/blog/recuperation-de-points-automatique"
+    }
+  ]
+}

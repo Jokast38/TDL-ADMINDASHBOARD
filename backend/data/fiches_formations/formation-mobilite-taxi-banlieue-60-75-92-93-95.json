@@ -1,0 +1,278 @@
+{
+  "slug": "formation-mobilite-taxi-banlieue-60-75-92-93-95",
+  "article": "la",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "60, 75, 92, 93, 95",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "taxi",
+  "formType": "Mobilité Taxi banlieue",
+  "category": "Taxi",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Mobilité Taxi banlieue"
+    }
+  ],
+  "seo": {
+    "title": "Formation mobilité Taxi banlieue (60, 75, 92, 93, 95) | TDL Formation",
+    "description": "Formation mobilité pour chauffeurs de taxi qui changent de zone (60, 75, 92, 93, 95) : géographie, itinéraires, réglementation locale, préparation à l'examen. 50 h, 390 €.",
+    "canonical": "https://www.tdl-formation.fr/formations/formation-mobilite-taxi-banlieue-60-75-92-93-95"
+  },
+  "h1": "Formation mobilité Taxi banlieue",
+  "lead": "Vous avez votre carte professionnelle de taxi et voulez exercer dans une nouvelle zone ? Préparez l'examen de mobilité : géographie et itinéraires du nouveau territoire, réglementation locale, QCM et mise en situation.",
+  "networkText": "Une préparation de 50 heures centrée sur votre nouveau territoire, dans nos centres d'Épinay-sur-Seine et de Creil.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "50 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "390 € TTC"
+    },
+    {
+      "icon": "users",
+      "label": "Public",
+      "value": "Chauffeurs de taxi"
+    },
+    {
+      "icon": "calendar",
+      "label": "Zones",
+      "value": "60, 75, 92, 93, 95"
+    },
+    {
+      "icon": "check",
+      "label": "Examen",
+      "value": "QCM + pratique"
+    }
+  ],
+  "price": {
+    "amount": 390,
+    "label": "390 €",
+    "note": "TTC · paiement en plusieurs fois possible"
+  },
+  "sessionHours": "Dates sur demande",
+  "presentationTitle": "Changer de zone d'exercice",
+  "presentation": [
+    "La formation mobilité s'adresse aux chauffeurs de taxi titulaires de leur carte professionnelle qui veulent exercer dans une nouvelle zone (60, 75, 92, 93, 95).",
+    "Elle prépare à l'examen de mobilité : géographie et itinéraires du nouveau territoire, réglementation locale, puis un QCM et une mise en situation pratique.",
+    "En bref : un chauffeur de taxi qui veut exercer dans un autre département doit suivre une formation mobilité dans un centre agréé, puis demander une nouvelle carte professionnelle. TDL Formation propose cette préparation pour l'Oise (60), Paris (75), les Hauts-de-Seine (92), la Seine-Saint-Denis (93) et le Val-d'Oise (95).",
+    "Notre formation mobilité dure 50 heures et coûte 390 € TTC. Elle se déroule à Épinay-sur-Seine (93) ou à Creil (60).",
+    "Vous y apprenez la géographie et les itinéraires du nouveau territoire (grands axes, gares, aéroports, hôpitaux, lieux touristiques) et sa réglementation locale. La formation se termine par un QCM et une mise en situation pratique.",
+    "Bon à savoir : un chauffeur de taxi ne peut pas exercer dans plus de 4 départements. Après la formation, la demande de nouvelle carte se fait en ligne."
+  ],
+  "stepsTitle": "Votre changement de zone en 5 étapes",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Zone visée",
+      "detail": "Nous faisons le point sur votre carte et la zone où vous voulez exercer, puis vous inscrivons."
+    },
+    {
+      "title": "Territoire",
+      "short": "Géographie",
+      "detail": "Géographie, principaux lieux et itinéraires de votre nouvelle zone."
+    },
+    {
+      "title": "Réglementation",
+      "short": "Locale",
+      "detail": "Règles locales d'exercice du taxi dans la nouvelle zone."
+    },
+    {
+      "title": "Examen",
+      "short": "QCM + pratique",
+      "detail": "Un QCM puis une mise en situation pratique."
+    },
+    {
+      "title": "Nouvelle zone",
+      "short": "Vous exercez",
+      "detail": "Après la réussite, vous pouvez exercer dans votre nouvelle zone."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Être titulaire d'une carte professionnelle de taxi",
+      "Permis de conduire valide"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Carte professionnelle de taxi",
+      "Permis de conduire"
+    ]
+  },
+  "modulesTitle": "Programme de la formation mobilité",
+  "modules": [
+    {
+      "title": "Géographie du nouveau territoire",
+      "hours": "",
+      "points": [
+        "Communes, quartiers et lieux importants",
+        "Gares, aéroports, hôpitaux"
+      ]
+    },
+    {
+      "title": "Itinéraires",
+      "hours": "",
+      "points": [
+        "Principaux axes et trajets",
+        "Choix du meilleur itinéraire"
+      ]
+    },
+    {
+      "title": "Réglementation locale",
+      "hours": "",
+      "points": [
+        "Règles d'exercice dans la zone",
+        "Stationnement et prise en charge"
+      ]
+    },
+    {
+      "title": "Préparation à l'examen",
+      "hours": "",
+      "points": [
+        "Entraînement au QCM",
+        "Mise en situation pratique"
+      ]
+    }
+  ],
+  "financingTitle": "Financer votre formation",
+  "financing": [
+    {
+      "title": "À titre personnel",
+      "text": "Vous réglez par carte au moment de l'inscription."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Paiement fractionné possible avec Klarna."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement possible par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Un conseiller vous guide",
+      "text": "Nous étudions avec vous la meilleure solution de financement."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur la formation mobilité Taxi",
+  "faq": [
+    {
+      "q": "Qui peut suivre la formation mobilité ?",
+      "a": "Les chauffeurs de taxi titulaires de leur carte professionnelle qui veulent exercer dans une autre zone."
+    },
+    {
+      "q": "Combien dure la formation ?",
+      "a": "50 heures."
+    },
+    {
+      "q": "Comment se passe l'examen ?",
+      "a": "Un QCM puis une mise en situation pratique."
+    },
+    {
+      "q": "Combien coûte la formation mobilité ?",
+      "a": "390 € TTC, payables par carte en une fois ou en plusieurs fois avec Klarna."
+    },
+    {
+      "q": "Dans combien de départements un taxi peut-il exercer ?",
+      "a": "4 départements au maximum. Pour chaque nouveau département, il faut suivre la formation mobilité et demander une nouvelle carte professionnelle."
+    },
+    {
+      "q": "Qui peut suivre la formation mobilité taxi ?",
+      "a": "Les chauffeurs de taxi déjà titulaires de leur carte professionnelle qui veulent exercer dans une nouvelle zone (60, 75, 92, 93 ou 95)."
+    },
+    {
+      "q": "Combien coûte la formation mobilité chez TDL Formation ?",
+      "a": "390 € TTC, pour 50 heures de formation à Épinay-sur-Seine ou à Creil."
+    }
+  ],
+  "related": [
+    {
+      "label": "Formation Taxi initiale",
+      "href": "/formations/formation-taxi-initiale"
+    },
+    {
+      "label": "Formation continue Taxi",
+      "href": "/formations/formation-continue-taxi"
+    },
+    {
+      "label": "Passerelle VTC → Taxi",
+      "href": "/formations/formation-passerelle-vtc-vers-taxi"
+    },
+    {
+      "label": "Article : Taxi : changer de département en 4 étapes",
+      "href": "/blog/taxi-changer-de-departement"
+    },
+    {
+      "label": "Article : Maraude taxi et VTC",
+      "href": "/blog/maraude-taxi-vtc"
+    }
+  ],
+  "pricing": {
+    "intro": [
+      "La formation mobilité dure 50 heures et prépare l'examen pour exercer comme taxi dans une nouvelle zone (60, 75, 92, 93, 95).",
+      "Votre carte arrive à échéance ? Pensez à la formation continue Taxi."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Pour qui"
+    ],
+    "rows": [
+      {
+        "name": "Mobilité",
+        "sub": "Taxi banlieue",
+        "cells": [
+          "50 h",
+          "Présentiel",
+          "—",
+          "Changement de zone"
+        ],
+        "price": "390 €",
+        "tone": "dark",
+        "href": "#reservation",
+        "current": true
+      },
+      {
+        "name": "Formation continue",
+        "sub": "Renouvellement carte taxi",
+        "cells": [
+          "14 h",
+          "Présentiel",
+          "—",
+          "Chauffeurs de taxi"
+        ],
+        "price": "200 €",
+        "tone": "gold",
+        "href": "/formations/formation-continue-taxi"
+      },
+      {
+        "name": "Taxi initiale",
+        "sub": "Carte taxi",
+        "cells": [
+          "66 h",
+          "Présentiel",
+          "Éligible",
+          "Futurs chauffeurs"
+        ],
+        "price": "1 490 €",
+        "tone": "stone",
+        "href": "/formations/formation-taxi-initiale"
+      }
+    ],
+    "note": "Prix TTC. Paiement par carte, en une fois ou en plusieurs fois avec Klarna."
+  }
+}

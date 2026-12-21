@@ -1,0 +1,290 @@
+{
+  "slug": "formation-continue-vtc",
+  "article": "la",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "vtc",
+  "formType": "Formation continue VTC",
+  "category": "VTC",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Formation continue VTC"
+    }
+  ],
+  "seo": {
+    "title": "Formation continue VTC (renouvellement carte) | TDL Formation",
+    "description": "Formation continue VTC de 14 h, obligatoire tous les 5 ans pour renouveler votre carte professionnelle. 200 € TTC. Épinay-sur-Seine et Creil.",
+    "canonical": "https://www.tdl-formation.fr/formations/formation-continue-vtc"
+  },
+  "h1": "Formation continue VTC",
+  "lead": "La formation obligatoire de 14 heures pour renouveler votre carte professionnelle VTC tous les 5 ans (article R3120-8-2 du Code des transports).",
+  "networkText": "Formation de 14 heures en centre, attestation remise à la fin pour votre demande de renouvellement de carte.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "14 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "200 € TTC"
+    },
+    {
+      "icon": "calendar",
+      "label": "Obligatoire",
+      "value": "Tous les 5 ans"
+    },
+    {
+      "icon": "users",
+      "label": "Format",
+      "value": "Présentiel"
+    },
+    {
+      "icon": "check",
+      "label": "Remise",
+      "value": "Attestation"
+    }
+  ],
+  "price": {
+    "amount": 200,
+    "label": "200 €",
+    "note": "TTC · paiement en plusieurs fois possible"
+  },
+  "sessionHours": "2 jours · 7 h par jour",
+  "presentationTitle": "Pourquoi la formation continue VTC ?",
+  "presentation": [
+    "Pour garder votre carte professionnelle, vous devez suivre une formation continue de 14 heures tous les 5 ans dans un centre agréé (article R3120-8-2 du Code des transports).",
+    "La formation fait le point sur la réglementation du transport public particulier de personnes (T3P) et du VTC, la sécurité routière, et propose des modules d'anglais professionnel, de gestion et de développement commercial.",
+    "En bref : la carte professionnelle VTC est valable 5 ans. Pour la renouveler, chaque chauffeur doit suivre un stage de formation continue de 14 heures, sur 2 jours, dans un centre agréé, environ 3 mois avant la date de fin de validité de sa carte.",
+    "Chez TDL Formation, ce stage coûte 200 € TTC et se déroule à Épinay-sur-Seine (93) ou à Creil (60). Vous repartez avec l'attestation de formation continue, à joindre à votre demande de renouvellement en ligne.",
+    "Le programme met à jour vos connaissances sur la réglementation du T3P et du VTC, la sécurité routière et la prévention des discriminations et des violences sexuelles et sexistes. Il comprend aussi des modules d'anglais professionnel, de gestion et de développement commercial pour faire progresser votre activité.",
+    "Il n'y a pas d'examen à la fin du stage : la présence aux 14 heures suffit pour obtenir l'attestation. Pensez à vous inscrire tôt : sans attestation, la carte ne peut pas être renouvelée et vous ne pouvez plus exercer une fois sa date dépassée."
+  ],
+  "stepsTitle": "Votre renouvellement en 5 étapes",
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Date et centre",
+      "detail": "Vous choisissez votre date et votre centre. Nous vérifions avec vous la date d'expiration de votre carte."
+    },
+    {
+      "title": "Jour 1",
+      "short": "7 heures",
+      "detail": "Réglementation du T3P et du VTC, actualités et obligations du conducteur."
+    },
+    {
+      "title": "Jour 2",
+      "short": "7 heures",
+      "detail": "Sécurité routière et modules au choix : anglais professionnel, gestion ou développement commercial."
+    },
+    {
+      "title": "Attestation",
+      "short": "Fin de formation",
+      "detail": "Vous recevez votre attestation de formation continue, indispensable au renouvellement."
+    },
+    {
+      "title": "Renouvellement",
+      "short": "Carte VTC",
+      "detail": "Vous joignez l'attestation à votre demande de renouvellement de carte professionnelle."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Être titulaire d'une carte professionnelle VTC",
+      "Présence obligatoire aux 14 heures de formation"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Carte professionnelle VTC",
+      "Permis de conduire"
+    ]
+  },
+  "modulesTitle": "Programme de la formation continue VTC",
+  "modules": [
+    {
+      "title": "Réglementation du T3P et du VTC",
+      "hours": "",
+      "points": [
+        "Évolutions de la réglementation",
+        "Obligations du conducteur VTC",
+        "Contrôles et sanctions"
+      ]
+    },
+    {
+      "title": "Sécurité routière",
+      "hours": "",
+      "points": [
+        "Règles de conduite et prévention des risques",
+        "Comportement au volant"
+      ]
+    },
+    {
+      "title": "Anglais professionnel (option)",
+      "hours": "",
+      "points": [
+        "Accueil et échanges avec une clientèle étrangère"
+      ]
+    },
+    {
+      "title": "Gestion (option)",
+      "hours": "",
+      "points": [
+        "Suivi de l'activité",
+        "Obligations comptables et fiscales"
+      ]
+    },
+    {
+      "title": "Développement commercial (option)",
+      "hours": "",
+      "points": [
+        "Fidéliser sa clientèle",
+        "Développer son activité"
+      ]
+    }
+  ],
+  "financingTitle": "Financer votre formation continue",
+  "financing": [
+    {
+      "title": "À titre personnel",
+      "text": "Vous réglez par carte au moment de l'inscription."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Paiement fractionné possible avec Klarna."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement possible par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Un conseiller vous guide",
+      "text": "Nous étudions avec vous la meilleure solution de financement."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur la formation continue VTC",
+  "faq": [
+    {
+      "q": "La formation continue VTC est-elle obligatoire ?",
+      "a": "Oui. Pour renouveler votre carte professionnelle VTC, vous devez suivre une formation continue de 14 heures tous les 5 ans (article R3120-8-2 du Code des transports)."
+    },
+    {
+      "q": "Combien dure la formation ?",
+      "a": "14 heures, en centre à Épinay-sur-Seine ou à Creil."
+    },
+    {
+      "q": "Combien coûte la formation continue VTC ?",
+      "a": "200 € TTC, payables par carte en une fois ou en plusieurs fois avec Klarna."
+    },
+    {
+      "q": "Y a-t-il un examen ?",
+      "a": "Non. Vous recevez une attestation de formation à la fin, à joindre à votre demande de renouvellement."
+    },
+    {
+      "q": "Quand faire la formation continue VTC ?",
+      "a": "Environ 3 mois avant la fin de validité de votre carte professionnelle, qui dure 5 ans. Cela laisse le temps de recevoir l'attestation et de faire la demande de renouvellement."
+    },
+    {
+      "q": "Y a-t-il un examen à la fin de la formation continue ?",
+      "a": "Non. Il faut suivre les 14 heures en entier ; l'attestation vous est remise à la fin du stage."
+    },
+    {
+      "q": "Que se passe-t-il si ma carte VTC a expiré ?",
+      "a": "Vous ne pouvez plus exercer tant que la carte n'est pas renouvelée. Contactez-nous au 01 80 90 72 49 : nous vous indiquons la démarche selon votre situation."
+    }
+  ],
+  "related": [
+    {
+      "label": "Formation VTC",
+      "href": "/formations/formation-vtc"
+    },
+    {
+      "label": "Formation continue Taxi",
+      "href": "/formations/formation-continue-taxi"
+    },
+    {
+      "label": "Passerelle Taxi → VTC",
+      "href": "/formations/formation-passerelle-taxi-vtc"
+    },
+    {
+      "label": "Article : Renouvellement carte VTC",
+      "href": "/blog/renouvellement-carte-vtc"
+    },
+    {
+      "label": "Article : Visite médicale VTC",
+      "href": "/blog/visite-medicale-vtc"
+    },
+    {
+      "label": "Article : Maraude taxi et VTC",
+      "href": "/blog/maraude-taxi-vtc"
+    }
+  ],
+  "pricing": {
+    "intro": [
+      "La formation continue VTC dure 14 heures et est obligatoire tous les 5 ans pour renouveler votre carte professionnelle.",
+      "Vous n'avez pas encore votre carte ? Découvrez la formation VTC initiale, en centre ou en ligne."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Pour qui"
+    ],
+    "rows": [
+      {
+        "name": "Formation continue",
+        "sub": "Renouvellement carte VTC",
+        "cells": [
+          "14 h",
+          "Présentiel",
+          "—",
+          "Chauffeurs VTC"
+        ],
+        "price": "200 €",
+        "tone": "dark",
+        "href": "#reservation",
+        "current": true
+      },
+      {
+        "name": "Formation VTC",
+        "sub": "Carte VTC",
+        "cells": [
+          "50 h",
+          "Présentiel",
+          "Éligible",
+          "Futurs chauffeurs"
+        ],
+        "price": "1 650 €",
+        "tone": "gold",
+        "href": "/formations/formation-vtc"
+      },
+      {
+        "name": "Passerelle",
+        "sub": "Taxi → VTC",
+        "cells": [
+          "—",
+          "Présentiel",
+          "Éligible",
+          "Chauffeurs de taxi"
+        ],
+        "price": "790 €",
+        "tone": "stone",
+        "href": "/formations/formation-passerelle-taxi-vtc"
+      }
+    ],
+    "note": "Prix TTC. Paiement par carte, en une fois ou en plusieurs fois avec Klarna."
+  }
+}

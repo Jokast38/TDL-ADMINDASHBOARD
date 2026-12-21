@@ -1,0 +1,277 @@
+{
+  "slug": "ssiap-2-chef-dequipe-securite-incendie",
+  "article": "le",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "ssiap",
+  "formType": "SSIAP 2 – Chef d'équipe",
+  "category": "SSIAP",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "SSIAP 2 – Chef d'équipe sécurité incendie"
+    }
+  ],
+  "seo": {
+    "title": "Formation SSIAP 2 chef d'équipe sécurité incendie | TDL Formation",
+    "description": "Formation SSIAP 2 chef d'équipe sécurité incendie : prérequis SSIAP 1, tarif sur devis selon votre profil. Épinay-sur-Seine (93) et Creil (60).",
+    "canonical": "https://www.tdl-formation.fr/formations/ssiap-2-chef-dequipe-securite-incendie"
+  },
+  "h1": "SSIAP 2 – Chef d'équipe sécurité incendie",
+  "lead": "Formation de chef d'équipe sécurité incendie pour encadrer la sécurité incendie dans les établissements recevant du public (ERP) et les immeubles de grande hauteur (IGH). Prérequis : SSIAP 1 et une expérience professionnelle minimale.",
+  "networkText": "Tarif communiqué sur devis selon votre profil. Un conseiller étudie votre parcours et vos prérequis.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "70 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "Sur devis"
+    },
+    {
+      "icon": "check",
+      "label": "Prérequis",
+      "value": "SSIAP 1"
+    },
+    {
+      "icon": "users",
+      "label": "Format",
+      "value": "Présentiel"
+    },
+    {
+      "icon": "calendar",
+      "label": "Recyclage",
+      "value": "Tous les 3 ans"
+    }
+  ],
+  "price": {
+    "amount": null,
+    "label": "Sur devis",
+    "note": "Tarif selon votre profil"
+  },
+  "sessionHours": "Dates sur demande",
+  "presentationTitle": "Le SSIAP 2",
+  "presentation": [
+    "Le SSIAP 2 forme au poste de chef d'équipe sécurité incendie dans les services de sécurité incendie des ERP et des IGH.",
+    "La formation est accessible aux titulaires du SSIAP 1 qui ont une expérience professionnelle minimale. Le tarif est communiqué sur devis, selon votre profil.",
+    "En bref : le SSIAP 2 est le diplôme de chef d'équipe de sécurité incendie. Pour se présenter à l'examen, il faut être titulaire du SSIAP 1, avoir exercé comme agent de sécurité incendie au moins 1 607 heures sur les 24 derniers mois, une aptitude médicale et un secourisme en cours de validité.",
+    "Chez TDL Formation, la formation SSIAP 2 dure 70 heures, à Épinay-sur-Seine (93) ou à Creil (60). Le tarif est établi sur devis selon votre profil et votre financement.",
+    "Le chef d'équipe encadre les agents SSIAP 1 : il organise les rondes, dirige l'équipe lors d'une intervention, assure la formation du personnel et tient à jour les registres. Il fait le lien entre son équipe et le chef de service.",
+    "Comme pour le SSIAP 1, un recyclage est obligatoire tous les 3 ans, et une remise à niveau est demandée après plus de 3 ans sans exercer."
+  ],
+  "stepsTitle": "Votre parcours vers le SSIAP 2",
+  "steps": [
+    {
+      "title": "Devis",
+      "short": "Selon votre profil",
+      "detail": "Nous étudions votre parcours, vérifions vos prérequis et vous envoyons un devis."
+    },
+    {
+      "title": "Inscription",
+      "short": "Dossier",
+      "detail": "Nous montons votre dossier et vous inscrivons à une session."
+    },
+    {
+      "title": "Formation",
+      "short": "70 heures",
+      "detail": "Encadrement, réglementation, prévention et gestion des situations d'urgence."
+    },
+    {
+      "title": "Examen",
+      "short": "Devant un jury",
+      "detail": "Vous passez l'examen devant un jury."
+    },
+    {
+      "title": "Diplôme",
+      "short": "SSIAP 2",
+      "detail": "En cas de réussite, vous obtenez le diplôme SSIAP 2. Il se recycle tous les 3 ans."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Être titulaire du SSIAP 1",
+      "Expérience professionnelle minimale dans la sécurité incendie",
+      "Aptitude médicale",
+      "Bonne maîtrise du français écrit et oral"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "Diplôme SSIAP 1",
+      "Justificatifs d'expérience professionnelle",
+      "Photo d'identité récente"
+    ]
+  },
+  "modulesTitle": "Programme du SSIAP 2",
+  "modules": [
+    {
+      "title": "Rôle et missions du chef d'équipe",
+      "hours": "",
+      "points": [
+        "Gestion de l'équipe de sécurité",
+        "Organisation des rondes"
+      ]
+    },
+    {
+      "title": "Manipulation du système de sécurité incendie",
+      "hours": "",
+      "points": [
+        "Tableau de signalisation",
+        "Mise en sécurité du bâtiment"
+      ]
+    },
+    {
+      "title": "Hygiène et sécurité du travail",
+      "hours": "",
+      "points": [
+        "Prévention des risques",
+        "Règles applicables"
+      ]
+    },
+    {
+      "title": "Chef du poste central de sécurité",
+      "hours": "",
+      "points": [
+        "Gestion du PC sécurité en situation de crise",
+        "Accueil des secours"
+      ]
+    }
+  ],
+  "financingTitle": "Financer votre SSIAP 2",
+  "financing": [
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Devis personnalisé",
+      "text": "Tarif communiqué selon votre profil."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur le SSIAP 2",
+  "faq": [
+    {
+      "q": "Quels sont les prérequis du SSIAP 2 ?",
+      "a": "Être titulaire du SSIAP 1 et avoir une expérience professionnelle minimale."
+    },
+    {
+      "q": "Combien coûte le SSIAP 2 ?",
+      "a": "Le tarif est communiqué sur devis, selon votre profil. Appelez-nous au 01 80 90 72 49."
+    },
+    {
+      "q": "Faut-il recycler le diplôme ?",
+      "a": "Oui, les diplômes SSIAP se recyclent tous les 3 ans."
+    },
+    {
+      "q": "Où se déroule la formation ?",
+      "a": "Dans nos centres d'Épinay-sur-Seine (93) et de Creil (60)."
+    },
+    {
+      "q": "Combien d'heures d'expérience faut-il pour le SSIAP 2 ?",
+      "a": "Au moins 1 607 heures comme agent de sécurité incendie sur les 24 derniers mois, en plus du SSIAP 1."
+    },
+    {
+      "q": "Comment se déroule l'examen SSIAP 2 ?",
+      "a": "L'examen comporte trois épreuves, à la fin de la formation. Notre article sur l'examen SSIAP 2 détaille chacune d'elles et la méthode pour les réussir."
+    }
+  ],
+  "related": [
+    {
+      "label": "SSIAP 1 – Agent de sécurité incendie",
+      "href": "/formations/ssiap-1-agent-de-securite-incendie"
+    },
+    {
+      "label": "SSIAP 3 – Chef de service sécurité incendie",
+      "href": "/formations/ssiap-3-chef-de-service-securite-incendie"
+    },
+    {
+      "label": "Article : Examen SSIAP 2 : 3 épreuves",
+      "href": "/blog/examen-ssiap-2"
+    },
+    {
+      "label": "Article : SSIAP 1 : devenir agent",
+      "href": "/blog/ssiap-1"
+    },
+    {
+      "label": "Article : Prérequis SSIAP 3",
+      "href": "/blog/prerequis-ssiap-3"
+    }
+  ],
+  "pricing": {
+    "intro": [
+      "Le SSIAP 2 est proposé sur devis, selon votre profil et votre expérience.",
+      "Les diplômes SSIAP se recyclent tous les 3 ans."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Pour qui"
+    ],
+    "rows": [
+      {
+        "name": "SSIAP 1",
+        "sub": "Agent de sécurité incendie",
+        "cells": [
+          "67 h",
+          "Présentiel",
+          "Éligible",
+          "Débutants"
+        ],
+        "price": "980 €",
+        "tone": "gold",
+        "href": "/formations/ssiap-1-agent-de-securite-incendie"
+      },
+      {
+        "name": "SSIAP 2",
+        "sub": "Chef d'équipe",
+        "cells": [
+          "70 h",
+          "Présentiel",
+          "—",
+          "Titulaires SSIAP 1"
+        ],
+        "price": "Sur devis",
+        "tone": "dark",
+        "href": "#reservation",
+        "current": true
+      },
+      {
+        "name": "SSIAP 3",
+        "sub": "Chef de service",
+        "cells": [
+          "216 h",
+          "Présentiel",
+          "—",
+          "Titulaires SSIAP 2"
+        ],
+        "price": "Sur devis",
+        "tone": "stone",
+        "href": "/formations/ssiap-3-chef-de-service-securite-incendie"
+      }
+    ],
+    "note": "Prix TTC. Tarif SSIAP 2 et 3 communiqué sur devis."
+  }
+}

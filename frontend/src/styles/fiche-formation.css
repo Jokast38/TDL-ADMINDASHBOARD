@@ -13,3 +13,12 @@ body{margin:0;background:#FFFFFF;color:#0A0A0A}
 /* Mobile : les bulles de chat et de contact du site remontent au-dessus de la
    barre « Appeler / Réserver ma formation » de la fiche. */
 @media (max-width: 767px){html:has(.tdl-fp) .fixed.bottom-5{bottom:150px}html:has(.tdl-fp) .fixed.bottom-24{bottom:216px}}
+/* Page contact (maquette contact.html d'Ayoub). */
+.tdl-field textarea{border:1px solid #DADADA;border-radius:8px;padding:12px;font:inherit;font-size:15px;background:#fff;color:#0a0a0a;resize:vertical;min-height:140px}
+.tdl-field textarea:focus{outline:2px solid #0A0A0A;outline-offset:1px}
+.tdl-contact__consent{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#3a3a3a}
+.tdl-contact__consent input{margin-top:3px;width:18px;height:18px;flex-shrink:0}
+.tdl-fp__callback .tdl-btn{width:100%;margin-top:10px}
+.tdl-fp__checks a{color:inherit;text-decoration:underline}
+.tdl-dates__more{width:100%;margin-top:12px}
+.tdl-fp__price-amount.tdl-contact__tel{font-size:32px;white-space:nowrap}

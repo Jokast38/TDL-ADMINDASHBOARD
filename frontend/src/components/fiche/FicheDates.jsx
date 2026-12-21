@@ -1,6 +1,7 @@
 // « Nos prochaines dates de formation » (maquette d'Ayoub), avec les vraies
 // sessions de l'agenda. « Réserver » pré-remplit le formulaire de
 // réservation plus bas (formation, centre, session).
+import { useState } from "react";
 import { CENTRES, libelleSession, TEL } from "@/components/fiche/ficheConfig";
 
 const STATUTS = {
@@ -9,6 +10,10 @@ const STATUTS = {
   tbc: { label: "Sous réserve", cls: "is-tbc" },
   full: { label: "Complet", cls: "is-full" },
 };
+
+// Le stage de points a plus de 200 dates à venir : on n'en montre que
+// DATES_VISIBLES par centre, le reste derrière « Voir les autres dates ».
+const DATES_VISIBLES = 6;
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const aVenir = (liste = []) => liste.filter((s) => !s.endISO || s.endISO >= aujourdhui());
@@ -24,6 +29,7 @@ export function choisirSession(detail) {
 }
 
 export default function FicheDates({ sessions, heures, formId, formType, chargement }) {
+  const [ouverts, setOuverts] = useState({});
   if (chargement) return <p className="tdl-fp__fin-cta">Chargement des prochaines dates…</p>;
   if (CENTRES.every((c) => !aVenir(sessions[c.id]).length)) {
     return (
@@ -37,6 +43,9 @@ export default function FicheDates({ sessions, heures, formId, formType, chargem
       {CENTRES.filter((c) => aVenir(sessions[c.id]).length).map((c) => {
         const liste = aVenir(sessions[c.id]);
         const prochaine = liste.findIndex((s) => s.status !== "full" && !enCours(s));
+        // Toujours montrer la prochaine session réservable, même au-delà de la limite.
+        const limite = ouverts[c.id] ? liste.length : Math.max(DATES_VISIBLES, prochaine + 1);
+        const cachees = liste.length - limite;
         return (
           <div key={c.id} className="tdl-dates__col">
             <div className="tdl-dates__head">
@@ -51,7 +60,7 @@ export default function FicheDates({ sessions, heures, formId, formType, chargem
               </div>
             </div>
             <ol className="tdl-dates__list">
-              {liste.map((s, i) => {
+              {liste.slice(0, limite).map((s, i) => {
                 const demarree = enCours(s);
                 const statut = demarree ? { label: "En cours", cls: "is-tbc" } : STATUTS[s.status] || null;
                 const estProchaine = i === prochaine;
@@ -78,6 +87,12 @@ export default function FicheDates({ sessions, heures, formId, formType, chargem
                 );
               })}
             </ol>
+            {cachees > 0 && (
+              <button type="button" className="tdl-btn tdl-btn--outline tdl-dates__more" data-testid={`dates-plus-${c.id}`}
+                onClick={() => setOuverts((o) => ({ ...o, [c.id]: true }))}>
+                Voir {cachees > 1 ? `les ${cachees} autres dates` : "l'autre date"}
+              </button>
+            )}
           </div>
         );
       })}

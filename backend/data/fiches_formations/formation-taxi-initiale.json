@@ -1,0 +1,373 @@
+{
+  "slug": "formation-taxi-initiale",
+  "formId": "taxi",
+  "formType": "Formation initiale Taxi",
+  "category": "Taxi",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Formation Taxi initiale"
+    }
+  ],
+  "seo": {
+    "title": "Formation Taxi initiale à Épinay-sur-Seine (93) | TDL Formation",
+    "description": "Formation Taxi initiale de 66 h pour préparer l'examen de conducteur de taxi. Centres à Épinay-sur-Seine et Creil. 1 490 €, éligible CPF.",
+    "canonical": "https://www.tdl-formation.fr/formations/formation-taxi-initiale"
+  },
+  "h1": "Formation Taxi initiale",
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "lead": "Préparez l'examen de conducteur de taxi : réglementation du transport public particulier de personnes (T3P), connaissance du territoire, gestion et conduite en situation réelle. 95 % de réussite à l'examen.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "66 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "1 490 € TTC"
+    },
+    {
+      "icon": "calendar",
+      "label": "Sessions",
+      "value": "2 par mois"
+    },
+    {
+      "icon": "users",
+      "label": "Groupes",
+      "value": "15 max."
+    },
+    {
+      "icon": "check",
+      "label": "Réussite",
+      "value": "95 %"
+    }
+  ],
+  "price": {
+    "amount": 1490,
+    "label": "1 490 €",
+    "note": "TTC · CPF, France Travail, OPCO"
+  },
+  "sessionHours": "Du lundi au vendredi",
+  "presentation": [
+    "Le chauffeur de taxi transporte des clients à bord d'un véhicule équipé d'un taximètre. Contrairement au VTC, il peut stationner sur les emplacements réservés et prendre des clients sans réservation dans sa zone.",
+    "Notre formation vous prépare aux épreuves théoriques et pratiques de l'examen, avec des formateurs agréés par la préfecture, des examens blancs et un suivi de votre dossier jusqu'à la carte professionnelle.",
+    "En bref : pour devenir chauffeur de taxi, il faut réussir l'examen taxi de la Chambre de métiers et de l'artisanat (CMA), puis obtenir sa carte professionnelle auprès de la préfecture. La formation taxi initiale de TDL Formation dure 66 heures, coûte 1 490 € TTC et est éligible au CPF.",
+    "Elle a lieu à Épinay-sur-Seine (93) et à Creil (60), en groupes de 15 stagiaires au maximum. 95 % de nos stagiaires réussissent l'examen.",
+    "L'examen comprend d'abord sept épreuves écrites : cinq épreuves communes aux taxis et aux VTC (réglementation, gestion, sécurité routière, français, anglais) et deux épreuves propres au taxi, sur la réglementation nationale et locale et la connaissance du territoire. Vient ensuite l'épreuve pratique : un parcours de conduite avec un client, où l'on évalue aussi la facturation et l'usage du terminal de paiement.",
+    "Pour s'inscrire à l'examen taxi, il faut notamment avoir le permis B depuis 3 ans (2 ans après la conduite accompagnée), un avis médical favorable d'un médecin agréé et une attestation de secourisme PSC1 de moins de 2 ans.",
+    "Le taxi peut prendre des clients dans la rue et sur les stations de sa zone, avec un taximètre et des tarifs réglementés. La carte professionnelle est valable 5 ans et se renouvelle après une formation continue de 14 heures."
+  ],
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Dossier et financement",
+      "detail": "Nous vérifions avec vous les conditions d'accès, montons votre dossier de financement (CPF, France Travail, OPCO) et vous inscrivons à la session."
+    },
+    {
+      "title": "Formation",
+      "short": "66 h en centre",
+      "detail": "Cours théoriques, entraînement sur QCM, examens blancs corrigés et séances de conduite en situation réelle avec un formateur."
+    },
+    {
+      "title": "Examen théorique",
+      "short": "Admissibilité",
+      "detail": "Épreuves écrites (QCM et questions courtes) organisées par la Chambre de Métiers et de l'Artisanat. Nous vous inscrivons à la date d'examen."
+    },
+    {
+      "title": "Examen pratique",
+      "short": "Admission",
+      "detail": "Mise en situation de conduite avec un client, sur un parcours et un véhicule taxi."
+    },
+    {
+      "title": "Carte pro",
+      "short": "Vous démarrez",
+      "detail": "Après la réussite, notre équipe suit votre demande de carte professionnelle en ligne jusqu'à l'obtention."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Permis B depuis plus de 3 ans (2 ans en cas de conduite accompagnée)",
+      "Casier judiciaire compatible avec l'exercice de la profession",
+      "Bonne compréhension du français écrit et oral"
+    ],
+    "documents": [
+      "Pièce d'identité ou titre de séjour en cours de validité",
+      "Justificatif de domicile de moins de 3 mois",
+      "Copie du permis de conduire",
+      "Photo d'identité récente"
+    ]
+  },
+  "modules": [
+    {
+      "title": "Réglementation du transport public particulier de personnes (T3P)",
+      "hours": "",
+      "points": [
+        "Cadre légal des taxis, VTC et VMDTR",
+        "Obligations du conducteur",
+        "Sanctions et contrôles"
+      ]
+    },
+    {
+      "title": "Gestion",
+      "hours": "",
+      "points": [
+        "Statuts juridiques et création d'entreprise",
+        "Comptabilité et calcul du coût de revient",
+        "Charges sociales et fiscalité"
+      ]
+    },
+    {
+      "title": "Sécurité routière",
+      "hours": "",
+      "points": [
+        "Règles du code de la route",
+        "Conduite préventive",
+        "Gestion des situations à risque"
+      ]
+    },
+    {
+      "title": "Français et anglais",
+      "hours": "",
+      "points": [
+        "Compréhension de textes",
+        "Expression écrite",
+        "Vocabulaire anglais du transport de clients"
+      ]
+    },
+    {
+      "title": "Réglementation nationale et locale du taxi",
+      "hours": "",
+      "points": [
+        "Taximètre et tarifs réglementés",
+        "Zones de prise en charge",
+        "Connaissance du territoire et des principaux lieux"
+      ]
+    },
+    {
+      "title": "Pratique et examens blancs",
+      "hours": "",
+      "points": [
+        "Conduite en situation réelle",
+        "Relation client",
+        "Examens blancs corrigés en conditions réelles"
+      ]
+    }
+  ],
+  "exam": {
+    "rows": [
+      {
+        "code": "A",
+        "subject": "Réglementation du T3P, prévention des discriminations et des violences sexuelles et sexistes",
+        "duration": "45 min",
+        "coef": "3"
+      },
+      {
+        "code": "B",
+        "subject": "Gestion",
+        "duration": "45 min",
+        "coef": "2"
+      },
+      {
+        "code": "C",
+        "subject": "Sécurité routière",
+        "duration": "30 min",
+        "coef": "3"
+      },
+      {
+        "code": "D",
+        "subject": "Français",
+        "duration": "30 min",
+        "coef": "2"
+      },
+      {
+        "code": "E",
+        "subject": "Anglais (niveau A2)",
+        "duration": "30 min",
+        "coef": "1"
+      },
+      {
+        "code": "F",
+        "subject": "Connaissance du territoire et réglementation locale",
+        "duration": "—",
+        "coef": "—"
+      },
+      {
+        "code": "G",
+        "subject": "Réglementation nationale taxi",
+        "duration": "—",
+        "coef": "—"
+      }
+    ],
+    "notes": [
+      "Admissibilité : moyenne pondérée d'au moins 10/20, sans note inférieure à 6/20 (4/20 en anglais).",
+      "Admission : parcours de conduite d'au moins 20 minutes, avec accueil du client, connaissance du territoire et facturation, réussi à partir de 12/20."
+    ],
+    "source": "Examen organisé par la Chambre de métiers et de l'artisanat (CMA). Barème : arrêté du 6 avril 2017 modifié relatif aux programmes et à l'évaluation des épreuves des examens taxi, VTC et VMDTR."
+  },
+  "pricing": {
+    "intro": [
+      "L'examen de conducteur de taxi comprend une épreuve théorique (admissibilité) puis une épreuve pratique (admission). Nous vous préparons aux deux, avec un accompagnement jusqu'à la carte professionnelle.",
+      "Pour conserver sa carte, le chauffeur de taxi doit suivre une formation continue tous les 5 ans dans un centre agréé."
+    ],
+    "columns": [
+      "Durée",
+      "Format",
+      "CPF",
+      "Pour qui"
+    ],
+    "rows": [
+      {
+        "name": "Taxi initiale",
+        "sub": "Théorie + pratique",
+        "cells": [
+          "66 h",
+          "Présentiel",
+          "Éligible",
+          "Futurs chauffeurs"
+        ],
+        "price": "1 490 €",
+        "tone": "dark",
+        "current": true,
+        "href": "#reservation"
+      },
+      {
+        "name": "Passerelle",
+        "sub": "VTC → Taxi",
+        "cells": [
+          "14 h",
+          "Présentiel",
+          "—",
+          "Titulaires carte VTC"
+        ],
+        "price": "790 €",
+        "tone": "gold",
+        "href": "/formations/formation-passerelle-vtc-vers-taxi"
+      },
+      {
+        "name": "Mobilité",
+        "sub": "Taxi banlieue",
+        "cells": [
+          "50 h",
+          "Présentiel",
+          "—",
+          "Changement de zone"
+        ],
+        "price": "390 €",
+        "tone": "stone",
+        "href": "/formations/formation-mobilite-taxi-banlieue-60-75-92-93-95"
+      },
+      {
+        "name": "Formation continue",
+        "sub": "Renouvellement carte",
+        "cells": [
+          "14 h",
+          "Présentiel",
+          "—",
+          "Chauffeurs en activité"
+        ],
+        "price": "200 €",
+        "tone": "dark",
+        "href": "/formations/formation-continue-taxi"
+      }
+    ],
+    "note": "Prix TTC. Financement possible : CPF, France Travail, OPCO, paiement en plusieurs fois."
+  },
+  "financing": [
+    {
+      "title": "CPF",
+      "text": "La formation est éligible au Compte personnel de formation."
+    },
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "reviews": [],
+  "gallery": [],
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Nous étudions avec vous les adaptations possibles (supports, rythme, aménagement d'examen).",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "faq": [
+    {
+      "q": "Quelle est la différence entre la carte VTC et la carte professionnelle de taxi ?",
+      "a": "Le taxi peut stationner sur les emplacements réservés et prendre des clients sans réservation dans sa zone, avec un taximètre et des tarifs réglementés. Le VTC travaille uniquement sur réservation préalable."
+    },
+    {
+      "q": "Puis-je passer de VTC à Taxi (ou l'inverse) ?",
+      "a": "Oui. Si vous avez déjà une carte professionnelle, vous ne repassez que les épreuves spécifiques. Nous proposons une formation passerelle VTC → Taxi."
+    },
+    {
+      "q": "Quel est le taux de réussite à l'examen taxi chez TDL ?",
+      "a": "95 % de nos stagiaires réussissent l'examen de conducteur de taxi. Nos indicateurs de résultats sont publiés dans le cadre de notre certification Qualiopi."
+    },
+    {
+      "q": "La demande de carte professionnelle est-elle accompagnée ?",
+      "a": "Oui. Notre équipe suit votre dossier jusqu'à l'obtention de votre carte professionnelle."
+    },
+    {
+      "q": "La formation Taxi est-elle finançable par le CPF ?",
+      "a": "Oui, la formation est éligible au CPF. Elle peut aussi être financée par France Travail ou un OPCO selon votre situation."
+    },
+    {
+      "q": "Faut-il le PSC1 pour passer l'examen taxi ?",
+      "a": "Oui. Pour l'examen taxi, il faut une attestation PSC1 (prévention et secours civiques de niveau 1) de moins de 2 ans, en plus du permis B depuis 3 ans et d'un avis médical favorable."
+    },
+    {
+      "q": "Quelle est la différence entre l'examen taxi et l'examen VTC ?",
+      "a": "Les cinq premières épreuves écrites sont communes. Le taxi passe ensuite deux épreuves sur la réglementation taxi et la connaissance du territoire, et son épreuve pratique évalue aussi la facturation avec le taximètre."
+    },
+    {
+      "q": "Où se déroule la formation taxi ?",
+      "a": "Dans nos centres d'Épinay-sur-Seine (93), au 59 avenue Joffre, et de Creil (60)."
+    }
+  ],
+  "related": [
+    {
+      "label": "Passerelle VTC → Taxi",
+      "href": "/formations/formation-passerelle-vtc-vers-taxi"
+    },
+    {
+      "label": "Formation continue Taxi",
+      "href": "/formations/formation-continue-taxi"
+    },
+    {
+      "label": "Mobilité Taxi banlieue",
+      "href": "/formations/formation-mobilite-taxi-banlieue-60-75-92-93-95"
+    },
+    {
+      "label": "Formation VTC",
+      "href": "/formations/formation-vtc"
+    },
+    {
+      "label": "Article : Maraude taxi et VTC",
+      "href": "/blog/maraude-taxi-vtc"
+    },
+    {
+      "label": "Article : Taxi : changer de département",
+      "href": "/blog/taxi-changer-de-departement"
+    },
+    {
+      "label": "Article : Anglais examen VTC et taxi",
+      "href": "/blog/anglais-examen-vtc"
+    }
+  ],
+  "networkText": "Plus qu'une préparation à l'examen, nous vous accompagnons jusqu'à la carte professionnelle : financement, demande de carte en ligne et conseils pour démarrer votre activité."
+}

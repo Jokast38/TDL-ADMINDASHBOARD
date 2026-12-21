@@ -1,0 +1,244 @@
+{
+  "slug": "titre-professionnel-conseiller-de-vente",
+  "article": "le",
+  "reviews": [],
+  "gallery": [],
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "formId": "vente",
+  "formType": "Titre professionnel Conseiller de vente",
+  "category": "Vente",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Titre professionnel Conseiller de vente"
+    }
+  ],
+  "seo": {
+    "title": "Titre professionnel Conseiller de vente | TDL Formation",
+    "description": "Formation au titre professionnel Conseiller de vente : accueil, conseil, vente et tenue de l'espace de vente. Tarif sur devis. Épinay-sur-Seine et Creil.",
+    "canonical": "https://www.tdl-formation.fr/formations/titre-professionnel-conseiller-de-vente"
+  },
+  "h1": "Titre professionnel Conseiller de vente",
+  "lead": "Préparez en alternance le titre professionnel Conseiller de vente (RNCP37098, niveau 4) : accueillir, conseiller et vendre en magasin et en environnement omnicanal. 400 heures sur environ 6 mois.",
+  "networkText": "Tarif communiqué sur devis selon votre profil. Un conseiller vous présente le parcours adapté.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "400 heures"
+    },
+    {
+      "icon": "calendar",
+      "label": "Rythme",
+      "value": "1 j centre / 4 j entreprise"
+    },
+    {
+      "icon": "check",
+      "label": "Diplôme",
+      "value": "Niveau 4 (RNCP37098)"
+    },
+    {
+      "icon": "users",
+      "label": "Format",
+      "value": "Alternance"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "Sur devis"
+    }
+  ],
+  "price": {
+    "amount": null,
+    "label": "Sur devis",
+    "note": "Tarif selon votre profil"
+  },
+  "sessionHours": "Dates sur demande",
+  "presentationTitle": "Le métier de conseiller de vente",
+  "presentation": [
+    "Le conseiller de vente accueille les clients, les conseille et vend des produits ou des services, en magasin ou en grande surface spécialisée.",
+    "Le titre professionnel Conseiller de vente est délivré par le ministère du Travail. Le tarif de la formation est communiqué sur devis, selon votre profil.",
+    "En bref : le titre professionnel Conseiller de vente (RNCP37098) est un diplôme de niveau 4 (niveau bac) du ministère du Travail. Chez TDL Formation, il se prépare en alternance : 400 heures de formation sur environ 6 mois, avec 1 jour par semaine en centre et 4 jours en entreprise.",
+    "La formation a lieu à Épinay-sur-Seine (93) ou à Creil (60). Elle s'adresse aux jeunes en apprentissage, aux demandeurs d'emploi, aux salariés et aux personnes en reconversion qui veulent travailler dans la vente, le commerce ou la relation client.",
+    "Le titre comprend deux blocs de compétences. Le premier : contribuer à l'efficacité commerciale d'un magasin dans un environnement omnicanal (connaissance des produits, réception et mise en rayon, animation de l'espace de vente, suivi des résultats). Le second : améliorer l'expérience client (accueil, découverte des besoins, argumentation, conclusion de la vente, réclamations, fidélisation).",
+    "Il se prépare en contrat d'apprentissage, en contrat de professionnalisation, en formation continue ou par la VAE. Débouchés : vendeur en magasin, vendeur conseil, vendeur expert ou technique, conseiller clientèle, magasinier vendeur."
+  ],
+  "stepsTitle": "Votre parcours vers le titre professionnel",
+  "steps": [
+    {
+      "title": "Devis",
+      "short": "Selon votre profil",
+      "detail": "Nous faisons le point sur votre projet et vous envoyons un devis."
+    },
+    {
+      "title": "Inscription",
+      "short": "Dossier",
+      "detail": "Nous montons votre dossier de financement et vous inscrivons."
+    },
+    {
+      "title": "Formation",
+      "short": "En centre",
+      "detail": "Accueil, conseil et techniques de vente, tenue de l'espace de vente."
+    },
+    {
+      "title": "Mise en pratique",
+      "short": "En entreprise",
+      "detail": "Mise en situation professionnelle dans un point de vente."
+    },
+    {
+      "title": "Titre",
+      "short": "Vous travaillez",
+      "detail": "Vous passez le titre professionnel devant un jury de professionnels."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Bonne compréhension du français écrit et oral",
+      "Goût du contact client"
+    ],
+    "documents": [
+      "Pièce d'identité en cours de validité",
+      "CV à jour",
+      "Justificatif de domicile de moins de 3 mois"
+    ]
+  },
+  "modulesTitle": "Programme de la formation",
+  "modules": [
+    {
+      "title": "Accueil et conseil client",
+      "hours": "",
+      "points": [
+        "Accueillir et découvrir les besoins",
+        "Conseiller et argumenter"
+      ]
+    },
+    {
+      "title": "Vente",
+      "hours": "",
+      "points": [
+        "Techniques de vente",
+        "Conclure la vente et fidéliser"
+      ]
+    },
+    {
+      "title": "Espace de vente",
+      "hours": "",
+      "points": [
+        "Tenue et mise en valeur des produits",
+        "Suivi des stocks"
+      ]
+    }
+  ],
+  "financingTitle": "Financer votre formation",
+  "financing": [
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Devis personnalisé",
+      "text": "Tarif communiqué selon votre profil."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "faqTitle": "Questions fréquentes sur le titre Conseiller de vente",
+  "faq": [
+    {
+      "q": "Qui délivre le titre professionnel Conseiller de vente ?",
+      "a": "Le ministère du Travail."
+    },
+    {
+      "q": "Combien coûte la formation ?",
+      "a": "Le tarif est communiqué sur devis, selon votre profil. Appelez-nous au 01 80 90 72 49."
+    },
+    {
+      "q": "Où se déroule la formation ?",
+      "a": "Dans nos centres d'Épinay-sur-Seine (93) et de Creil (60)."
+    },
+    {
+      "q": "Le titre Conseiller de vente se prépare-t-il en alternance ?",
+      "a": "Oui. Chez TDL Formation, le rythme est de 1 jour par semaine en centre et 4 jours en entreprise, sur environ 6 mois (400 heures)."
+    },
+    {
+      "q": "Quel est le niveau du titre Conseiller de vente ?",
+      "a": "Niveau 4, soit l'équivalent du bac. Il est enregistré au RNCP sous le numéro 37098."
+    },
+    {
+      "q": "Quels métiers après le titre Conseiller de vente ?",
+      "a": "Vendeur en magasin, vendeur conseil, vendeur expert ou technique, conseiller clientèle, magasinier vendeur."
+    }
+  ],
+  "related": [
+    {
+      "label": "CACES R489 – Chariots élévateurs",
+      "href": "/formations/caces-r489-cat-3-chariot-elevateur"
+    },
+    {
+      "label": "SSIAP 1 – Agent de sécurité incendie",
+      "href": "/formations/ssiap-1-agent-de-securite-incendie"
+    },
+    {
+      "label": "Article : Examen Conseiller de vente",
+      "href": "/blog/examen-conseiller-de-vente"
+    },
+    {
+      "label": "Article : Les étapes de la vente en magasin",
+      "href": "/blog/etapes-de-la-vente"
+    },
+    {
+      "label": "Article : Salaire apprenti conseiller de vente",
+      "href": "/blog/salaire-apprenti-conseiller-de-vente"
+    },
+    {
+      "label": "Article : Entretien alternance vente",
+      "href": "/blog/entretien-alternance-vente"
+    }
+  ],
+  "pricing": {
+    "intro": [
+      "Le titre professionnel Conseiller de vente est proposé sur devis, selon votre profil.",
+      "Un conseiller vous présente le parcours et les financements possibles au 01 80 90 72 49."
+    ],
+    "columns": [
+      "Diplôme",
+      "Format",
+      "Secteur",
+      "Pour qui"
+    ],
+    "rows": [
+      {
+        "name": "Conseiller de vente",
+        "sub": "Titre professionnel",
+        "cells": [
+          "Ministère du Travail",
+          "En centre",
+          "Commerce",
+          "Tous profils"
+        ],
+        "price": "Sur devis",
+        "tone": "dark",
+        "href": "#reservation",
+        "current": true
+      }
+    ],
+    "note": "Tarif communiqué sur devis."
+  }
+}
