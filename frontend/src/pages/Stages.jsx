@@ -53,6 +53,9 @@ const STATUT_LABELS = {
 const CRENEAU_HOURS = { JOUR: { heure_debut: "09:00", heure_fin: "17:00" }, SOIR: { heure_debut: "18:00", heure_fin: "21:30" } };
 // Stages de récupération de points : 8h30-16h30, arrivée 8h15 (2026-12-04).
 const RECUP_HOURS = { heure_debut: "08:30", heure_fin: "16:30" };
+// CACES : 8h00-16h00 (2026-12-21).
+const CACES_HOURS = { heure_debut: "08:00", heure_fin: "16:00" };
+const HOURS_BY_CATEGORY = { PERMIS: RECUP_HOURS, CACES: CACES_HOURS };
 
 function addDaysIso(dateStr, days) {
   if (!dateStr) return dateStr;
@@ -120,11 +123,12 @@ export default function Stages() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
-  const isRecupFormation = (formationId) => formations.find((f) => f.id === formationId)?.category === "PERMIS";
+  // Horaires par défaut propres à la formation (récup de points, CACES), sinon null.
+  const formationHours = (formationId) => HOURS_BY_CATEGORY[formations.find((f) => f.id === formationId)?.category] || null;
 
   const openCreate = (prefill = {}) => {
     setEditingId(null);
-    setForm({ ...empty, ...(isRecupFormation(prefill.formation_id) ? RECUP_HOURS : {}), ...prefill });
+    setForm({ ...empty, ...(formationHours(prefill.formation_id) || {}), ...prefill });
     setStageModules([]);
     setSelectedTemplateId("");
     setOpen(true);
@@ -161,7 +165,7 @@ export default function Stages() {
       animateur_ids: s.animateur_ids?.length ? s.animateur_ids : (s.animateur_id ? [s.animateur_id] : []),
       creneau: s.creneau || extractCreneau(s.notes) || "", notes: "",
       heure_debut: s.heure_debut || "09:00", heure_fin: s.heure_fin || "17:00", external_reserved: 0,
-      ...(isRecupFormation(s.formation_id) ? RECUP_HOURS : {}),
+      ...(formationHours(s.formation_id) || {}),
     });
   };
 
@@ -584,10 +588,12 @@ export default function Stages() {
                   const formation = formations.find((f) => f.id === v);
                   const bump = !editingId && form.capacite_max === 20 && formation?.category === "VTC_TAXI";
                   // Nouvelle session : horaires par défaut de la formation
-                  // (récup de points 8h-16h, sinon 9h-17h si on quitte la récup).
-                  const wasRecup = form.heure_debut === RECUP_HOURS.heure_debut && form.heure_fin === RECUP_HOURS.heure_fin;
-                  const hours = editingId ? {} : formation?.category === "PERMIS" ? RECUP_HOURS
-                    : wasRecup ? CRENEAU_HOURS.JOUR : {};
+                  // (récup de points 8h30-16h30, CACES 8h-16h, sinon 9h-17h si
+                  // on quitte l'une de ces formations).
+                  const wasSpecific = Object.values(HOURS_BY_CATEGORY).some(
+                    (h) => form.heure_debut === h.heure_debut && form.heure_fin === h.heure_fin);
+                  const hours = editingId ? {} : HOURS_BY_CATEGORY[formation?.category]
+                    || (wasSpecific ? CRENEAU_HOURS.JOUR : {});
                   setForm({ ...form, formation_id: v, ...hours, ...(bump ? { capacite_max: 25 } : {}) });
                 }}
               >
@@ -641,7 +647,11 @@ export default function Stages() {
                 value={form.creneau || "aucun"}
                 onValueChange={(v) => {
                   const creneau = v === "aucun" ? "" : v;
-                  setForm((f) => ({ ...f, creneau, ...(CRENEAU_HOURS[creneau] || {}) }));
+                  // Rythme JOUR d'une récup ou d'un CACES : leurs horaires, pas 9h-17h.
+                  setForm((f) => ({
+                    ...f, creneau,
+                    ...((creneau === "JOUR" && formationHours(f.formation_id)) || CRENEAU_HOURS[creneau] || {}),
+                  }));
                 }}
               >
                 <SelectTrigger data-testid="stage-creneau"><SelectValue placeholder="Aucun rythme précis" /></SelectTrigger>

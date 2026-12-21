@@ -14,7 +14,7 @@ from core.utils import now_iso, format_date_long_fr
 from core.caces_access import admin_caces_sur, caces_formation_ids, est_admin_caces
 from core.config import ROLES_ALL_STAFF, ROLES_SESSIONS_CONTROL, ROLES_FORMATEURS_EDIT, PUBLIC_FRONTEND_URL
 from core.placement_rules import formateur_categories, place_for, places_of_category
-from core.stage_hours import DEFAULT_HOURS, RECUP_HOURS
+from core.stage_hours import DEFAULT_HOURS, default_hours
 from core.session_access import access_status, paris_now
 from models.stage import GenerationRecupIn, StageAccessIn, StageFormateursIn, StageIn, StageUpdate
 from models.caces import CACES_MAX_CANDIDATS
@@ -454,8 +454,10 @@ async def create_stage(payload: StageIn, user: dict = Depends(require_role("admi
     # Récupération de points : 8h00-16h00 (demande du 2026-11-09). Le
     # formulaire envoie le défaut générique 9h-17h quand on n'y touche pas :
     # on le remplace ; un horaire saisi exprès (autre que 9h-17h) est gardé.
-    if formation.get("category") == "PERMIS" and (doc.get("heure_debut") or "09:00", doc.get("heure_fin") or "17:00") == DEFAULT_HOURS:
-        doc["heure_debut"], doc["heure_fin"] = RECUP_HOURS
+    # Même chose pour le CACES, en 8h00-16h00 (demande du 2026-12-21).
+    if formation.get("category") in ("PERMIS", "CACES") \
+            and (doc.get("heure_debut") or "09:00", doc.get("heure_fin") or "17:00") == DEFAULT_HOURS:
+        doc["heure_debut"], doc["heure_fin"] = default_hours(formation.get("category"))
     # CACES : 10 candidats maximum par session (demande du 2026-11-10).
     if formation.get("category") == "CACES":
         doc["capacite_max"] = min(doc.get("capacite_max") or CACES_MAX_CANDIDATS, CACES_MAX_CANDIDATS)
