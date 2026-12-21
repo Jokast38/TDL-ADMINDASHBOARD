@@ -176,6 +176,11 @@ export default function Formations() {
                 <Input type="number" value={form.sessions_per_month} onChange={(e) => setForm({ ...form, sessions_per_month: e.target.value })} data-testid="form-sessions" />
               </div>
               <div className="sm:col-span-2">
+                <label className="text-sm font-medium">Diplôme délivré</label>
+                {/* Affiché sur la fiche publique (2026-12-21). Vide = pas de ligne « Diplôme ». */}
+                <Input value={form.diplome || ""} onChange={(e) => setForm({ ...form, diplome: e.target.value })} placeholder="Ex. Niveau 4 (RNCP37098)" data-testid="form-diplome" />
+              </div>
+              <div className="sm:col-span-2">
                 <label className="text-sm font-medium">Image</label>
                 {/* Téléversement hébergé chez nous (Supabase), plutôt qu'un lien vers un autre site (2026-12-14). */}
                 <div className="flex gap-2">

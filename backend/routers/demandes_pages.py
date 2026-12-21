@@ -38,6 +38,10 @@ TYPES = {
     "Mobilité Taxi banlieue": ("formation-mobilite-taxi-banlieue-60-75-92-93-95", None),
     "R489 Cat. 3 – Chariot élévateur": ("caces-r489-cat-3-chariot-elevateur", "une_categorie"),
     "R489 Cat. 3 – Recyclage": ("caces-r489-cat-3-chariot-elevateur", "recyclage"),
+    # Libellés des maquettes du 18/12 (formules CACES R489 du 17/12).
+    "R489 – Pack 1B + 3 + 5": ("caces-r489-cat-3-chariot-elevateur", "pack_3_categories"),
+    "R489 – 1 catégorie (1B, 3 ou 5)": ("caces-r489-cat-3-chariot-elevateur", "une_categorie"),
+    "R489 – Recyclage": ("caces-r489-cat-3-chariot-elevateur", "recyclage"),
     "R482 – Engins de chantier": ("caces-r482-engins-de-chantier", None),
     "SSIAP 1 – Formation initiale": ("ssiap-1-agent-de-securite-incendie", None),
     "SSIAP 2 – Chef d'équipe": ("ssiap-2-chef-dequipe-securite-incendie", None),
@@ -99,13 +103,15 @@ async def _formation(d: DemandePageIn) -> tuple:
 async def demande_page(d: DemandePageIn, request: Request):
     formation, formule = await _formation(d)
     phone = re.sub(r"[\s.\-]", "", d.phone)
+    typ = (d.type or "").strip()
+    categories = ["3"] if typ.startswith("R489 Cat. 3") else ["1B", "3", "5"] if typ == "R489 – Pack 1B + 3 + 5" else None
     payload = InscriptionIn(
         formation_id=formation["id"], student_name=" ".join(d.name.split()), student_email=d.email,
         student_phone=phone, notes=_notes(d), source="page_formation", landing_url=d.source_url,
         session=d.session, center=CENTRES.get(d.centre or "", d.centre),
         cas_stage=CAS_STAGE.get(d.type or ""), formule=formule,
         financing_mode="cpf" if (d.financement or "").upper() == "CPF" else None,
-        caces_categories=["3"] if (d.type or "").startswith("R489 Cat. 3") else None,
+        caces_categories=categories,
     )
     res = await creer_inscription(payload, request, naissance_facultative=True)
     inscription = res.get("inscription", res) if isinstance(res, dict) else {}

@@ -19,6 +19,7 @@ from markdown_it import MarkdownIt
 
 from core.database import db
 from services import blog_urls
+from services.fiches_formations import fiche
 
 SITE = "https://www.tdl-formation.fr"
 LOGO = f"{SITE}/logo-tdl.png"
@@ -246,6 +247,9 @@ async def _page_formation(ident: str) -> dict:
     if canon != ident:
         return {"status": 301, "location": f"/formations/{canon}"}
     path = f"/formations/{canon}"
+    contenu = fiche(canon)
+    if contenu:
+        return _page_fiche(f, contenu, path)
     titre = f.get("title") or ""
     desc_txt = re.sub(r"[#*_>\[\]`]|\(https?://[^)]*\)", "", f.get("description") or "")
     description = meta_description(desc_txt) or \
@@ -271,6 +275,8 @@ async def _page_formation(ident: str) -> dict:
         infos.append(f"<li>Tarif : {_prix(f)}</li>")
     if f.get("cpf_eligible"):
         infos.append("<li>Éligible au CPF</li>")
+    if f.get("diplome"):
+        infos.append(f"<li>Diplôme : {e(f['diplome'])}</li>")
     infos.append("<li>Lieux : Épinay-sur-Seine (93) et Creil (60)</li>")
     corps.append(f"<ul>{''.join(infos)}</ul>")
     corps.append(_bouton(f"/inscription?formation={f['id']}", "S'inscrire"))
@@ -279,6 +285,120 @@ async def _page_formation(ident: str) -> dict:
         corps.append("<aside><h2>Formations proches</h2><ul>")
         corps += [f'<li><a href="/formations/{e(x.get("slug") or x["id"])}">{e(x.get("title") or "")}</a></li>'
                   for x in autres]
+        corps.append("</ul></aside>")
+    corps += ["</main>", PIED]
+    return {"status": 200, "head_html": head, "body_html": "".join(corps)}
+
+
+def _page_fiche(f: dict, c: dict, path: str) -> dict:
+    """Fiche rédigée (services/fiches_formations.py) : mêmes titre,
+    description, textes, programme, examen, prix et FAQ que la page React,
+    avec les données structurées Course + fil d'Ariane + FAQ des maquettes."""
+    seo = c.get("seo") or {}
+    titre_page = seo.get("title") or f"{c.get('h1') or f.get('title')} — TDL Formation"
+    description = seo.get("description") or meta_description(c.get("lead") or "")
+    image = f.get("image_url") or HERO.get(f.get("category")) or HERO["VTC_TAXI"]
+    h1 = " ".join(x for x in (c.get("h1"), c.get("h1Suffix")) if x)
+    cours = {"@type": "Course", "name": c.get("h1") or f.get("title"), "description": description,
+             "provider": EDITEUR, "url": f"{SITE}{path}", "inLanguage": "fr-FR", "image": _abs(image)}
+    if _formules_affichees(f):
+        cours["offers"] = [{"@type": "Offer", "name": x.get("libelle"), "price": x["prix"], "priceCurrency": "EUR",
+                            "category": "Paid", "url": f"{SITE}{path}"} for x in _formules_affichees(f)]
+    elif f.get("price"):
+        cours["offers"] = {"@type": "Offer", "price": f["price"], "priceCurrency": "EUR", "category": "Paid",
+                           "url": f"{SITE}{path}"}
+    cours["hasCourseInstance"] = [{"@type": "CourseInstance", "courseMode": "Onsite", "location": {
+        "@type": "Place", "name": "TDL Formation Épinay-sur-Seine",
+        "address": "59 Avenue Joffre, 93800 Épinay-sur-Seine"}}]
+    ariane = c.get("breadcrumb") or []
+    faq = [q for q in (c.get("faq") or []) if q.get("q") and q.get("a")]
+    graph = [cours, {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i + 1, "name": b.get("label"),
+         "item": f"{SITE}{b['href']}" if b.get("href") else f"{SITE}{path}"} for i, b in enumerate(ariane)]}]
+    if faq:
+        graph.append({"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q["q"], "acceptedAnswer": {"@type": "Answer", "text": q["a"]}} for q in faq]})
+    head = _head(title=titre_page, description=description, path=path, image=image, og_type="website",
+                 jsonld={"@context": "https://schema.org", "@graph": graph})
+
+    corps = [NAV, MAIN]
+    if ariane:
+        corps.append("<nav aria-label=\"Fil d'Ariane\"><p>" + " › ".join(
+            f'<a href="{e(b["href"])}">{e(b["label"])}</a>' if b.get("href") else e(b.get("label") or "")
+            for b in ariane) + "</p></nav>")
+    corps.append(f"<h1>{e(h1)}</h1>")
+    if c.get("lead"):
+        corps.append(f"<p><strong>{e(c['lead'])}</strong></p>")
+    faits = [x for x in (c.get("facts") or []) if x.get("label") and x.get("value")]
+    if f.get("price") and not f.get("formules"):
+        # Le prix suit la base, même si la fiche rédigée n'a pas été mise à jour.
+        tarif = f"{f['price']:,.0f} € TTC".replace(",", "\u202f")
+        faits = [{**x, "value": tarif} if x["label"] == "Tarif" else x for x in faits]
+    if f.get("diplome") and not any(x["label"] == "Diplôme" for x in faits):
+        faits.append({"label": "Diplôme", "value": f["diplome"]})
+    if faits:
+        corps.append("<ul>" + "".join(f"<li>{e(x['label'])} : {e(x['value'])}</li>" for x in faits) + "</ul>")
+    corps.append(_bouton(f"/inscription?formation={f['id']}", "Je m'inscris"))
+    corps.append(f"<h2>{e(c.get('presentationTitle') or 'Présentation de la formation')}</h2>")
+    corps += [f"<p>{e(p)}</p>" for p in c.get("presentation") or []]
+    if c.get("steps"):
+        corps.append(f"<h2>{e(c.get('stepsTitle') or 'Votre parcours, de l’inscription à la carte pro')}</h2><ol>")
+        corps += [f"<li><strong>{e(s.get('title') or '')}</strong> — {e(s.get('detail') or '')}</li>"
+                  for s in c["steps"]]
+        corps.append("</ol>")
+    req = c.get("requirements") or {}
+    if req.get("access") or req.get("documents"):
+        corps.append("<h2>Conditions d'accès et dossier d'inscription</h2>")
+        if req.get("access"):
+            corps.append("<h3>Conditions d'accès</h3><ul>" + "".join(f"<li>{e(x)}</li>" for x in req["access"]) + "</ul>")
+        if req.get("documents"):
+            corps.append("<h3>Pièces à fournir</h3><ul>" + "".join(f"<li>{e(x)}</li>" for x in req["documents"]) + "</ul>")
+    if c.get("modules"):
+        corps.append(f"<h2>{e(c.get('modulesTitle') or 'Programme de la formation')}</h2>")
+        for m in c["modules"]:
+            corps.append(f"<h3>{e(m.get('title') or '')}{' (' + e(m['hours']) + ')' if m.get('hours') else ''}</h3>")
+            corps.append("<ul>" + "".join(f"<li>{e(p)}</li>" for p in m.get("points") or []) + "</ul>")
+    exam = c.get("exam")
+    if exam and exam.get("rows"):
+        entetes = exam.get("headers") or ["Épreuve", "Matière", "Durée", "Coef."]
+        corps.append(f"<h2>{e(c.get('examTitle') or 'Les épreuves de l’examen')}</h2><table><thead><tr>"
+                     + "".join(f"<th>{e(h)}</th>" for h in entetes) + "</tr></thead><tbody>")
+        corps += [f"<tr><td>{e(r.get('code') or '')}</td><td>{e(r.get('subject') or '')}</td>"
+                  f"<td>{e(r.get('duration') or '')}</td><td>{e(r.get('coef') or '')}</td></tr>" for r in exam["rows"]]
+        corps.append("</tbody></table>")
+        corps += [f"<p>{e(n)}</p>" for n in exam.get("notes") or []]
+        if exam.get("source"):
+            corps.append(f"<p><small>{e(exam['source'])}</small></p>")
+    prix = c.get("pricing")
+    if prix and prix.get("rows"):
+        corps.append(f"<h2>{e(c.get('h1') or '')} : les prix</h2>")
+        corps += [f"<p>{e(p)}</p>" for p in prix.get("intro") or []]
+        corps.append("<ul>")
+        for r in prix["rows"]:
+            nom = f"{e(r.get('name') or '')} ({e(r.get('sub') or '')})" if r.get("sub") else e(r.get("name") or "")
+            lien = r.get("href") or ""
+            if lien.startswith("/"):
+                nom = f'<a href="{e(lien)}">{nom}</a>'
+            corps.append(f"<li>{nom} : {e(r.get('price') or '')}</li>")
+        corps.append("</ul>")
+        if prix.get("note"):
+            corps.append(f"<p>{e(prix['note'])}</p>")
+    if c.get("financing"):
+        corps.append(f"<h2>{e(c.get('financingTitle') or 'Financer votre formation')}</h2><ul>")
+        corps += [f"<li><strong>{e(x.get('title') or '')}</strong> : {e(x.get('text') or '')}</li>" for x in c["financing"]]
+        corps.append("</ul>")
+    hand = c.get("handicap") or {}
+    if hand.get("text"):
+        corps.append(f"<h2>Accessibilité</h2><p>{e(hand['text'])}</p>")
+        if hand.get("contact"):
+            corps.append(f"<p>{e(hand['contact'])}</p>")
+    if faq:
+        corps.append(f"<section><h2>{e(c.get('faqTitle') or 'Questions fréquentes')}</h2>")
+        corps += [f"<h3>{e(q['q'])}</h3><p>{e(q['a'])}</p>" for q in faq]
+        corps.append("</section>")
+    if c.get("related"):
+        corps.append("<aside><h2>Voir aussi</h2><ul>")
+        corps += [f'<li><a href="{e(r["href"])}">{e(r.get("label") or "")}</a></li>' for r in c["related"] if r.get("href")]
         corps.append("</ul></aside>")
     corps += ["</main>", PIED]
     return {"status": 200, "head_html": head, "body_html": "".join(corps)}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import Kit from "@/components/StageLandingPage";
 import { api } from "@/lib/api";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   ArrowRight, CaretRight, Clock, Users, CheckCircle, DownloadSimple,
-  CurrencyEur, CalendarBlank, UsersThree,
+  CurrencyEur, CalendarBlank, UsersThree, GraduationCap,
 } from "@phosphor-icons/react";
 import { heroForCategory, galleryForCategory, CATEGORY_LABELS } from "@/constants/formationAssets";
 import { faqsForCategory } from "@/constants/formationFaqs";
@@ -27,6 +27,10 @@ import ElearningPricingCards from "@/components/ElearningPricingCards";
 import { ELEARNING_TIERS, PRIX_MIN_ELEARNING, eur } from "@/constants/elearningVtc";
 
 const { TopBar, StageNav, GOLD } = Kit;
+
+// Fiches au design d'Ayoub (2026-12-21) : chargées à part, avec leur
+// feuille de style, seulement pour les formations qui ont une fiche rédigée.
+const FicheFormation = lazy(() => import("@/pages/FicheFormation"));
 
 const CATEGORY_PROGRAM_PDF = {
   VENTE: "/doc/programme_externe_TP_conseiller_de_vente_TDL_Qualiopi_CFA-2.pdf",
@@ -51,12 +55,19 @@ export default function FormationDetail() {
   const navigate = useNavigate();
   const [formation, setFormation] = useState(null);
   const [others, setOthers] = useState([]);
+  const [fiche, setFiche] = useState(null);
+  const [toutes, setToutes] = useState([]);
   const [loading, setLoading] = useState(true);
   const revealRef = useReveal();
 
   useEffect(() => {
     setLoading(true);
-    api.get("/formations", { params: { active_only: true } }).then(({ data }) => {
+    setFiche(null);
+    // 404 = pas de fiche rédigée pour cette formation : ancienne fiche.
+    const ficheRedigee = api.get(`/formations/fiche/${encodeURIComponent(id)}`).then((r) => r.data).catch(() => null);
+    Promise.all([api.get("/formations", { params: { active_only: true } }), ficheRedigee]).then(([{ data }, contenu]) => {
+      setFiche(contenu);
+      setToutes(data);
       // Accepte aussi bien le slug lisible (/formations/caces-r489) que
       // l'ancien identifiant UUID — les liens déjà partagés/indexés avec
       // l'UUID continuent de fonctionner, mais sont redirigés vers l'URL
@@ -97,6 +108,14 @@ export default function FormationDetail() {
     );
   }
 
+  if (fiche) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-white" />}>
+        <FicheFormation fiche={fiche} formation={formation} formations={toutes} />
+      </Suspense>
+    );
+  }
+
   const f = formation;
   const isOnlineFormation = f.slug === "formation-vtc-en-ligne" || /en ligne/i.test(f.title || "");
   const gallery = galleryForCategory(f.category);
@@ -104,6 +123,7 @@ export default function FormationDetail() {
     f.duration_hours > 0 && { icon: Clock, label: "Durée", value: `${f.duration_hours} heures` },
     { icon: CurrencyEur, label: "Tarif", value: isOnlineFormation ? `Dès ${eur(PRIX_MIN_ELEARNING)} TTC` : f.price > 0 ? `${f.price.toLocaleString("fr-FR")} € TTC` : "Sur devis" },
     f.sessions_per_month > 0 && { icon: CalendarBlank, label: "Sessions", value: `${f.sessions_per_month} par mois` },
+    f.diplome && { icon: GraduationCap, label: "Diplôme", value: f.diplome },
     { icon: UsersThree, label: "Format", value: isOnlineFormation ? "En ligne" : "Présentiel" },
     { icon: CheckCircle, label: "Centres", value: "93 & 60" },
   ].filter(Boolean);
@@ -296,6 +316,11 @@ export default function FormationDetail() {
               {f.sessions_per_month > 0 && (
                 <div className="flex items-center gap-2 text-sm text-gray-600 mb-5">
                   <Users size={16} className="text-[#d4af37]" /> {f.sessions_per_month} session(s) / mois
+                </div>
+              )}
+              {f.diplome && (
+                <div className="flex items-center gap-2 text-sm text-gray-600 mb-5" data-testid="detail-diplome">
+                  <GraduationCap size={16} className="text-[#d4af37]" /> Diplôme : {f.diplome}
                 </div>
               )}
 

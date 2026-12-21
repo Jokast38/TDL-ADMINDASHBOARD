@@ -6,6 +6,7 @@ from core.database import db
 from core.security import require_role
 from core.utils import now_iso, slugify
 from models.formation import FormationIn
+from services.fiches_formations import fiche
 
 router = APIRouter(prefix="/formations", tags=["formations"])
 
@@ -40,6 +41,16 @@ async def list_formations(category: Optional[str] = None, active_only: bool = Fa
     return await db.formations.find(q, {"_id": 0}).to_list(500)
 
 
+@router.get("/fiche/{slug}")
+async def fiche_formation(slug: str):
+    """Contenu rédigé de la fiche publique (maquettes d'Ayoub, 2026-12-21).
+    404 = pas de fiche rédigée : le site affiche l'ancienne fiche."""
+    contenu = fiche(slug)
+    if not contenu:
+        raise HTTPException(status_code=404, detail="Pas de fiche rédigée pour cette formation")
+    return contenu
+
+
 @router.post("")
 async def create_formation(payload: FormationIn, user: dict = Depends(require_role("admin", "employe"))):
     doc = payload.model_dump()
@@ -72,6 +83,10 @@ def _formules_valides(formules: list) -> list:
 @router.put("/{fid}")
 async def update_formation(fid: str, payload: FormationIn, user: dict = Depends(require_role("admin", "employe"))):
     update = payload.model_dump()
+    if update.get("diplome") is None:
+        update.pop("diplome", None)  # non envoyé : on garde celui en base
+    else:
+        update["diplome"] = update["diplome"].strip()
     if update.get("formules") is None:
         update.pop("formules", None)  # non envoyées : on garde celles en base
     else:

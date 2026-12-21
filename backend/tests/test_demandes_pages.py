@@ -56,3 +56,14 @@ def test_stage_48n_et_secours_par_famille(env):
     assert env[1][0].formation_id == "f-vtc"
     with pytest.raises(HTTPException):
         asyncio.run(dp.demande_page(dp.DemandePageIn(**BASE, formation="inconnue", type="?"), None))
+
+
+def test_libelles_caces_des_fiches_du_18_12(env):
+    """Formules R489 du 17/12 telles qu'écrites dans les maquettes d'Ayoub."""
+    for libelle, formule, categories in (("R489 – Pack 1B + 3 + 5", "pack_3_categories", ["1B", "3", "5"]),
+                                         ("R489 – 1 catégorie (1B, 3 ou 5)", "une_categorie", None),
+                                         ("R489 – Recyclage", "recyclage", None)):
+        asyncio.run(dp.demande_page(dp.DemandePageIn(**BASE, formation="caces", type=libelle), None))
+        payload = env[-1][0]
+        assert payload.formation_id == "f-caces" and payload.formule == formule
+        assert payload.caces_categories == categories

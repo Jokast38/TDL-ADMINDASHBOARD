@@ -27,6 +27,9 @@ class FormationIn(BaseModel):
     image_url: Optional[str] = None
     documents_requis: List[str] = []
     cpf_eligible: Optional[bool] = None
+    # Diplôme / certification délivré, affiché sur la fiche (2026-12-21, ex.
+    # « Niveau 4 (RNCP37098) »). Absent = valeur en base conservée.
+    diplome: Optional[str] = None
     # Formules au choix (vide = un seul prix, `price`). Absent du formulaire
     # = formules existantes conservées.
     formules: Optional[List[FormuleIn]] = None

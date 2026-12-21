@@ -1,0 +1,394 @@
+{
+  "slug": "formation-vtc",
+  "formId": "vtc",
+  "formType": "Formation initiale VTC",
+  "category": "VTC",
+  "breadcrumb": [
+    {
+      "label": "Accueil",
+      "href": "/"
+    },
+    {
+      "label": "Formations",
+      "href": "/formations"
+    },
+    {
+      "label": "Formation VTC"
+    }
+  ],
+  "seo": {
+    "title": "Formation VTC à Épinay-sur-Seine (93) et Creil | TDL Formation",
+    "description": "Formation VTC de 50 h pour obtenir votre carte professionnelle. 97 % de réussite, frais d'examen inclus. Épinay-sur-Seine et Creil. 1 650 €, éligible CPF.",
+    "canonical": "https://www.tdl-formation.fr/formations/formation-vtc"
+  },
+  "h1": "Formation VTC",
+  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "lead": "Formation intensive pour devenir chauffeur VTC professionnel et obtenir votre carte VTC : suivi pédagogique personnalisé, examens blancs et mises en situation réelles, jusqu'à la carte professionnelle. 97 % de réussite à l'examen.",
+  "facts": [
+    {
+      "icon": "clock",
+      "label": "Durée",
+      "value": "50 heures"
+    },
+    {
+      "icon": "euro",
+      "label": "Tarif",
+      "value": "1 650 € TTC"
+    },
+    {
+      "icon": "calendar",
+      "label": "Sessions",
+      "value": "2 par mois"
+    },
+    {
+      "icon": "users",
+      "label": "Format",
+      "value": "Présentiel"
+    },
+    {
+      "icon": "check",
+      "label": "Réussite",
+      "value": "97 %"
+    }
+  ],
+  "price": {
+    "amount": 1650,
+    "label": "1 650 €",
+    "note": "TTC · frais d'examen inclus · CPF"
+  },
+  "sessionHours": "Cours en journée ou le soir",
+  "presentation": [
+    "Le chauffeur VTC (voiture de transport avec chauffeur) transporte des clients uniquement sur réservation préalable, via une plateforme comme Uber, Bolt ou Heetch, ou avec sa propre clientèle. Le prix de la course est fixé à l'avance.",
+    "Notre formation vous prépare aux épreuves théoriques et pratiques de l'examen VTC, avec des formateurs agréés par la préfecture, des examens blancs corrigés et un suivi de votre dossier jusqu'à la carte professionnelle. 97 % de réussite à l'examen.",
+    "En bref : pour devenir chauffeur VTC en Île-de-France, il faut réussir l'examen VTC de la Chambre de métiers et de l'artisanat (CMA), puis demander sa carte professionnelle. Depuis le 12 août 2026, l'examen est la seule voie d'accès au métier : l'expérience professionnelle ne suffit plus.",
+    "La formation VTC de TDL Formation dure 50 heures et coûte 1 650 € TTC, frais d'examen inclus. Elle se déroule dans nos centres d'Épinay-sur-Seine (93) et de Creil (60), en journée ou en cours du soir, et elle est éligible au CPF.",
+    "L'examen se passe en deux temps. D'abord l'admissibilité : sept épreuves écrites sur la réglementation, la gestion, la sécurité routière, le français, l'anglais et l'activité VTC. Ensuite l'admission : un parcours de conduite d'au moins 20 minutes avec un client, noté sur 20.",
+    "Pendant la formation, vous travaillez chaque matière avec un formateur, vous vous entraînez sur des QCM et des examens blancs corrigés, et vous préparez le parcours pratique en conditions réelles. Une fois l'examen réussi, nous vous aidons à constituer votre demande de carte professionnelle.",
+    "Le métier attire parce qu'il permet de travailler à son compte, avec des horaires choisis, en passant par les plateformes ou avec sa propre clientèle (entreprises, hôtels, transferts aéroport). La carte VTC est valable 5 ans sur tout le territoire national."
+  ],
+  "steps": [
+    {
+      "title": "Inscription",
+      "short": "Dossier et financement",
+      "detail": "Nous vérifions avec vous les conditions d'accès, montons votre dossier de financement (CPF, France Travail, OPCO) et vous inscrivons à la session de votre choix."
+    },
+    {
+      "title": "Formation",
+      "short": "50 h en centre",
+      "detail": "Cours théoriques sur toutes les matières de l'examen, entraînement sur QCM, examens blancs corrigés et mises en situation de conduite avec un formateur."
+    },
+    {
+      "title": "Examen théorique",
+      "short": "Admissibilité",
+      "detail": "Épreuves écrites (QCM et questions courtes) organisées par la Chambre de Métiers et de l'Artisanat. Nous vous inscrivons à la date d'examen."
+    },
+    {
+      "title": "Examen pratique",
+      "short": "Admission",
+      "detail": "Mise en situation de conduite avec un client sur un véhicule VTC."
+    },
+    {
+      "title": "Carte VTC",
+      "short": "Vous démarrez",
+      "detail": "Après la réussite, notre équipe suit votre demande de carte professionnelle VTC en ligne jusqu'à l'obtention."
+    }
+  ],
+  "requirements": {
+    "access": [
+      "Permis B depuis plus de 3 ans (2 ans en cas de conduite accompagnée)",
+      "Casier judiciaire compatible avec l'exercice de la profession",
+      "Bonne compréhension du français écrit et oral"
+    ],
+    "documents": [
+      "Pièce d'identité ou titre de séjour en cours de validité",
+      "Justificatif de domicile de moins de 3 mois",
+      "Copie du permis de conduire",
+      "Photo d'identité récente"
+    ]
+  },
+  "modules": [
+    {
+      "title": "Réglementation du transport public particulier de personnes (T3P)",
+      "hours": "",
+      "points": [
+        "Cadre légal des taxis, VTC et VMDTR",
+        "Obligations du conducteur",
+        "Sanctions et contrôles"
+      ]
+    },
+    {
+      "title": "Gestion",
+      "hours": "",
+      "points": [
+        "Statuts juridiques et création d'entreprise",
+        "Comptabilité et calcul du coût de revient",
+        "Charges sociales et fiscalité"
+      ]
+    },
+    {
+      "title": "Sécurité routière",
+      "hours": "",
+      "points": [
+        "Règles du code de la route",
+        "Conduite préventive",
+        "Gestion des situations à risque"
+      ]
+    },
+    {
+      "title": "Français et anglais",
+      "hours": "",
+      "points": [
+        "Compréhension de textes",
+        "Expression écrite",
+        "Vocabulaire anglais du transport de clients"
+      ]
+    },
+    {
+      "title": "Développement commercial et gestion propre à l'activité VTC",
+      "hours": "",
+      "points": [
+        "Trouver et fidéliser ses clients",
+        "Travailler avec les plateformes de réservation",
+        "Fixer ses tarifs et suivre sa rentabilité"
+      ]
+    },
+    {
+      "title": "Réglementation nationale spécifique VTC",
+      "hours": "",
+      "points": [
+        "Conditions d'exercice du VTC",
+        "Réservation préalable et registre",
+        "Véhicule et signalétique"
+      ]
+    },
+    {
+      "title": "Pratique et examens blancs",
+      "hours": "",
+      "points": [
+        "Conduite en situation réelle",
+        "Accueil et relation client",
+        "Examens blancs corrigés en conditions réelles"
+      ]
+    }
+  ],
+  "exam": {
+    "rows": [
+      {
+        "code": "A",
+        "subject": "Réglementation du T3P, prévention des discriminations et des violences sexuelles et sexistes",
+        "duration": "45 min",
+        "coef": "3"
+      },
+      {
+        "code": "B",
+        "subject": "Gestion",
+        "duration": "45 min",
+        "coef": "2"
+      },
+      {
+        "code": "C",
+        "subject": "Sécurité routière",
+        "duration": "30 min",
+        "coef": "3"
+      },
+      {
+        "code": "D",
+        "subject": "Français",
+        "duration": "30 min",
+        "coef": "2"
+      },
+      {
+        "code": "E",
+        "subject": "Anglais (niveau A2)",
+        "duration": "30 min",
+        "coef": "1"
+      },
+      {
+        "code": "F",
+        "subject": "Développement commercial et gestion propre à l'activité VTC",
+        "duration": "30 min",
+        "coef": "3"
+      },
+      {
+        "code": "G",
+        "subject": "Réglementation nationale spécifique VTC",
+        "duration": "20 min",
+        "coef": "3"
+      }
+    ],
+    "notes": [
+      "Admissibilité : moyenne pondérée d'au moins 10/20, sans note inférieure à 6/20 (4/20 en anglais).",
+      "Admission : épreuve pratique d'au moins 20 minutes de conduite avec un client, réussie à partir de 12/20. Après l'admissibilité, vous avez 3 tentatives sur un an."
+    ],
+    "source": "Examen organisé par la Chambre de métiers et de l'artisanat (CMA). Barème : arrêté du 6 avril 2017 modifié relatif aux programmes et à l'évaluation des épreuves des examens taxi, VTC et VMDTR."
+  },
+  "pricing": {
+    "intro": [
+      "Depuis 2017, l'examen VTC comprend une épreuve théorique (admissibilité) puis une épreuve pratique (admission). Nous vous préparons aux deux pour obtenir votre carte professionnelle VTC au plus vite.",
+      "Pour conserver sa carte, le chauffeur VTC doit suivre une formation continue de 14 heures tous les 5 ans. Nous proposons aussi la formation VTC en ligne et la formation taxi initiale."
+    ],
+    "columns": [
+      "Durée",
+      "Sessions",
+      "Format",
+      "CPF"
+    ],
+    "rows": [
+      {
+        "name": "Formation VTC",
+        "sub": "Théorie + pratique",
+        "cells": [
+          "50 h",
+          "2 / mois",
+          "Présentiel",
+          "Éligible"
+        ],
+        "price": "1 650 €",
+        "tone": "dark",
+        "current": true,
+        "href": "#reservation"
+      },
+      {
+        "name": "Taxi initiale",
+        "sub": "Carte taxi",
+        "cells": [
+          "66 h",
+          "2 / mois",
+          "Présentiel",
+          "Éligible"
+        ],
+        "price": "1 490 €",
+        "tone": "gold",
+        "href": "/formations/formation-taxi-initiale"
+      },
+      {
+        "name": "VTC en ligne",
+        "sub": "100 % à distance",
+        "cells": [
+          "50 h",
+          "À votre rythme",
+          "En ligne",
+          "Éligible"
+        ],
+        "price": "dès 199 €",
+        "tone": "stone",
+        "href": "/formations/formation-vtc-en-ligne"
+      },
+      {
+        "name": "Formation continue",
+        "sub": "Renouvellement carte VTC",
+        "cells": [
+          "14 h",
+          "—",
+          "Présentiel",
+          "—"
+        ],
+        "price": "200 €",
+        "tone": "dark",
+        "href": "/formations/formation-continue-vtc"
+      }
+    ],
+    "note": "Prix TTC. Financement possible : CPF, France Travail, OPCO, paiement en plusieurs fois."
+  },
+  "financing": [
+    {
+      "title": "CPF",
+      "text": "La formation est éligible au Compte personnel de formation."
+    },
+    {
+      "title": "France Travail",
+      "text": "Prise en charge possible si vous êtes demandeur d'emploi."
+    },
+    {
+      "title": "Employeur / OPCO",
+      "text": "Financement par votre entreprise ou votre OPCO."
+    },
+    {
+      "title": "Paiement en plusieurs fois",
+      "text": "Par carte, en une fois ou en plusieurs fois avec Klarna."
+    }
+  ],
+  "reviews": [],
+  "gallery": [],
+  "handicap": {
+    "text": "Formation accessible aux personnes en situation de handicap. Nous étudions avec vous les adaptations possibles (supports, rythme, aménagement d'examen).",
+    "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
+  },
+  "faq": [
+    {
+      "q": "Quelle est la différence entre la carte VTC et la carte professionnelle de taxi ?",
+      "a": "Le VTC travaille uniquement sur réservation préalable, avec un prix fixé à l'avance. Le taxi peut stationner sur les emplacements réservés et prendre des clients sans réservation dans sa zone, avec un taximètre et des tarifs réglementés."
+    },
+    {
+      "q": "Puis-je passer de VTC à Taxi (ou l'inverse) ?",
+      "a": "Oui. Si vous avez déjà une carte professionnelle, vous ne repassez que les épreuves spécifiques. Nous proposons une formation passerelle."
+    },
+    {
+      "q": "Quel est le taux de réussite à l'examen VTC chez TDL ?",
+      "a": "97 % de nos stagiaires réussissent l'examen VTC. Nos indicateurs de résultats sont publiés dans le cadre de notre certification Qualiopi."
+    },
+    {
+      "q": "La demande de carte professionnelle est-elle accompagnée ?",
+      "a": "Oui. Notre équipe suit votre dossier jusqu'à l'obtention de votre carte VTC."
+    },
+    {
+      "q": "La formation VTC est-elle finançable par le CPF ?",
+      "a": "Oui, la formation est éligible au CPF. Elle peut aussi être financée par France Travail ou un OPCO selon votre situation."
+    },
+    {
+      "q": "Faut-il renouveler la carte VTC ?",
+      "a": "Oui. Tous les 5 ans, le chauffeur VTC doit suivre une formation continue de 14 heures pour renouveler sa carte professionnelle. Nous la proposons dans nos centres."
+    },
+    {
+      "q": "Combien coûte l'examen VTC ?",
+      "a": "Les frais d'inscription à l'examen VTC sont d'environ 200 € auprès de la CMA. Chez TDL Formation, ils sont inclus dans le prix de la formation VTC (1 650 € TTC)."
+    },
+    {
+      "q": "La formation VTC est-elle obligatoire pour passer l'examen ?",
+      "a": "Non, la formation n'est pas obligatoire pour s'inscrire à l'examen. Mais l'examen comporte sept épreuves écrites avec des notes éliminatoires, puis une épreuve pratique : une préparation encadrée augmente nettement les chances de réussir du premier coup."
+    },
+    {
+      "q": "Quelles sont les conditions pour devenir chauffeur VTC ?",
+      "a": "Avoir le permis B depuis au moins 3 ans (2 ans après la conduite accompagnée), un casier judiciaire compatible, un avis médical favorable d'un médecin agréé par la préfecture, puis réussir l'examen VTC. Le PSC1 n'est plus obligatoire, mais il reste conseillé."
+    },
+    {
+      "q": "Où se passe la formation VTC ?",
+      "a": "Dans nos deux centres : 59 avenue Joffre à Épinay-sur-Seine (93) et à Creil (60). Ils accueillent des stagiaires de Paris, de la Seine-Saint-Denis, du Val-d'Oise, des Hauts-de-Seine et de l'Oise."
+    },
+    {
+      "q": "Peut-on suivre la formation VTC le soir ?",
+      "a": "Oui. Des sessions ont lieu en journée (9h–17h) et d'autres en cours du soir (18h–21h30), pour vous permettre de garder votre emploi pendant la formation."
+    }
+  ],
+  "related": [
+    {
+      "label": "Formation Taxi initiale",
+      "href": "/formations/formation-taxi-initiale"
+    },
+    {
+      "label": "Formation VTC en ligne",
+      "href": "/formations/formation-vtc-en-ligne"
+    },
+    {
+      "label": "Formation continue VTC",
+      "href": "/formations/formation-continue-vtc"
+    },
+    {
+      "label": "Article : Coefficient examen VTC",
+      "href": "/blog/coefficient-examen-vtc"
+    },
+    {
+      "label": "Article : Examen pratique VTC",
+      "href": "/blog/examen-pratique-vtc"
+    },
+    {
+      "label": "Article : Visite médicale VTC",
+      "href": "/blog/visite-medicale-vtc"
+    },
+    {
+      "label": "Article : Location voiture VTC",
+      "href": "/blog/location-voiture-vtc"
+    }
+  ],
+  "networkText": "Plus qu'une préparation à l'examen, nous vous accompagnons jusqu'à la carte professionnelle : financement, demande de carte en ligne et conseils pour démarrer votre activité."
+}
