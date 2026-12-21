@@ -22,6 +22,13 @@
         "Requêtes de blocage du rendu"). -->
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
         <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap" rel="stylesheet" /></noscript>
+        <!-- Polices du design d'Ayoub (en-tête de toutes les pages, fiches,
+        contact). Chargées ici et pas par un @import dans le CSS : le
+        pré-rendu pour Google (api/render.js) bloque les domaines externes, et
+        un @import bloqué faisait échouer tout le fichier CSS, donc la page
+        (ChunkLoadError, 2026-12-21). -->
+        <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+        <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" /></noscript>
         <!--
         manifest.json provides metadata used when your web app is installed on a
         user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
