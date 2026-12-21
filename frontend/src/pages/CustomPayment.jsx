@@ -21,12 +21,16 @@ const isValidPhone = (v) => PHONE_RE.test((v || "").replace(/[\s.\-]/g, ""));
 // complète est dans l'infobulle.
 function StatutEnvoi({ status, opened }) {
   if (!status || status === "disabled") return <span className="text-xs text-gray-300">—</span>;
-  if (status === "sent" || status === "mocked") {
+  if (status === "sent" || status === "mocked" || status === "delivered") {
     return (
       <span className="inline-flex items-center gap-1 text-xs text-[#0B7238]">
-        <ChatCircleText size={13} weight="fill" /> {opened ? "Ouvert" : "Envoyé"}
+        <ChatCircleText size={13} weight="fill" /> {opened ? "Ouvert" : status === "delivered" ? "Reçu" : "Envoyé"}
       </span>
     );
+  }
+  // SMS confié au serveur SMS personnel, pas encore parti du téléphone (2026-12-21).
+  if (status === "pending") {
+    return <span className="inline-flex items-center gap-1 text-xs text-amber-600"><ChatCircleText size={13} /> En attente</span>;
   }
   return <span className="inline-flex items-center gap-1 text-xs text-red-500" title={status}><ChatCircleText size={13} /> Échec</span>;
 }

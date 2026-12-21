@@ -1,4 +1,5 @@
-"""Envoi de SMS transactionnels via l'API Brevo (ex-Sendinblue) — canal de
+"""Envoi de SMS transactionnels (Brevo ; liens de paiement par le serveur SMS
+personnel depuis le 2026-12-21, voir GATEWAY_CATEGORIES) — canal de
 secours quand l'email n'arrive pas (liens de paiement, relances de documents
 manquants...). Même logique de settings/logs que services/email.py."""
 import asyncio
@@ -26,6 +27,32 @@ SMS_CATEGORIES = {
     "rdv_prospect": False,       # confirmation / rappel / annulation de RDV
     "documents": False,          # demande de documents manquants
 }
+
+
+# Types de SMS envoyés par le serveur SMS personnel (services/smsgate.py)
+# plutôt que par Brevo (demande du 2026-12-21 : plus de crédits Brevo depuis
+# le 10/12). Brevo ne sert plus qu'en secours, si le serveur refuse ou ne
+# répond pas. Pas de plage horaire ici : un lien de paiement part tout de suite.
+GATEWAY_CATEGORIES = {"lien_paiement"}
+
+
+async def _send_via_gateway(log: dict, phone: str, content: str) -> bool:
+    """Confie le SMS au serveur personnel. True s'il l'a accepté ; le statut
+    (envoyé, reçu, échec) arrive ensuite par son webhook ou par
+    l'interrogation de services/sms_campaigns.py, qui suivent les journaux
+    `provider = smsgate` via `gateway_id`."""
+    from services import smsgate
+    cfg = await smsgate.gateway_config()
+    if not smsgate.is_configured(cfg):
+        log["gateway_error"] = "serveur SMS non configuré"
+        return False
+    try:
+        res = await smsgate.send(cfg, log["id"], phone, content)
+    except smsgate.GatewayError as e:
+        log["gateway_error"] = str(e)[:200]
+        return False
+    log.update(provider="smsgate", gateway_id=res.get("id") or log["id"], status="pending", updated_at=now_iso())
+    return True
 
 
 def sms_category_enabled(settings: dict, category: str | None) -> bool:
@@ -100,6 +127,10 @@ async def send_sms(to_phone: str, content: str, extra: dict = None, category: st
         await db.sms_logs.insert_one(log)
         return log
     log["to"] = phone
+
+    if category in GATEWAY_CATEGORIES and await _send_via_gateway(log, phone, content):
+        await db.sms_logs.insert_one(log)
+        return log
 
     api_key = s.get("email_api_key") if s.get("email_provider") == "brevo" else s.get("brevo_fallback_api_key")
     if not api_key:

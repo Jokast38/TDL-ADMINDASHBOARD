@@ -2,7 +2,8 @@
 
 Les SMS de campagne partent par un téléphone Android (appli « SMS Gateway for
 Android ») relié au cloud SMS Gate (api.sms-gate.app) : gratuit, sans crédit
-Brevo. Les SMS transactionnels restent sur services/sms.py (Brevo).
+Brevo. Les liens de paiement y passent aussi depuis le 2026-12-21 (voir
+services/sms.py, GATEWAY_CATEGORIES) ; les autres SMS transactionnels restent sur Brevo.
 
 Configuration : Paramètres → SMS → « Passerelle SMS (campagnes) »
   smsgate_user / smsgate_password : identifiants « Cloud Server » de l'appli
