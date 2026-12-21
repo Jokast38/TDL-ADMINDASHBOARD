@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { setPageMeta, setJsonLd } from "@/lib/seo";
 import { trackLead, newEventId, getFbCookies } from "@/lib/metaPixel";
 import ChatWidget from "@/components/ChatWidget";
+import FicheBandeau from "@/components/fiche/FicheBandeau";
 import FicheHeader from "@/components/fiche/FicheHeader";
 import FicheFooter from "@/components/fiche/FicheFooter";
 import FicheIcone, { Coche } from "@/components/fiche/FicheIcone";
@@ -217,12 +218,7 @@ export default function Contact() {
 
   return (
     <div className="tdl tdl-fp" data-testid="contact-page">
-      <div className="tdl-topbar">
-        <div className="tdl-container tdl-topbar__in">
-          <span>Lun–Ven 9h–18h · Sam 10h–17h · Épinay-sur-Seine (93) &amp; Creil (60)</span>
-          <a href={`tel:${TEL_HREF}`}>{TEL}</a>
-        </div>
-      </div>
+      <FicheBandeau />
       <FicheHeader ancre="#formulaire" />
 
       <aside className="tdl-fp__rail" aria-label="Contact rapide">

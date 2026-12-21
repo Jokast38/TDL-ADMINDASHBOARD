@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { openCookieSettings } from "@/lib/consent";
 import ChatWidget from "@/components/ChatWidget";
 import ContactBubble from "@/components/ContactBubble";
+import FicheHeader from "@/components/fiche/FicheHeader";
 
 const SECTIONS = [
   {
@@ -180,17 +181,7 @@ export default function PolitiqueConfidentialite() {
   return (
     <div className="min-h-screen bg-white" data-testid="privacy-policy-page">
       <TopBar />
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <img src="/logo-tdl.png" alt="TDL Formation" className="w-10 h-10 rounded object-contain bg-black" />
-            <span className="font-display font-bold text-lg tracking-tight hidden sm:inline">TDL Formation</span>
-          </Link>
-          <Link to="/" className="text-sm text-gray-600 hover:text-[#d4af37] inline-flex items-center gap-1">
-            <ArrowLeft size={14} /> Retour à l'accueil
-          </Link>
-        </div>
-      </header>
+      <FicheHeader ancre="/inscription" barreMobile={false} />
 
       <div className="border-b border-gray-100 bg-gray-50">
         <div className="max-w-4xl mx-auto px-6 lg:px-8 py-3 flex items-center gap-2 text-xs text-gray-500">

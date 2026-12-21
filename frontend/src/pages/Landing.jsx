@@ -9,12 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  ArrowRight, GraduationCap, Lightning, Trophy, CaretDown, CaretRight,
+  ArrowRight, GraduationCap, Lightning, Trophy, CaretRight,
   IdentificationCard, Truck, FireSimple, Car, Phone, EnvelopeSimple, MapPin,
-  List, X, DownloadSimple, ArrowUp,
+  DownloadSimple, ArrowUp,
   Certificate, UsersThree, ClipboardText, Target, CalendarBlank, DoorOpen,
   Clock, PiggyBank, NotePencil, Wheelchair, Storefront, Star, StarHalf,
 } from "@phosphor-icons/react";
@@ -30,6 +27,7 @@ import { useReveal } from "@/hooks/useReveal";
 import PrivacyConsentCheckbox from "@/components/PrivacyConsentCheckbox";
 import { setPageMeta } from "@/lib/seo";
 import GoogleCentersMap from "@/components/GoogleCentersMap";
+import FicheHeader from "@/components/fiche/FicheHeader";
 
 // Sections sous la ligne de flottaison + widget de chat : chargées à la
 // demande plutôt que dans le bundle initial, pour ne pas ralentir le premier
@@ -91,20 +89,6 @@ function buildHomeFormationsOrder(list) {
   const usedIds = new Set(curated.map((f) => f.id));
   return [...curated, ...list.filter((f) => !usedIds.has(f.id))];
 }
-
-// Menus déroulants navbar : chaque entrée est reliée par son titre exact en
-// base (voir /api/formations) à l'inscription pré-remplie correspondante.
-const NAV_VTC = ["Formation VTC 93 & 60", "Formation VTC en Ligne", "Formation Continue VTC", "Formation Passerelle Taxi → VTC"];
-const NAV_TAXI = ["Formation Taxi 93 & 60", "Formation Continue Taxi", "Formation Passerelle VTC vers Taxi", "Formation Mobilité Taxi Banlieue (60-93)", "Passerelle Taxi Banlieue vers Parisien"];
-
-// Entrées de menu qui pointent vers une landing page dédiée plutôt que vers
-// une fiche formation en base (pas toujours présentes/à jour côté base).
-const NAV_ROUTE_OVERRIDES = {
-  "Formation VTC 93 & 60": "/formation-vtc",
-  "Formation Taxi 93 & 60": "/formation-taxi",
-  "Formation Mobilité Taxi Banlieue (60-93)": "/mobilite-taxi",
-  "Passerelle Taxi Banlieue vers Parisien": "/passerelle-taxi-banlieue-parisien",
-};
 
 const PARTENAIRES = ["Uber", "Bolt", "FreeNow", "Heetch", "Marcel", "LeCab"];
 
@@ -276,8 +260,6 @@ export default function Landing() {
   const [contactPrivacyConsent, setContactPrivacyConsent] = useState(false);
   const [contactSending, setContactSending] = useState(false);
   const [contactSent, setContactSent] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileSubOpen, setMobileSubOpen] = useState(null); // "vtc" | "taxi" | null
   // Note/nombre d'avis Google du bandeau de confiance du hero — mêmes
   // données live que le carrousel d'avis plus bas sur la page
   // (GoogleReviewsCarousel, GET /reviews/google), pour ne jamais afficher un
@@ -345,104 +327,12 @@ export default function Landing() {
     }
   };
 
-  const NavDropdown = ({ label, titles }) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-1 hover:text-[#d4af37] outline-none">
-        {label} <CaretDown size={12} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
-        {titles.map((title) => {
-          const override = NAV_ROUTE_OVERRIDES[title];
-          const f = byTitle(title);
-          return (
-            <DropdownMenuItem key={title} asChild>
-              <Link to={override || (f ? `/formations/${f.slug || f.id}` : "#formations")} className="text-sm">
-                {title}
-              </Link>
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-
   return (
     <div className="min-h-screen bg-white" data-testid="landing-page" ref={revealRef}>
       {/* Header */}
       <TopBar />
       <SideRail centresHref="#catalogue" brochureHref="/doc/calendrier_examens_2026.pdf" contactHref="#contact" />
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2 shrink-0" onClick={() => setMobileOpen(false)}>
-            <img src="/logo-tdl.png" alt="TDL Formation" className="w-10 h-10 rounded object-contain bg-black" />
-            <span className="font-display font-bold text-lg tracking-tight hidden sm:inline">TDL Formation</span>
-          </Link>
-          <nav className="hidden xl:flex items-center gap-5 text-sm shrink min-w-0 whitespace-nowrap overflow-x-auto">
-            <NavDropdown label="Formations VTC" titles={NAV_VTC} />
-            <NavDropdown label="Formations Taxi" titles={NAV_TAXI} />
-            <Link to="/formation-caces" className="hover:text-[#d4af37]">CACES 93</Link>
-            <Link to="/formations?category=ECSR" className="hover:text-[#d4af37]">ECSR</Link>
-            <Link to={conseillerVente ? `/formations/${conseillerVente.slug || conseillerVente.id}` : "#formations"} className="hover:text-[#d4af37]">Conseiller de Vente</Link>
-            <Link to="/formations" className="hover:text-[#d4af37]">Nos formations</Link>
-            <Link to="/blog" className="hover:text-[#d4af37]">Blog</Link>
-          </nav>
-          <div className="flex items-center gap-2 shrink-0">
-            <Link to="/login" className="hidden xl:block">
-              <Button variant="outline" size="sm" data-testid="login-link">Connexion</Button>
-            </Link>
-            <Link to="/inscription" className="hidden xl:block">
-              <Button size="sm" className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="inscription-cta">
-                S'inscrire <ArrowRight size={14} className="ml-1" />
-              </Button>
-            </Link>
-            <button
-              className="xl:hidden p-2 text-gray-700"
-              onClick={() => setMobileOpen((v) => !v)}
-              aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
-              data-testid="mobile-menu-toggle"
-            >
-              {mobileOpen ? <X size={22} /> : <List size={22} />}
-            </button>
-          </div>
-        </div>
-
-        {/* Panneau mobile */}
-        {mobileOpen && (
-          <div className="xl:hidden border-t border-gray-200 bg-white max-h-[calc(100vh-4rem)] overflow-y-auto" data-testid="mobile-menu-panel">
-            <nav className="px-6 py-4 flex flex-col text-sm">
-              <MobileSubMenu
-                label="Formations VTC" titles={NAV_VTC} byTitle={byTitle}
-                open={mobileSubOpen === "vtc"} onToggle={() => setMobileSubOpen((v) => (v === "vtc" ? null : "vtc"))}
-                onNavigate={() => setMobileOpen(false)}
-              />
-              <MobileSubMenu
-                label="Formations Taxi" titles={NAV_TAXI} byTitle={byTitle}
-                open={mobileSubOpen === "taxi"} onToggle={() => setMobileSubOpen((v) => (v === "taxi" ? null : "taxi"))}
-                onNavigate={() => setMobileOpen(false)}
-              />
-              <Link to="/formation-caces" className="py-3 border-b border-gray-100" onClick={() => setMobileOpen(false)}>
-                CACES 93
-              </Link>
-              <Link to="/formations?category=ECSR" className="py-3 border-b border-gray-100" onClick={() => setMobileOpen(false)}>
-                ECSR
-              </Link>
-              <Link to={conseillerVente ? `/formations/${conseillerVente.slug || conseillerVente.id}` : "#formations"} className="py-3 border-b border-gray-100" onClick={() => setMobileOpen(false)}>
-                Conseiller de Vente
-              </Link>
-              <Link to="/formations" className="py-3 border-b border-gray-100" onClick={() => setMobileOpen(false)}>Nos formations</Link>
-              <Link to="/blog" className="py-3 border-b border-gray-100" onClick={() => setMobileOpen(false)}>Blog</Link>
-              <div className="flex gap-2 pt-4">
-                <Link to="/login" className="flex-1" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" size="sm" className="w-full">Connexion</Button>
-                </Link>
-                <Link to="/inscription" className="flex-1" onClick={() => setMobileOpen(false)}>
-                  <Button size="sm" className="w-full bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white">S'inscrire</Button>
-                </Link>
-              </div>
-            </nav>
-          </div>
-        )}
-      </header>
+      <FicheHeader ancre="/inscription" barreMobile={false} />
 
       {/* Hero */}
       <section className="bg-white border-b border-gray-200">
@@ -931,39 +821,6 @@ export default function Landing() {
         <ChatWidget />
         <ContactBubble />
       </Suspense>
-    </div>
-  );
-}
-
-function MobileSubMenu({ label, titles, byTitle, open, onToggle, onNavigate }) {
-  return (
-    <div className="border-b border-gray-100">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="w-full flex items-center justify-between py-3 text-left"
-      >
-        {label}
-        <CaretDown size={14} className={`text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div className="pb-2 pl-3 flex flex-col">
-          {titles.map((title) => {
-            const override = NAV_ROUTE_OVERRIDES[title];
-            const f = byTitle(title);
-            return (
-              <Link
-                key={title}
-                to={override || (f ? `/formations/${f.slug || f.id}` : "#formations")}
-                className="py-2 text-gray-600 text-sm"
-                onClick={onNavigate}
-              >
-                {title}
-              </Link>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

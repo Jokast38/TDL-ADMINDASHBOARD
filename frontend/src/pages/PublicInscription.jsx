@@ -19,6 +19,8 @@ import FormulePicker, { formulesDe, formuleChoisie, prixFormation } from "@/comp
 import CacesCategoriesPicker, { CACES_CATEGORIES_PROPOSEES, isCacesR489, categoriesDepuisTitre } from "@/components/caces/CacesCategoriesPicker";
 import CasStagePicker from "@/components/CasStagePicker";
 import { estStagePoints } from "@/constants/casStage";
+import FicheBandeau from "@/components/fiche/FicheBandeau";
+import FicheHeader from "@/components/fiche/FicheHeader";
 
 // Validation basique : téléphone français (avec ou sans +33, espaces/points/
 // tirets tolérés) et email — pour éviter les dossiers avec un numéro
@@ -241,17 +243,8 @@ export default function PublicInscription() {
 
   return (
     <div className="min-h-screen bg-gray-50" data-testid="public-inscription">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <img src="/logo-tdl.png" alt="TDL Formation" className="w-10 h-10 rounded object-contain bg-black" />
-            <span className="font-display font-bold">TDL Formation</span>
-          </Link>
-          <Link to="/" className="text-sm text-gray-500 hover:text-[#0a0a0a] flex items-center gap-1">
-            <ArrowLeft size={14} /> Retour
-          </Link>
-        </div>
-      </header>
+      <FicheBandeau />
+      <FicheHeader ancre={null} barreMobile={false} />
 
       <main className="max-w-4xl mx-auto px-6 py-10">
         {paymentVerification === "checking" && (

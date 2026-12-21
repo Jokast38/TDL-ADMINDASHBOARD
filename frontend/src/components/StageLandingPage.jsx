@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
-  Clock, MapPin, CaretDown, CaretRight, ShieldCheck, CalendarBlank, Plus, Certificate,
-  Star, Phone, UsersThree, Armchair, PersonSimple, ChatCircleText, X, Check,
+  MapPin, CaretRight, ShieldCheck, CalendarBlank, Plus, Certificate,
+  Star, Phone, UsersThree, Armchair, PersonSimple, ChatCircleText, Check,
 } from "@phosphor-icons/react";
 import { trackSchedule, trackLead, trackInitiateCheckout, newEventId, getFbCookies } from "@/lib/metaPixel";
 import PrivacyConsentCheckbox from "@/components/PrivacyConsentCheckbox";
@@ -12,108 +12,25 @@ import { erreurTelephone } from "@/lib/telephone";
 import { api } from "@/lib/api";
 import StripeCheckout from "@/components/StripeCheckout";
 import { CAS_STAGE_OPTIONS } from "@/constants/casStage";
+import FicheBandeau from "@/components/fiche/FicheBandeau";
+import FicheHeader from "@/components/fiche/FicheHeader";
 
 const GOLD = "#d4af37";
 const NAVY = "#0a0a0a";
 
-// ─── Barre utilitaire + nav ───────────────────────────────────────────────────
-function TopBarContent() {
-  return (
-    <>
-      <span className="inline-flex items-center gap-2 shrink-0">
-        <Clock size={13} style={{ color: GOLD }} /> HORAIRES : Lun–Ven : 9h à 18h | Sam 10h–17h
-      </span>
-      <span className="inline-flex items-center gap-2 shrink-0">
-        <MapPin size={13} style={{ color: GOLD }} /> NOS CENTRES : Épinay-sur-Seine (93) &amp; Creil (60)
-      </span>
-    </>
-  );
-}
-
+// ─── Bandeau + nav ────────────────────────────────────────────────────────────
+// Depuis le 21/12, toutes les pages publiques ont l'en-tête au design d'Ayoub
+// (le même que les fiches formation) : bandeau noir défilant + barre de
+// navigation avec méga-menu. TopBar et StageNav gardent leur nom pour les
+// pages qui les importent ; ctaLabel n'est plus affiché (bouton « S'inscrire »
+// commun), ctaHref reste la cible du bouton.
 function TopBar() {
-  return (
-    <div className="bg-black text-white text-xs h-9 overflow-hidden">
-      <div className="marquee-track h-9 flex items-center gap-16 whitespace-nowrap w-max">
-        <div className="flex items-center gap-16 shrink-0">
-          <TopBarContent />
-        </div>
-        <div className="flex items-center gap-16 shrink-0" aria-hidden="true">
-          <TopBarContent />
-        </div>
-      </div>
-    </div>
-  );
+  return <FicheBandeau />;
 }
 
-const NAV_LINKS = [
-  { label: "Accueil", to: "/" },
-  { label: "Formations VTC", to: "/formations" },
-  { label: "Formations Taxi", to: "/formations" },
-  { label: "Conseiller de Vente", to: "/formations" },
-  { label: "ECSR", to: "/formations" },
-  { label: "SSIAP", to: "/formations" },
-  { label: "Blog", to: "/blog" },
-];
-
-function StageNav({ ctaLabel = "Réserver une session", ctaHref = "#form" }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [scrollRatio, setScrollRatio] = useState(0);
-
-  useEffect(() => {
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollRatio(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-
-  return (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-50 relative">
-      <div
-        className="absolute left-0 right-0 bottom-[-1px] h-[3px] origin-left pointer-events-none"
-        style={{ backgroundColor: GOLD, transform: `scaleX(${scrollRatio})`, transition: "transform 80ms linear" }}
-      />
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 shrink-0">
-          <img src="/logo-tdl.png" alt="TDL Formation" width="40" height="40" className="w-10 h-10 rounded object-contain bg-black" />
-          <span className="font-display font-bold text-sm tracking-tight hidden lg:inline">TDL Formation</span>
-        </Link>
-        <nav className="hidden lg:flex items-center gap-6 text-xs font-semibold uppercase tracking-wide">
-          {NAV_LINKS.map((l) => (
-            <Link key={l.label} to={l.to} className="hover:text-[#d4af37] whitespace-nowrap">{l.label}</Link>
-          ))}
-        </nav>
-        <a href={ctaHref} className="hidden sm:block shrink-0">
-          <Button size="sm" style={{ backgroundColor: GOLD }} className="text-black hover:brightness-95 font-bold uppercase text-xs tracking-wide">
-            {ctaLabel} <CaretRight size={12} className="ml-1" weight="bold" />
-          </Button>
-        </a>
-        <button className="lg:hidden p-2" onClick={() => setMobileOpen((v) => !v)} aria-label="Menu">
-          {mobileOpen ? <X size={20} /> : <CaretDown size={20} />}
-        </button>
-      </div>
-      {mobileOpen && (
-        <div className="lg:hidden border-t border-gray-200 px-6 py-4 flex flex-col gap-3 text-sm">
-          {NAV_LINKS.map((l) => (
-            <Link key={l.label} to={l.to} onClick={() => setMobileOpen(false)}>{l.label}</Link>
-          ))}
-          <a href={ctaHref} onClick={() => setMobileOpen(false)}>
-            <Button size="sm" style={{ backgroundColor: GOLD }} className="text-black w-full font-bold">{ctaLabel}</Button>
-          </a>
-        </div>
-      )}
-    </header>
-  );
+// eslint-disable-next-line no-unused-vars
+function StageNav({ ctaLabel, ctaHref = "#form" }) {
+  return <FicheHeader ancre={ctaHref} barreMobile={false} />;
 }
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
@@ -344,7 +261,7 @@ function Hero({
           >
             <img
               src={heroImage} alt="Stage de récupération de points TDL Formation" className="w-full h-full object-cover" style={{ objectPosition: "20% center" }}
-              loading="eager" fetchpriority="high"
+              loading="eager" fetchPriority="high"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10" />
           </div>

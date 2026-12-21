@@ -13,6 +13,7 @@ import ChatWidget from "@/components/ChatWidget";
 import ContactBubble from "@/components/ContactBubble";
 import { setPageMeta } from "@/lib/seo";
 import CoverImage from "@/components/CoverImage";
+import FicheHeader from "@/components/fiche/FicheHeader";
 
 const CATEGORIES = [
   { key: "all", label: "Tous" },
@@ -45,22 +46,7 @@ export default function Blog() {
   return (
     <div className="min-h-screen bg-white" data-testid="blog-list-page" ref={revealRef}>
       <TopBar />
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <img src="/logo-tdl.png" alt="TDL" className="w-10 h-10 rounded object-contain bg-black" />
-            <span className="font-display font-bold text-lg hidden sm:inline">TDL Formation</span>
-          </Link>
-          <nav className="hidden md:flex items-center gap-8 text-sm">
-            <Link to="/" className="hover:text-[#d4af37]">Accueil</Link>
-            <Link to="/blog" className="hover:text-[#d4af37] font-semibold">Blog</Link>
-            <a href="https://kamistreet.fr/" target="_blank" rel="noreferrer" className="hover:text-[#d4af37]">KAMI STREET ↗</a>
-          </nav>
-          <Link to="/inscription">
-            <Button size="sm" className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white">S'inscrire</Button>
-          </Link>
-        </div>
-      </header>
+      <FicheHeader ancre="/inscription" barreMobile={false} />
 
       <section className="border-b border-gray-200 grid-bg-noise">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 py-16 lg:py-24 animate-fade-in-up">

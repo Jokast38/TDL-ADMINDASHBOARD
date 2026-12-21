@@ -13,6 +13,7 @@ import HeroSlideshow from "@/components/HeroSlideshow";
 import { useReveal } from "@/hooks/useReveal";
 import { setPageMeta } from "@/lib/seo";
 import { trackSearch } from "@/lib/metaPixel";
+import FicheHeader from "@/components/fiche/FicheHeader";
 
 const stripAccents = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
 const normalize = (s) => stripAccents((s || "").toLowerCase());
@@ -63,29 +64,7 @@ export default function PublicFormations() {
     <div className="min-h-screen bg-white" data-testid="public-formations-page" ref={revealRef}>
       {/* Header */}
       <TopBar />
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <img src="/logo-tdl.png" alt="TDL Formation" className="w-10 h-10 rounded object-contain bg-black" />
-            <span className="font-display font-bold text-lg tracking-tight hidden sm:inline">TDL Formation</span>
-          </Link>
-          <nav className="hidden md:flex items-center gap-7 text-sm">
-            <Link to="/formations" className="hover:text-[#d4af37] font-semibold">Formations</Link>
-            <Link to="/blog" className="hover:text-[#d4af37]">Blog</Link>
-            <a href="/#contact" className="hover:text-[#d4af37]">Contact</a>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link to="/login" className="hidden sm:block">
-              <Button variant="outline" size="sm">Connexion</Button>
-            </Link>
-            <Link to="/inscription">
-              <Button size="sm" className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white">
-                S'inscrire <ArrowRight size={14} className="ml-1" />
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <FicheHeader ancre="/inscription" barreMobile={false} />
 
       {/* Breadcrumb */}
       <div className="border-b border-gray-100 bg-gray-50">

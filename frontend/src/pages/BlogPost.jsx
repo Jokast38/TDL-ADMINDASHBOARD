@@ -21,6 +21,7 @@ import { jsonLdArticle, jsonLdLibre, faqArticle, faqDepuisJsonLd } from "@/lib/b
 import ChatWidget from "@/components/ChatWidget";
 import ContactBubble from "@/components/ContactBubble";
 import CoverImage from "@/components/CoverImage";
+import FicheHeader from "@/components/fiche/FicheHeader";
 
 const CATEGORY_TO_FORMATION = {
   actualites: "VTC_TAXI",
@@ -89,17 +90,7 @@ export default function BlogPost() {
   return (
     <div className="min-h-screen bg-white" data-testid="blog-post-page" ref={revealRef}>
       <TopBar />
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <img src="/logo-tdl.png" alt="TDL" className="w-10 h-10 rounded object-contain bg-black" />
-            <span className="font-display font-bold text-lg hidden sm:inline">TDL Formation</span>
-          </Link>
-          <Link to="/blog" className="text-sm text-gray-600 hover:text-[#d4af37] inline-flex items-center gap-1">
-            <ArrowLeft size={14} /> Tous les articles
-          </Link>
-        </div>
-      </header>
+      <FicheHeader ancre="/inscription" barreMobile={false} />
 
       <article className="max-w-3xl mx-auto px-6 py-10 lg:py-16 animate-fade-in-up">
         <Badge variant="outline" className="mb-4">{post.category}</Badge>

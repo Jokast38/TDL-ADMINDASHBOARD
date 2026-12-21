@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MENU, TEL, TEL_HREF } from "@/components/fiche/ficheConfig";
 import { Telephone } from "@/components/fiche/FicheIcone";
+import "@/styles/tdl-header.css";
 
 const Chevron = () => (
   <svg className="tdl-hd__chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -25,9 +26,13 @@ function Lien({ href, children, ...rest }) {
   return <a href={href} {...rest}>{children}</a>;
 }
 
-// `ancre` : bloc visé par « S'inscrire » et « Réserver ma formation »
-// (#reservation sur les fiches, #formulaire sur la page contact).
-export default function FicheHeader({ ancre = "#reservation" }) {
+// En-tête commun à toutes les pages publiques depuis le 21/12.
+// `ancre` : cible de « S'inscrire » et « Réserver ma formation »
+// (#reservation sur les fiches, #formulaire sur la page contact, le
+// formulaire de la page ailleurs) ; null = pas de bouton (tunnel d'inscription).
+// `barreMobile` : barre d'actions fixée en bas sur mobile, seulement sur les
+// pages qui lui réservent la place (fiches, contact).
+export default function FicheHeader({ ancre = "#reservation", barreMobile = true }) {
   const [ouvert, setOuvert] = useState(null);
   const [mobile, setMobile] = useState(false);
   const [panneau, setPanneau] = useState(null);
@@ -103,7 +108,7 @@ export default function FicheHeader({ ancre = "#reservation" }) {
           <div className="tdl-hd__actions">
             <a className="tdl-hd__phone" href={`tel:${TEL_HREF}`}><Telephone /> {TEL}</a>
             <Link className="tdl-hd__account" to="/login" aria-label="Espace stagiaire – connexion" title="Espace stagiaire"><Compte /></Link>
-            <a className="tdl-hd__cta" href={ancre}>S'inscrire <span aria-hidden="true">→</span></a>
+            {ancre && <Lien className="tdl-hd__cta" href={ancre}>S'inscrire <span aria-hidden="true">→</span></Lien>}
             <button type="button" className="tdl-hd__burger" aria-label={mobile ? "Fermer le menu" : "Ouvrir le menu"}
               aria-expanded={mobile} aria-controls="tdl-mobile-menu" onClick={() => setMobile(!mobile)}>
               <span /><span /><span />
@@ -134,10 +139,12 @@ export default function FicheHeader({ ancre = "#reservation" }) {
           </ul>
         </div>
       </header>
-      <div className="tdl-mbar" role="navigation" aria-label="Actions rapides">
-        <a href={`tel:${TEL_HREF}`} className="tdl-mbar__call"><Telephone /> Appeler</a>
-        <a href={ancre} className="tdl-mbar__book">Réserver ma formation</a>
-      </div>
+      {barreMobile && ancre && (
+        <div className="tdl-mbar" role="navigation" aria-label="Actions rapides">
+          <a href={`tel:${TEL_HREF}`} className="tdl-mbar__call"><Telephone /> Appeler</a>
+          <Lien href={ancre} className="tdl-mbar__book">Réserver ma formation</Lien>
+        </div>
+      )}
     </>
   );
 }

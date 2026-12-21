@@ -170,7 +170,7 @@ export default function FormationDetail() {
             alt=""
             className="w-full h-full object-cover opacity-40 scale-105"
             loading="eager"
-            fetchpriority="high"
+            fetchPriority="high"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black via-black/85 to-black/35" />
         </div>
