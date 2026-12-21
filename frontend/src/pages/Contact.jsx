@@ -57,7 +57,7 @@ const FORMATIONS = [
 const FAQ = [
   ["Comment contacter TDL Formation ?", `Vous pouvez appeler TDL Formation au ${TEL}, écrire à ${EMAIL} ou remplir le formulaire de cette page. Un conseiller vous répond sous 24 heures ouvrées.`],
   ["Quels sont les horaires de TDL Formation ?", "L'équipe vous répond du lundi au vendredi de 9h à 18h et le samedi de 10h à 17h."],
-  ["Où se trouve le centre TDL Formation ?", "Le centre principal est au 59 avenue Joffre, 93800 Épinay-sur-Seine, en Seine-Saint-Denis (93). TDL Formation organise aussi des sessions à Creil, dans l'Oise (60)."],
+  ["Où se trouve le centre TDL Formation ?", "Le centre principal est au 59 avenue Joffre, 93800 Épinay-sur-Seine, en Seine-Saint-Denis (93). TDL Formation organise aussi des sessions à Creil, dans l'Oise (60), au 27 Place Saint-Médard, 60100 Creil."],
   ["Sous quel délai recevez-vous une réponse ?", "Une demande envoyée par le formulaire ou par e-mail reçoit une réponse sous 24 heures ouvrées. Pour une réponse immédiate, le plus simple est d'appeler pendant les horaires d'ouverture."],
   ["Peut-on financer sa formation avec le CPF ?", "Oui pour plusieurs formations, dont la formation VTC, la formation Taxi initiale, les CACES R482, le SSIAP 1 et les passerelles. Un conseiller vérifie avec vous la meilleure solution : CPF, France Travail, employeur ou OPCO, ou financement personnel."],
   ["Peut-on réserver sa formation en ligne ?", "Oui. Chaque page formation propose une réservation en ligne avec le choix du centre et de la session. Si vous hésitez entre deux formations, contactez-nous d'abord : un conseiller vous oriente."],
@@ -75,6 +75,10 @@ const JSON_LD = {
     {
       "@type": "EducationalOrganization", name: "TDL Formation", url: SITE, telephone: TEL_HREF, email: EMAIL,
       address: { "@type": "PostalAddress", streetAddress: "59 avenue Joffre", postalCode: "93800", addressLocality: "Épinay-sur-Seine", addressCountry: "FR" },
+      location: [
+        { "@type": "Place", name: "TDL Formation Épinay-sur-Seine", address: { "@type": "PostalAddress", streetAddress: "59 avenue Joffre", postalCode: "93800", addressLocality: "Épinay-sur-Seine", addressCountry: "FR" } },
+        { "@type": "Place", name: "TDL Formation Creil", address: { "@type": "PostalAddress", streetAddress: "27 Place Saint-Médard", postalCode: "60100", addressLocality: "Creil", addressCountry: "FR" } },
+      ],
       openingHoursSpecification: [
         { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "09:00", closes: "18:00" },
         { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "10:00", closes: "17:00" },
@@ -264,7 +268,7 @@ export default function Contact() {
             <p className="tdl-fp__callback-where">Du lundi au vendredi de 9h à 18h, le samedi de 10h à 17h</p>
             <a className="tdl-btn tdl-btn--gold" href={`tel:${TEL_HREF}`}>Appeler maintenant</a>
             <a className="tdl-btn tdl-btn--outline" href={`mailto:${EMAIL}`}>Écrire à {EMAIL}</a>
-            <small className="tdl-fp__callback-note">59 avenue Joffre, 93800 Épinay-sur-Seine</small>
+            <small className="tdl-fp__callback-note">59 avenue Joffre, 93800 Épinay-sur-Seine<br />27 Place Saint-Médard, 60100 Creil</small>
           </div>
         </div>
       </section>
@@ -302,7 +306,7 @@ export default function Contact() {
               </div>
               <div className="tdl-fp__box">
                 <h3>Creil (60)</h3>
-                <Liste items={["Sessions dans l'Oise", "Formation VTC et stages de récupération de points", `Lieu et dates : appelez le ${TEL} ou consultez les dates sur chaque page formation`]} />
+                <Liste items={["27 Place Saint-Médard, 60100 Creil", "Formation VTC et stages de récupération de points", `Dates : appelez le ${TEL} ou consultez les dates sur chaque page formation`]} />
               </div>
             </div>
             <p>Nos stagiaires viennent de toute l'Île-de-France et de l'Oise : Seine-Saint-Denis, Val-d'Oise, Hauts-de-Seine, Paris et Val-de-Marne. Pour la formation VTC, une formule 100 % en ligne permet aussi de se former à distance, à son rythme.</p>
@@ -348,7 +352,8 @@ export default function Contact() {
             <p className="tdl-fp__price-note">Lun–Ven 9h–18h · Sam 10h–17h</p>
             <ul>
               <li><FicheIcone name="mail" size={18} />E-mail : <b>{EMAIL}</b></li>
-              <li><FicheIcone name="pin" size={18} />Adresse : <b>59 avenue Joffre, 93800 Épinay-sur-Seine</b></li>
+              <li><FicheIcone name="pin" size={18} />Épinay : <b>59 avenue Joffre, 93800 Épinay-sur-Seine</b></li>
+              <li><FicheIcone name="pin" size={18} />Creil : <b>27 Place Saint-Médard, 60100 Creil</b></li>
               <li><FicheIcone name="check" size={18} />Réponse : <b>sous 24 h ouvrées</b></li>
             </ul>
             <a className="tdl-btn tdl-btn--gold tdl-fp__price-btn" href={`tel:${TEL_HREF}`}>Appeler</a>
@@ -372,7 +377,7 @@ export default function Contact() {
         <div className="tdl-container tdl-row-between">
           <div>
             <h2 className="tdl-h2">Une question ? Parlons de votre projet</h2>
-            <p>59 avenue Joffre, 93800 Épinay-sur-Seine · Creil (60)</p>
+            <p>59 avenue Joffre, 93800 Épinay-sur-Seine · 27 Place Saint-Médard, 60100 Creil</p>
           </div>
           <div className="tdl-actions">
             <a className="tdl-btn tdl-btn--dark tdl-btn--lg" href={`tel:${TEL_HREF}`}>{TEL}</a>

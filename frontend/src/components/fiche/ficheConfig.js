@@ -15,8 +15,8 @@ export const CENTRES = [
   },
   {
     id: "creil", label: "Creil (60)", name: "TDL Formation Creil",
-    address: "Adresse communiquée à l'inscription", postalCode: "60100", city: "Creil",
-    hours: `Renseignements : ${TEL}`, mapQuery: "Creil 60100",
+    address: "27 Place Saint-Médard", postalCode: "60100", city: "Creil",
+    hours: `Renseignements : ${TEL}`, mapQuery: "27 Place Saint-Médard, 60100 Creil",
     match: /creil/i,
   },
 ];

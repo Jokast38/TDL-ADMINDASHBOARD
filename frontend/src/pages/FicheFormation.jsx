@@ -173,10 +173,13 @@ export default function FicheFormation({ fiche: ficheBrute, formation, formation
         "@type": "Course", name: t.h1, description: t.seo.description,
         provider: { "@type": "EducationalOrganization", name: "TDL Formation", sameAs: SITE },
         ...(t.price?.amount ? { offers: { "@type": "Offer", price: t.price.amount, priceCurrency: "EUR", category: "Paid" } } : {}),
-        hasCourseInstance: [{
-          "@type": "CourseInstance", courseMode: "Onsite",
-          location: { "@type": "Place", name: "TDL Formation Épinay-sur-Seine", address: "59 Avenue Joffre, 93800 Épinay-sur-Seine" },
-        }],
+        hasCourseInstance: [
+          { "@type": "CourseInstance", courseMode: "Onsite",
+            location: { "@type": "Place", name: "TDL Formation Épinay-sur-Seine", address: "59 Avenue Joffre, 93800 Épinay-sur-Seine" } },
+          // Creil seulement pour les fiches qui l'annoncent (pas la VTC en ligne).
+          ...(/creil/i.test(`${t.h1Suffix || ""} ${t.seo?.title || ""}`) ? [{ "@type": "CourseInstance", courseMode: "Onsite",
+            location: { "@type": "Place", name: "TDL Formation Creil", address: "27 Place Saint-Médard, 60100 Creil" } }] : []),
+        ],
       },
       {
         "@type": "BreadcrumbList",
@@ -487,7 +490,7 @@ export default function FicheFormation({ fiche: ficheBrute, formation, formation
         <div className="tdl-container tdl-row-between">
           <div>
             <h2 className="tdl-h2">{t.h1} à Épinay-sur-Seine et Creil</h2>
-            <p>59 Avenue Joffre, 93800 Épinay-sur-Seine · Creil (60)</p>
+            <p>59 Avenue Joffre, 93800 Épinay-sur-Seine · 27 Place Saint-Médard, 60100 Creil</p>
           </div>
           <div className="tdl-actions">
             <a className="tdl-btn tdl-btn--dark tdl-btn--lg" href={`tel:${TEL_HREF}`}>{TEL}</a>

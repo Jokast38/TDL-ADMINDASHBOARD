@@ -125,7 +125,7 @@ NAV = (
 )
 PIED = (
     '<footer style="border-top:1px solid #e5e7eb;padding:16px 24px;font-family:system-ui,sans-serif">'
-    '<p>TDL Formation — TOP DRIVE LEARNING, 59 avenue Joffre, 93800 Épinay-sur-Seine · Creil (60)</p>'
+    '<p>TDL Formation — TOP DRIVE LEARNING, 59 avenue Joffre, 93800 Épinay-sur-Seine · 27 Place Saint-Médard, 60100 Creil</p>'
     '<p><a href="/mentions-legales">Mentions légales</a> · <a href="/politique-de-confidentialite">'
     'Politique de confidentialité</a></p></footer>'
 )
@@ -310,6 +310,10 @@ def _page_fiche(f: dict, c: dict, path: str) -> dict:
     cours["hasCourseInstance"] = [{"@type": "CourseInstance", "courseMode": "Onsite", "location": {
         "@type": "Place", "name": "TDL Formation Épinay-sur-Seine",
         "address": "59 Avenue Joffre, 93800 Épinay-sur-Seine"}}]
+    # Creil seulement pour les fiches qui l'annoncent (pas la VTC en ligne).
+    if "creil" in f"{c.get('h1Suffix') or ''} {seo.get('title') or ''}".lower():
+        cours["hasCourseInstance"].append({"@type": "CourseInstance", "courseMode": "Onsite", "location": {
+            "@type": "Place", "name": "TDL Formation Creil", "address": "27 Place Saint-Médard, 60100 Creil"}})
     ariane = c.get("breadcrumb") or []
     faq = [q for q in (c.get("faq") or []) if q.get("q") and q.get("a")]
     graph = [cours, {"@type": "BreadcrumbList", "itemListElement": [

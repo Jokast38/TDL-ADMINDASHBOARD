@@ -21,7 +21,7 @@ export default function FicheFooter() {
         </nav>
         <div>
           <p className="tdl-footer__title">Contact</p>
-          <address>59 Avenue Joffre, 93800 Épinay-sur-Seine</address>
+          <address>59 Avenue Joffre, 93800 Épinay-sur-Seine<br />27 Place Saint-Médard, 60100 Creil</address>
           <a href={`tel:${TEL_HREF}`} className="tdl-footer__phone">{TEL}</a>
           <p>Lun–Ven 9h–18h · Sam 10h–17h</p>
         </div>
