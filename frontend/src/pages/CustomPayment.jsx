@@ -462,10 +462,30 @@ export default function CustomPayment() {
                   </td>
                   <td className="py-2.5 px-4 text-xs text-gray-600">{h.created_by_name || <span className="text-gray-300">—</span>}</td>
                   <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                    {/* Sur toutes les lignes (2026-12-22) : même envoyé par la plateforme,
+                        l'agent peut recopier le lien et l'envoyer lui-même. */}
+                    <button type="button" data-testid={`custom-payment-copier-${h.id}`}
+                      onClick={() => {
+                        copierTexte(h.stripe_url);
+                        if (h.status === "paid") toast.info("Ce lien est déjà payé");
+                        else if (h.stripe_status === "expired") toast.warning("Ce lien Stripe a expiré : créez-en un nouveau pour un paiement");
+                      }}
+                      className={`inline-flex items-center gap-1 text-xs hover:underline mr-3 ${h.status !== "paid" && h.stripe_status !== "expired" ? "text-[#0a0a0a]" : "text-gray-400"}`}>
+                      <Copy size={12} /> Copier
+                    </button>
                     {h.status !== "paid" && h.stripe_status !== "expired" && (
-                      <button type="button" onClick={() => copierTexte(h.stripe_url)} className="inline-flex items-center gap-1 text-xs text-[#0a0a0a] hover:underline mr-3" data-testid={`custom-payment-copier-${h.id}`}>
-                        <Copy size={12} /> Copier
-                      </button>
+                      <a href={`https://wa.me/${h.recipient_phone ? telInternational(h.recipient_phone) : ""}?text=${encodeURIComponent(messageLien(h))}`}
+                        target="_blank" rel="noreferrer" title="Envoyer depuis votre WhatsApp"
+                        className="inline-flex items-center gap-1 text-xs text-[#0a0a0a] hover:underline mr-3">
+                        <WhatsappLogo size={12} /> WhatsApp
+                      </a>
+                    )}
+                    {h.status !== "paid" && h.stripe_status !== "expired" && (
+                      <a href={`sms:${(h.recipient_phone || "").replace(/\s/g, "")}?&body=${encodeURIComponent(messageLien(h))}`}
+                        title="Envoyer par SMS depuis votre téléphone"
+                        className="inline-flex items-center gap-1 text-xs text-[#0a0a0a] hover:underline mr-3">
+                        <ChatCircleText size={12} /> SMS
+                      </a>
                     )}
                     <a href={h.stripe_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[#0a0a0a] hover:underline">
                       <LinkSimple size={12} /> Ouvrir
