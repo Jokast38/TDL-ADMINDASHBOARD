@@ -1,0 +1,87 @@
+"""Demandes de l'Admin CACES du 2026-12-22 — routers/caces_exam.py,
+routers/caces_cartes.py, core/caces_grilles.py :
+- épreuves théoriques quand il le décide (pas seulement le jour prévu) ;
+- pas de demi-point sur les grilles pratiques ;
+- temps de référence T1/T2/T3 ;
+- cartes et documents des sessions passées ;
+- chaque action dans le journal d'activité."""
+import os
+import sys
+
+import pytest
+from fastapi import HTTPException
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_caces_session_flow import EXAM_DAY, TESTEUR, ce, env, run  # noqa: E402,F401
+from routers import caces_cartes  # noqa: E402
+
+ADMIN_CACES = {"id": "t1", "name": "Anas", "role": "animateur", "titre": "Testeur CACES", "admin_caces": True}
+
+
+@pytest.fixture
+def journal(env, monkeypatch):
+    db, _today = env
+    import services.activity as activity
+    import services.suivi_prospects as suivi
+    monkeypatch.setattr(activity, "db", db)
+    monkeypatch.setattr(suivi, "noter_traitement", lambda entry: None)
+    monkeypatch.setattr(caces_cartes, "db", db)
+    return db.activity_log.docs
+
+
+def test_admin_genere_et_corrige_hors_jour_examen(env, journal):
+    db, today = env
+    today["value"] = "2026-11-10"  # deux jours avant le jour prévu, sans déblocage
+    with pytest.raises(HTTPException):
+        run(ce.generate_papers("s1", ce.GenerateIn(grille="1"), TESTEUR))
+    state = run(ce.generate_papers("s1", ce.GenerateIn(grille="1"), ADMIN_CACES))
+    assert state["jour_examen"] and state["examen_libre_admin"]
+    copie = db.caces_theorie_copies.docs[0]
+    assert run(ce.correct_paper("s1", copie["id"], ce.CorrectionIn(erreurs=[1]), ADMIN_CACES))["pct"] == 99
+    # Après la session aussi.
+    today["value"] = "2026-12-20"
+    run(ce.download_papers("s1", ADMIN_CACES))
+    actions = [e["action"] for e in journal]
+    assert "caces_questionnaires_generes" in actions and "caces_copie_corrigee" in actions
+    assert "caces_document_telecharge" in actions and "caces_grille_mois" in actions
+    gen = next(e for e in journal if e["action"] == "caces_questionnaires_generes")
+    assert gen["user_name"] == "Anas" and gen["meta"]["admin_caces"] and "hors jour d'examen" in gen["meta"]["note"]
+    assert gen["target_type"] == "stage" and gen["target_id"] == "s1"
+
+
+def test_pas_de_demi_point():
+    g = ce.grille_pratique("3")
+    crit = g["volets"][0]["themes"][0]["points"][0]["criteres"][0]
+    with pytest.raises(ValueError) as e:
+        ce.score_pratique("3", {f"0:{crit['id']}": 0.5})
+    assert "demi-point" in str(e.value)
+    ce.score_pratique("3", {f"0:{crit['id']}": 1})
+
+
+def test_temps_de_reference():
+    assert ce.grille_pratique("3")["temps_reference"] == {
+        "T1": {"reference": 10, "max": 13}, "T2": {"reference": 32, "max": 42}, "T3": {"reference": 3.8, "max": 5}}
+    assert ce.grille_pratique("1B")["temps_reference"]["T1"] == {"reference": 7.7, "max": 10}
+    assert ce.grille_pratique("5")["temps_reference"]["T2"] == {"reference": 27, "max": 35}
+    assert ce.grille_pratique("4")["temps_reference"] is None
+
+
+def test_pratique_journalisee(env, journal):
+    g = ce.grille_pratique("3")
+    notes = {f"0:{c['id']}": c["max"] for t in g["volets"][0]["themes"] for p in t["points"] for c in p["criteres"]}
+    run(ce.record_practical("s1", ce.PratiqueIn(inscription_id="i1", category="3", notes=notes, temps={"T1": "9 min"}), TESTEUR))
+    e = next(x for x in journal if x["action"] == "caces_pratique_notee")
+    assert e["meta"]["name"] == "Candidat 1" and "réussie" in e["meta"]["status"] and e["meta"]["note"] == "T1 = 9 min"
+    assert "admin_caces" not in e["meta"]
+
+
+def test_admin_voit_toutes_les_sessions_cartes(env, journal):
+    db, today = env
+    db.stages.docs.append({"id": "s9", "formation_id": "fc", "formation_titre": "CACES R489", "date_debut": "2026-10-01",
+                           "date_fin": "2026-10-02", "animateur_ids": ["autre"]})
+    today["value"] = "2026-12-20"
+    out = run(caces_cartes.mes_cartes(ADMIN_CACES))
+    assert {s["stage_id"] for s in out["sessions"]} == {"s1", "s9"}
+    assert all(s["fenetre"]["ouvert"] for s in out["sessions"])
+    # Un testeur sans le rôle ne voit que ses sessions.
+    assert {s["stage_id"] for s in run(caces_cartes.mes_cartes(TESTEUR))["sessions"]} == {"s1"}

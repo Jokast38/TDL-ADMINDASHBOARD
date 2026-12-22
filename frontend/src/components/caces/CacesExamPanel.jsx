@@ -9,16 +9,18 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { FilePdf, Lock, LockOpen, Shuffle, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive, Users } from "@phosphor-icons/react";
+import { FilePdf, Lock, LockOpen, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive, Users } from "@phosphor-icons/react";
 import CorrigerIdentite from "@/components/caces/CorrigerIdentite";
 import { formatDateFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
 
 // Épreuves CACES® R.489 dans l'espace du testeur (demande du 2026-11-10) —
 // backend : routers/caces_exam.py, barèmes : core/caces_grilles.py.
-// - Théorie : questionnaires papier tirés au sort (grille + ordre des
-//   questions), générés et téléchargeables le jour de l'examen uniquement,
-//   puis correction en cochant les numéros faux de chaque copie.
+// - Théorie : questionnaires papier sur la grille du mois (2026-12-21 : plus
+//   de tirage au sort ; le premier testeur du mois la choisit, elle sert à
+//   toutes les sessions et à tous les formateurs du mois), générés et
+//   téléchargeables le jour de l'examen uniquement, puis correction en
+//   cochant les numéros faux de chaque copie.
 // - Pratique : grille de l'annexe A3/2 de la catégorie, notée critère par critère.
 // - Examen d'adéquation du chariot, chaque jour de test.
 // Tous les documents produits sont archivés au nom du testeur.
@@ -56,6 +58,7 @@ export default function CacesExamPanel({ stage }) {
   const [busy, setBusy] = useState(false);
   const [correcting, setCorrecting] = useState(null);
   const [practicalFor, setPracticalFor] = useState(null);
+  const [grilleChoisie, setGrilleChoisie] = useState("");
 
   const load = () => api.get(`/caces/sessions/${stage.id}/examen`).then((r) => setState(r.data)).catch(() => setState({ is_caces: false }));
   useEffect(() => { load(); }, [stage.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -64,14 +67,40 @@ export default function CacesExamPanel({ stage }) {
   const { candidats = [], jour_examen: jourExamen, is_testeur: isTesteur } = state;
   const nbCopies = candidats.filter((c) => c.copie).length;
 
+  const grilleMois = state.grille_mois;
+  const libelleMois = state.mois_examen_label || state.mois_examen;
+
   const generate = async (regenerer = false) => {
+    if (!grilleMois && !grilleChoisie) {
+      toast.error(`Choisissez d'abord la grille de ${libelleMois}`);
+      return;
+    }
+    if (!grilleMois && !window.confirm(
+      `Valider la grille ${grilleChoisie} pour ${libelleMois} ? Elle servira à toutes les sessions CACES du mois, pour tous les testeurs.`)) return;
     setBusy(true);
     try {
-      const { data } = await api.post(`/caces/sessions/${stage.id}/theorie/generer`, { regenerer });
+      const { data } = await api.post(`/caces/sessions/${stage.id}/theorie/generer`, {
+        regenerer, grille: grilleMois ? undefined : grilleChoisie,
+      });
       setState(data);
       toast.success("Questionnaires générés — téléchargez-les pour les imprimer");
     } catch (e) {
       toast.error(await errorDetail(e, "Génération impossible"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Équipe / Admin CACES : fixer ou changer la grille du mois.
+  const changerGrilleMois = async (numero) => {
+    if (!window.confirm(`Mettre la grille ${numero} pour ${libelleMois} ? Les copies déjà générées gardent leur grille.`)) return;
+    setBusy(true);
+    try {
+      await api.put(`/caces/theorie/grille-du-mois/${state.mois_examen}`, { numero });
+      toast.success(`Grille ${numero} retenue pour ${libelleMois}`);
+      load();
+    } catch (e) {
+      toast.error(await errorDetail(e, "Changement impossible"));
     } finally {
       setBusy(false);
     }
@@ -140,6 +169,37 @@ export default function CacesExamPanel({ stage }) {
         </TabsContent>
 
         <TabsContent value="theorie" className="space-y-3">
+          {/* Grille du mois : une seule grille pour toutes les sessions du mois (2026-12-21). */}
+          <Card className="p-3 border border-gray-200 shadow-none flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="caces-grille-mois">
+            <div>
+              <p className="font-medium">
+                Grille de {libelleMois} : {grilleMois ? `grille ${grilleMois.numero}` : "pas encore choisie"}
+              </p>
+              <p className="text-xs text-gray-500">
+                {grilleMois
+                  ? `Choisie${grilleMois.choisie_par ? ` par ${grilleMois.choisie_par}` : ""}${grilleMois.choisie_le ? ` le ${formatDateFR(grilleMois.choisie_le.slice(0, 10))}` : ""}. La même pour toutes les sessions CACES du mois et tous les testeurs.`
+                  : "Le premier testeur qui crée un examen ce mois-ci la choisit ; elle servira ensuite à toutes les sessions du mois."}
+              </p>
+            </div>
+            {state.peut_changer_grille_mois && state.grilles_pretes.length > 0 && (
+              <Select value="" onValueChange={changerGrilleMois} disabled={busy}>
+                <SelectTrigger className="w-48" data-testid="caces-grille-mois-changer">
+                  <SelectValue placeholder={grilleMois ? "Changer la grille" : "Fixer la grille"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {state.grilles_pretes.filter((n) => n !== grilleMois?.numero).map((n) => (
+                    <SelectItem key={n} value={n}>Grille {n}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </Card>
+          {state.examen_libre_admin && (
+            <Card className="p-3 border border-blue-200 bg-blue-50 shadow-none text-sm text-blue-800" data-testid="caces-examen-libre-admin">
+              Admin CACES : vous choisissez le jour de l'épreuve théorique. Questionnaires, corrigés et correction sont ouverts
+              aujourd'hui (jour prévu : {formatDateFR(state.date_examen)}). Chaque action est enregistrée dans votre activité.
+            </Card>
+          )}
           {state.examen_debloque_le && jourExamen && (
             <Card className="p-3 border border-amber-200 bg-amber-50 shadow-none flex flex-wrap items-center justify-between gap-2 text-sm text-amber-800" data-testid="caces-examen-debloque">
               <span>Examen débloqué le {formatDateFR(state.examen_debloque_le)}{state.examen_debloque_par ? ` par ${state.examen_debloque_par}` : ""}, avant le jour prévu ({formatDateFR(state.date_examen)}).</span>
@@ -161,8 +221,18 @@ export default function CacesExamPanel({ stage }) {
             <p className="text-sm text-amber-700">Aucune grille de questions n'est encore saisie : l'équipe doit les ajouter sur la page CACES.</p>
           ) : isTesteur && (
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => generate(false)} disabled={busy} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="caces-generate">
-                <Shuffle size={14} className="mr-1" /> {nbCopies ? "Générer les copies manquantes" : "Générer les questionnaires"}
+              {!grilleMois && (
+                <Select value={grilleChoisie} onValueChange={setGrilleChoisie}>
+                  <SelectTrigger className="w-64" data-testid="caces-grille-choix">
+                    <SelectValue placeholder={`Choisir la grille de ${libelleMois}`} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {state.grilles_pretes.map((n) => <SelectItem key={n} value={n}>Grille {n}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+              <Button onClick={() => generate(false)} disabled={busy || (!grilleMois && !grilleChoisie)} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="caces-generate">
+                <ClipboardText size={14} className="mr-1" /> {nbCopies ? "Générer les copies manquantes" : "Générer les questionnaires"}
               </Button>
               {nbCopies > 0 && (
                 <>
@@ -177,9 +247,9 @@ export default function CacesExamPanel({ stage }) {
                     <FilePdf size={14} className="mr-1" /> Corrigés (testeur)
                   </Button>
                   <Button variant="ghost" size="sm" disabled={busy} onClick={() => {
-                    if (window.confirm("Refaire le tirage au sort des copies non corrigées ? Les copies déjà imprimées ne seront plus valables.")) generate(true);
+                    if (window.confirm("Refaire les copies non corrigées sur la grille du mois ? Les copies déjà imprimées ne seront plus valables.")) generate(true);
                   }}>
-                    Refaire le tirage
+                    Refaire les copies non corrigées
                   </Button>
                 </>
               )}
@@ -556,10 +626,18 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
   }, [grille, notes]);
 
   if (!candidat) return null;
+  // Points entiers uniquement, pas de demi-point (Admin CACES, 2026-12-22).
   const setNote = (key, max, value) => {
-    const v = value === "" ? "" : Math.max(0, Math.min(max, Number(value)));
+    const v = value === "" ? "" : Math.max(0, Math.min(max, Math.round(Number(value) || 0)));
     setNotes((n) => ({ ...n, [key]: v }));
   };
+  // Temps de référence de la fiche officielle (1B, 3, 5) : réf. et maximum (130 %).
+  const tempsRef = grille?.temps_reference || null;
+  const depasse = (k) => {
+    const m = minutesDe(horaires[k]);
+    return tempsRef?.[k] && m !== null && m > tempsRef[k].max;
+  };
+  const fmtMin = (v) => `${String(v).replace(".", ",")} min`;
   const fillMax = () => {
     const all = {};
     grille.volets.forEach((v, vi) => v.themes.forEach((t) => t.points.forEach((p) => p.criteres.forEach((c) => { all[`${vi}:${c.id}`] = c.max; }))));
@@ -608,13 +686,25 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
           </label>
           {[["T1", "T1 prise de poste"], ["T2", "T2 conduite + manœuvres"], ["T3", "T3 fin de poste"]].map(([k, label]) => (
             <label key={k} className="text-[11px] text-gray-500">{label}
-              <Input placeholder="ex. 4 min" value={horaires[k]} onChange={(e) => majHoraires({ [k]: e.target.value })} />
+              <Input placeholder="ex. 4 min" value={horaires[k]} onChange={(e) => majHoraires({ [k]: e.target.value })}
+                className={depasse(k) ? "border-red-400" : ""} data-testid={`caces-practical-${k}`} />
+              {tempsRef?.[k] && (
+                <span className={`block mt-0.5 ${depasse(k) ? "text-red-600 font-medium" : "text-gray-400"}`} data-testid={`caces-practical-ref-${k}`}>
+                  Réf. {fmtMin(tempsRef[k].reference)} · max {fmtMin(tempsRef[k].max)}{depasse(k) ? " — dépassé" : ""}
+                </span>
+              )}
             </label>
           ))}
         </div>
         <p className="text-[11px] text-gray-400 -mt-1">
           L'heure de fin est proposée automatiquement : début + T1 + T2 + T3 (ex. « 4 min », « 4:30 », « 1h05 »). Vous pouvez la corriger.
+          {tempsRef ? " Temps maximum = 130 % du temps de référence de la fiche officielle : ne pas dépasser les trois temps maximum." : ""}
         </p>
+        {["T1", "T2", "T3"].some(depasse) && (
+          <p className="text-xs text-red-600" data-testid="caces-practical-temps-depasse">
+            Temps maximum de la fiche officielle dépassé : {["T1", "T2", "T3"].filter(depasse).join(", ")}.
+          </p>
+        )}
         {grille && (
           <>
             <p className="text-xs text-gray-500">{grille.libelle}</p>
@@ -636,7 +726,7 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
                             <p className="text-xs text-gray-700">{c.label}</p>
                             <div className="flex items-center gap-1 shrink-0">
                               <Input
-                                type="number" min={0} max={c.max} step="0.5" inputMode="decimal"
+                                type="number" min={0} max={c.max} step="1" inputMode="numeric"
                                 className="w-16 h-8 text-center" value={notes[`${vi}:${c.id}`] ?? ""}
                                 onChange={(e) => setNote(`${vi}:${c.id}`, c.max, e.target.value)}
                               />

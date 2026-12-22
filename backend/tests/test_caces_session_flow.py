@@ -99,7 +99,7 @@ class _Coll:
                     d.setdefault(k, []).append(v)
                 return
         if upsert:
-            self.docs.append({**query, **update.get("$set", {})})
+            self.docs.append({**query, **update.get("$setOnInsert", {}), **update.get("$set", {})})
 
     async def update_many(self, query, update, upsert=False):
         for d in self.docs:
@@ -208,9 +208,9 @@ def test_parcours_complet(env):
     assert "jour de l'examen" in e.value.detail
     today["value"] = EXAM_DAY
 
-    state = run(ce.generate_papers("s1", ce.GenerateIn(), TESTEUR))
+    state = run(ce.generate_papers("s1", ce.GenerateIn(grille="1"), TESTEUR))
     copies = db.caces_theorie_copies.docs
-    assert len(copies) == 2 and {c["grille"] for c in copies} <= {"1", "2"}
+    assert len(copies) == 2 and {c["grille"] for c in copies} == {"1"}
     assert sorted(c["numero_copie"] for c in copies) == [1, 2]
     assert all(len(c["questions"]) == 100 for c in copies)
     assert all(c["copie"]["nb_questions"] == 100 and "questions" not in c["copie"] for c in state["candidats"])

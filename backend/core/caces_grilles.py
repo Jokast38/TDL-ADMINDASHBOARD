@@ -293,12 +293,31 @@ def _with_max(volets):
     return volets
 
 
+# Temps de référence des trois séquences, en minutes (demande de l'Admin CACES,
+# 2026-12-22), recopiés des fiches officielles TDL 4.5.2_EVAL_PRAT_R489
+# (assets/caces_r489/templates/eval_pratique_*.pdf) : T1 prise de poste,
+# T2 conduite + manœuvres, T3 fin de poste. Temps maximum = 130 % du temps de
+# référence (arrondi comme sur la fiche). Ne pas dépasser les trois temps
+# maximum fait partie des conditions de réussite de la fiche.
+TEMPS_REFERENCE = {
+    "1B": {"T1": (7.7, 10), "T2": (23, 30), "T3": (3.8, 5)},
+    "3": {"T1": (10, 13), "T2": (32, 42), "T3": (3.8, 5)},
+    "5": {"T1": (3.8, 5), "T2": (27, 35), "T3": (3.8, 5)},
+}
+
+
+def temps_reference(category: str) -> Optional[dict]:
+    t = TEMPS_REFERENCE.get(category)
+    return {k: {"reference": ref, "max": mx} for k, (ref, mx) in t.items()} if t else None
+
+
 def grille_pratique(category: str) -> Optional[dict]:
     builders = {"1A": lambda: _cat_1("1A"), "1B": lambda: _cat_1("1B"), "2A": lambda: _cat_2("2A"), "2B": lambda: _cat_2("2B"),
                 "3": _cat_3, "4": _cat_4, "5": _cat_5, "6": _cat_6, "7": _cat_7}
     if category not in builders:
         return None
-    return {"category": category, "libelle": _LIBELLES[category], "volets": _with_max(builders[category]())}
+    return {"category": category, "libelle": _LIBELLES[category], "volets": _with_max(builders[category]()),
+            "temps_reference": temps_reference(category)}
 
 
 def score_pratique(category: str, notes: Dict[str, float]) -> dict:
@@ -323,6 +342,9 @@ def score_pratique(category: str, notes: Dict[str, float]) -> dict:
                         val = 0.0
                     if val < 0 or val > c["max"]:
                         raise ValueError(f"Note hors barème pour le critère {c['id']} (0 à {c['max']})")
+                    # Pas de demi-point (demande de l'Admin CACES, 2026-12-22).
+                    if val != int(val):
+                        raise ValueError(f"Notes en points entiers uniquement, pas de demi-point (critère {c['id']})")
                     p_score += val
                 if p_score <= 0:
                     points_a_zero.append(point["n"])

@@ -25,13 +25,13 @@ from pydantic import BaseModel
 
 from core.config import ROLES_DOSSIERS_MGMT
 from core.database import db
-from core.caces_access import require_caces_gestion
+from core.caces_access import est_admin_caces, require_caces_gestion
 from core.security import get_current_user
 from core.storage import get_object
 from core.utils import now_iso
 from models.caces import CACES_CATEGORIES
 from routers.caces_exam import (
-    TITRE_TESTEUR, _archive, _candidats, _caces_formation_ids, _is_staff, _stage, _today, exam_date,
+    TITRE_TESTEUR, _archive, _candidats, _caces_formation_ids, _is_staff, _stage, _today, exam_date, journal_caces,
 )
 from routers.stages import _stage_animateur_ids
 from services.caces import (
@@ -151,9 +151,17 @@ async def mes_cartes(user: dict = Depends(get_current_user)):
     if user.get("role") != "animateur" or (user.get("titre") or "") != TITRE_TESTEUR:
         raise HTTPException(status_code=403, detail="Réservé aux testeurs CACES")
     today = _today()
-    toutes = await _sessions_caces_du_testeur(user["id"])
+    admin = est_admin_caces(user)
+    if admin:
+        # Admin CACES (2026-12-22) : toutes les sessions CACES, passées comprises,
+        # sans fenêtre de dates.
+        ids = await _caces_formation_ids()
+        toutes = await db.stages.find({"formation_id": {"$in": ids}, "statut": {"$ne": "annule"}},
+                                      {"_id": 0}).sort("date_debut", -1).to_list(300)
+    else:
+        toutes = await _sessions_caces_du_testeur(user["id"])
     actives = [s for s in toutes if (s.get("date_fin") or s.get("date_debut") or "") >= today]
-    passees = [s for s in toutes if (s.get("date_fin") or s.get("date_debut") or "") < today][:10]
+    passees = [s for s in toutes if (s.get("date_fin") or s.get("date_debut") or "") < today][:60 if admin else 10]
     out = []
     for s in sorted(actives, key=lambda s: s.get("date_debut") or "") + passees:
         etat = await _etat_session(s, user)
@@ -181,9 +189,11 @@ async def set_mode(sid: str, payload: ModeIn, user: dict = Depends(require_caces
     (le testeur peut générer, même session terminée) ou « bloque »."""
     if payload.mode not in MODES:
         raise HTTPException(status_code=400, detail="Mode inconnu")
-    await _stage(sid)
+    stage = await _stage(sid)
     await db.stages.update_one({"id": sid}, {"$set": {"cartes_testeur": payload.mode, "cartes_testeur_par": user.get("name"),
                                                       "updated_at": now_iso()}})
+    await journal_caces(user, "caces_cartes_fenetre", stage,
+                        status={"auto": "Automatique (24 h après l'examen)", "autorise": "Autorisée", "bloque": "Bloquée"}[payload.mode])
     return {"mode": payload.mode}
 
 
@@ -239,6 +249,8 @@ async def declarer(sid: str, iid: str, payload: DeclarationIn, user: dict = Depe
     await db.inscriptions.update_one({"id": iid}, {"$set": {
         "caces_declaration": declaration, "caces_categories": cats,
         "caces_declaration_par": user.get("name"), "caces_declaration_at": now_iso()}})
+    await journal_caces(user, "caces_declaration", stage, name=cand.get("student_name"),
+                        status=", ".join(f"cat. {k} {'admis' if v == 'admis' else 'ajourné'}" for k, v in payload.resultats.items()))
     return await _etat_session(stage, user)
 
 
@@ -271,6 +283,8 @@ async def infos_carte(sid: str, iid: str, payload: CarteInfosIn, user: dict = De
     upd = {k: v.strip() for k, v in payload.model_dump().items() if v is not None and v.strip()}
     upd.update({"signataire_name": SIGNATAIRE_NOM, "signataire_qualite": SIGNATAIRE_QUALITE, "updated_at": now_iso()})
     await db.caces_certificates.update_one({"id": cert["id"]}, {"$set": upd})
+    await journal_caces(user, "caces_carte_infos", stage, name=upd.get("student_name") or cert.get("student_name"),
+                        note=", ".join(k.replace("_", " ") for k in ("student_name", "date_naissance") if k in upd) or None)
     return await _etat_session(stage, user)
 
 
@@ -320,7 +334,9 @@ async def photo_candidat(sid: str, iid: str, file: UploadFile = File(...), user:
     cand = await _candidat(stage, iid)
     if not cand.get("dossier_id"):
         raise HTTPException(status_code=400, detail="Ce candidat n'a pas de dossier : l'équipe TDL doit le créer")
-    return await _store_dossier_photo(cand["dossier_id"], file)
+    res = await _store_dossier_photo(cand["dossier_id"], file)
+    await journal_caces(user, "caces_photo_carte", stage, name=cand.get("student_name"))
+    return res
 
 
 @router.get("/sessions/{sid}/candidats/{iid}/photo")
@@ -359,5 +375,8 @@ async def generer_carte(sid: str, iid: str, user: dict = Depends(get_current_use
     await _archive("carte_caces", f"Carte CACES — {cert.get('student_name')} (cat. {', '.join(c['category'] for c in cert['categories'])})",
                    stage, user, pdf, student_name=cert.get("student_name"))
     await db.caces_certificates.update_one({"id": cert["id"]}, {"$set": {"carte_generee_at": now_iso(), "carte_generee_par": user.get("name")}})
+    await journal_caces(user, "caces_carte_generee", stage, name=cert.get("student_name"),
+                        status=f"Cat. {', '.join(c['category'] for c in cert['categories'])}",
+                        note=None if fenetre_cartes(stage, _today(), False)["ouvert"] else "Hors fenêtre de génération")
     nom = "".join(ch if ch.isalnum() else "_" for ch in (cert.get("student_name") or "carte"))
     return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="carte_caces_{nom}.pdf"'})

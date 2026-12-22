@@ -71,8 +71,10 @@ export function QuestionBankTab() {
         <p>
           5 grilles officielles de questions vrai/faux (recommandation R.489, V1 - 12/2024 : 100 questions par grille — 15 en
           connaissances générales, 25 en technologie, 10 en abaque, 50 en exploitation). Le jour de l'examen, le testeur
-          imprime une copie par candidat : grille tirée au sort, imprimée à l'identique de la grille officielle (logo TDL,
-          nom du candidat, colonnes VRAI / FAUX à cocher).
+          imprime une copie par candidat sur la grille du mois, imprimée à l'identique de la grille officielle (logo TDL,
+          nom du candidat, colonnes VRAI / FAUX à cocher). La grille du mois est choisie par le premier testeur qui crée
+          un examen dans le mois ; elle sert ensuite à toutes les sessions et à tous les testeurs du mois. L'équipe peut
+          la changer depuis l'onglet Théorie d'une session.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={loadOfficial} disabled={loadingOfficial} className="bg-[#0052CC] hover:bg-[#0041a3] text-white" data-testid="caces-grilles-officielles">

@@ -44,6 +44,24 @@ const ACTION_META = {
   inscription_ajout_session_passee: { label: "Inscrit oublié ajouté (session passée)", icon: ListChecks, color: "#0B7238" },
   caces_carte_envoyee: { label: "Carte CACES envoyée", icon: ListChecks, color: "#0B7238" },
   paiement_lien_envoye: { label: "Lien de paiement envoyé", icon: Clock, color: "#0B7238" },
+  // Actions CACES (2026-12-22, routers/caces_exam.py:journal_caces).
+  caces_questionnaires_generes: { label: "CACES — questionnaires théoriques générés", icon: FilePdf, color: "#c2410c" },
+  caces_grille_mois: { label: "CACES — grille du mois", icon: ListChecks, color: "#c2410c" },
+  caces_copie_corrigee: { label: "CACES — copie théorique corrigée", icon: ListChecks, color: "#c2410c" },
+  caces_pratique_notee: { label: "CACES — épreuve pratique notée", icon: ListChecks, color: "#c2410c" },
+  caces_adequation: { label: "CACES — examen d'adéquation", icon: ListChecks, color: "#c2410c" },
+  caces_declaration: { label: "CACES — résultats déclarés", icon: ListChecks, color: "#c2410c" },
+  caces_carte_infos: { label: "CACES — infos de la carte", icon: NotePencil, color: "#c2410c" },
+  caces_photo_carte: { label: "CACES — photo de la carte", icon: NotePencil, color: "#c2410c" },
+  caces_carte_generee: { label: "CACES — carte générée", icon: FilePdf, color: "#0B7238" },
+  caces_cartes_fenetre: { label: "CACES — génération des cartes", icon: Clock, color: "#c2410c" },
+  caces_document_telecharge: { label: "CACES — document téléchargé", icon: FilePdf, color: "#6b7280" },
+  caces_date_examen: { label: "CACES — jour d'examen modifié", icon: Clock, color: "#c2410c" },
+  caces_examen_debloque: { label: "CACES — examen débloqué", icon: Clock, color: "#c2410c" },
+  caces_examen_rebloque: { label: "CACES — déblocage annulé", icon: Clock, color: "#c2410c" },
+  inscription_identite_corrigee: { label: "Nom / prénom corrigé", icon: NotePencil, color: "#6b7280" },
+  admin_caces_donne: { label: "Rôle Admin CACES donné", icon: UserPlus, color: "#6b21a8" },
+  admin_caces_retire: { label: "Rôle Admin CACES retiré", icon: UserPlus, color: "#6b21a8" },
 };
 
 // Filtres du journal (2026-11-26) : « Notes » pour relire ce que la personne a écrit.
@@ -53,6 +71,7 @@ const FILTRES = [
   ["inscription_creee,paiement_lien_envoye,dossier_traite,inscription_caces_categories,inscription_cas_stage,inscription_ajout_session_passee,caces_carte_envoyee", "Inscriptions & paiements"],
   ["lead_contacte,lead_qualifie,lead_cree,lead_assigne,lead_pipeline_status,appel,appel_attribue", "Prospects & appels"],
   ["rappel_traite,rappel_tentative,rappel_planifie,rappel_pris_en_charge,rdv_appel_cree,rdv_note", "Rappels & RDV"],
+  ["caces_questionnaires_generes,caces_grille_mois,caces_copie_corrigee,caces_pratique_notee,caces_adequation,caces_declaration,caces_carte_infos,caces_photo_carte,caces_carte_generee,caces_cartes_fenetre,caces_document_telecharge,caces_date_examen,caces_examen_debloque,caces_examen_rebloque,caces_carte_envoyee,inscription_identite_corrigee", "CACES"],
 ];
 
 function actionMeta(action) {
@@ -92,7 +111,8 @@ function describeEntry(e) {
   const parts = [];
   if (m.formation_title) parts.push(`Formation : ${m.formation_title}`);
   if (m.mode === "sur_place") parts.push("Sur place (agent)");
-  if (m.title) parts.push(`Intitulé : ${m.title}`);
+  if (m.title) parts.push(m.stage_id || m.admin_caces !== undefined ? m.title : `Intitulé : ${m.title}`);
+  if (m.admin_caces) parts.push("en tant qu'Admin CACES");
   if (m.price != null) parts.push(`Montant : ${m.price} €`);
   if (m.outcome) parts.push(`Résultat : ${m.outcome}`);
   if (m.qualification) parts.push(`Qualification : ${m.qualification}`);

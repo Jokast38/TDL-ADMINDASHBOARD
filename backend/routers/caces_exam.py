@@ -7,8 +7,9 @@ Côté équipe (page CACES) :
 
 Côté testeur (espace formateur, session ouverte) :
 - le jour de l'examen uniquement : génération des questionnaires papier
-  (une grille tirée au sort par candidat, questions dans un ordre aléatoire)
-  et de leurs corrigés, puis correction des copies ;
+  et de leurs corrigés, puis correction des copies. Depuis le 2026-12-21, une
+  seule grille par mois (choisie par le premier testeur du mois, la même pour
+  toutes les sessions et tous les formateurs, voir grille_du_mois) ;
 - grilles d'évaluation pratique (annexe A3/2) ;
 - examen d'adéquation du chariot, chaque jour de test.
 Chaque document produit est archivé (PDF) au nom du testeur.
@@ -143,7 +144,9 @@ def _require_testeur(user: dict, stage: dict, *, exam_day: bool = False) -> None
         raise HTTPException(status_code=403, detail="Réservé au testeur CACES affecté à cette session")
     if not est_admin_caces(user):
         require_formateur_access(user, stage)
-    if exam_day and not examen_ouvert(stage):
+    # L'Admin CACES décide lui-même du jour des épreuves théoriques
+    # (demande du 2026-12-22) : pas de restriction de date pour lui.
+    if exam_day and not est_admin_caces(user) and not examen_ouvert(stage):
         raise HTTPException(status_code=403, detail=f"Disponible uniquement le jour de l'examen ({exam_date(stage)}) — l'Admin CACES peut débloquer l'examen plus tôt")
 
 
@@ -200,6 +203,29 @@ async def _archive(kind: str, titre: str, stage: dict, user: dict, pdf: bytes, *
 
 def _pdf_response(pdf: bytes, filename: str) -> Response:
     return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+def _session_label(stage: dict) -> str:
+    d = stage.get("date_debut") or ""
+    jour = f"{d[8:10]}/{d[5:7]}/{d[:4]}" if len(d) >= 10 else d
+    return " — ".join(p for p in (stage.get("formation_titre") or "CACES", f"session du {jour}" if jour else "",
+                                  stage.get("lieu_ville") or "") if p)
+
+
+async def journal_caces(user: dict, action: str, stage: Optional[dict], **meta) -> None:
+    """Journal d'activité des actions CACES (demande du 2026-12-22) : visibles
+    dans l'activité de chaque utilisateur (Activité → employé), en particulier
+    l'Admin CACES, qui passe outre les fenêtres de dates. `name` = candidat,
+    `title` = session, `status` = résultat, `note` = précision (champs lus par
+    la page EmployeeAudit)."""
+    from services.activity import log_action
+    if stage:
+        meta.setdefault("title", _session_label(stage))
+        meta.setdefault("stage_id", stage.get("id"))
+        if est_admin_caces(user):
+            meta.setdefault("admin_caces", True)
+    await log_action(user, action, "stage" if stage else None, stage.get("id") if stage else None,
+                     {k: v for k, v in meta.items() if v is not None})
 
 
 async def theorie_reussie_recente(student_id: str) -> Optional[dict]:
@@ -610,6 +636,7 @@ async def set_exam_date(sid: str, payload: ExamDateIn, user: dict = Depends(requ
     if not (stage.get("date_debut") or "") <= payload.date <= (stage.get("date_fin") or payload.date):
         raise HTTPException(status_code=400, detail="Le jour de l'examen doit être pendant la session")
     await db.stages.update_one({"id": sid}, {"$set": {"date_examen_caces": payload.date, "updated_at": now_iso()}})
+    await journal_caces(user, "caces_date_examen", stage, note=f"Jour de l'examen : {payload.date[8:10]}/{payload.date[5:7]}/{payload.date[:4]}")
     return {"date_examen": payload.date}
 
 
@@ -630,6 +657,7 @@ async def debloquer_examen(sid: str, payload: DeblocageIn, user: dict = Depends(
     champs = ({"examen_debloque_le": today, "examen_debloque_par": user.get("name")} if payload.debloque
               else {"examen_debloque_le": None, "examen_debloque_par": None})
     await db.stages.update_one({"id": sid}, {"$set": {**champs, "updated_at": now_iso()}})
+    await journal_caces(user, "caces_examen_debloque" if payload.debloque else "caces_examen_rebloque", stage)
     return {**champs, "jour_examen": examen_ouvert({**stage, **champs}, today)}
 
 
@@ -662,11 +690,17 @@ async def session_exam_state(sid: str, user: dict = Depends(get_current_user)):
     grilles = await db.caces_theorie_grilles.find({}, {"_id": 0, "numero": 1, "questions": 1}).to_list(10)
     doc_query = {"stage_id": sid} if _is_staff(user) else {"stage_id": sid, "testeur_id": user["id"]}
     return {
-        "is_caces": True, "stage_id": sid, "date_examen": exam_date(stage), "jour_examen": examen_ouvert(stage),
+        "is_caces": True, "stage_id": sid, "date_examen": exam_date(stage),
+        # Admin CACES : épreuves théoriques ouvertes tous les jours (2026-12-22).
+        "jour_examen": examen_ouvert(stage) or est_admin_caces(user),
+        "examen_libre_admin": est_admin_caces(user) and not examen_ouvert(stage),
         "examen_debloque_le": stage.get("examen_debloque_le"), "examen_debloque_par": stage.get("examen_debloque_par"),
         "peut_debloquer": _is_staff(user) and _today() < (exam_date(stage) or ""),
         "is_testeur": _is_testeur(user, stage), "max_candidats": CACES_MAX_CANDIDATS,
         "grilles_pretes": sorted(g["numero"] for g in grilles if g.get("questions")),
+        "mois_examen": mois_examen(stage), "mois_examen_label": _mois_fr(mois_examen(stage)),
+        "grille_mois": await grille_du_mois(mois_examen(stage)),
+        "peut_changer_grille_mois": _is_staff(user),
         "categories": list(CACES_CATEGORIES), "candidats": candidats,
         "adequations": await db.caces_adequations.find({"stage_id": sid}, {"_id": 0}).sort("created_at", -1).to_list(100),
         "documents": await db.caces_documents.find(doc_query, {"_id": 0, "path": 0}).sort("created_at", -1).to_list(300),
@@ -681,6 +715,69 @@ async def session_exam_state(sid: str, user: dict = Depends(get_current_user)):
 
 class GenerateIn(BaseModel):
     regenerer: bool = False
+    # Grille du mois choisie par le testeur à la création de l'examen, s'il
+    # est le premier du mois à créer un examen.
+    grille: Optional[str] = None
+
+
+# Grille du mois (demande du 2026-12-21) : la grille théorique n'est pas tirée
+# au sort. Le premier testeur qui crée un examen dans le mois la choisit ;
+# elle sert ensuite à toutes les sessions et à tous les formateurs de ce mois.
+# Le mois est celui du jour où les questionnaires sont générés, c'est-à-dire
+# le jour de l'épreuve : l'Admin CACES choisit librement ce jour (2026-12-22).
+# L'équipe / l'Admin CACES peut changer la grille ; les copies déjà générées
+# gardent la leur.
+def mois_examen(stage: Optional[dict] = None) -> str:
+    return _today()[:7]
+
+
+async def grille_du_mois(mois: str) -> Optional[dict]:
+    return await db.caces_grilles_mois.find_one({"mois": mois}, {"_id": 0})
+
+
+async def _fixer_grille_du_mois(mois: str, numero: str, user: dict, stage_id: Optional[str]) -> dict:
+    """Enregistre la grille du mois si aucune ne l'est encore, et renvoie
+    celle qui fait foi : si deux testeurs valident en même temps, le premier
+    enregistré gagne."""
+    await db.caces_grilles_mois.update_one({"mois": mois}, {"$setOnInsert": {
+        "mois": mois, "numero": numero, "choisie_par_id": user.get("id"), "choisie_par": user.get("name"),
+        "choisie_le": now_iso(), "stage_id": stage_id,
+    }}, upsert=True)
+    return await grille_du_mois(mois)
+
+
+def _mois_fr(mois: str) -> str:
+    noms = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+    try:
+        return f"{noms[int(mois[5:7]) - 1]} {mois[:4]}"
+    except (ValueError, IndexError):
+        return mois
+
+
+class GrilleMoisIn(BaseModel):
+    numero: str
+
+
+@router.put("/theorie/grille-du-mois/{mois}")
+async def changer_grille_du_mois(mois: str, payload: GrilleMoisIn,
+                                 user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
+    """Équipe / Admin CACES : fixe ou change la grille d'un mois (AAAA-MM)."""
+    if len(mois) != 7 or mois[4] != "-" or not (mois[:4] + mois[5:]).isdigit():
+        raise HTTPException(status_code=400, detail="Mois attendu au format AAAA-MM")
+    doc = await db.caces_theorie_grilles.find_one({"numero": payload.numero}, {"_id": 0, "questions": 1})
+    if payload.numero not in GRILLES_THEORIE or not (doc or {}).get("questions"):
+        raise HTTPException(status_code=400, detail="Grille inconnue ou sans questions")
+    fields = {"mois": mois, "numero": payload.numero, "choisie_par_id": user.get("id"), "choisie_par": user.get("name"),
+              "choisie_le": now_iso()}
+    avant = await grille_du_mois(mois)
+    if avant:
+        await db.caces_grilles_mois.update_one({"mois": mois}, {"$set": fields})
+    else:
+        await db.caces_grilles_mois.insert_one(dict(fields))
+    await journal_caces(user, "caces_grille_mois", None, title=f"Grille théorique de {_mois_fr(mois)}",
+                        status=f"Grille {payload.numero}",
+                        note=f"Remplace la grille {avant['numero']}" if avant and avant.get("numero") != payload.numero else None)
+    return await grille_du_mois(mois)
 
 
 async def _copies(sid: str) -> List[dict]:
@@ -715,24 +812,46 @@ def copie_corrigee_pdf(copie: dict, stage: dict) -> bytes:
 
 @router.post("/sessions/{sid}/theorie/generer")
 async def generate_papers(sid: str, payload: GenerateIn, user: dict = Depends(get_current_user)):
-    """Une copie par candidat : grille tirée au sort parmi les grilles
-    saisies, questions mélangées. Une copie déjà corrigée n'est jamais
-    refaite ; les autres ne le sont que si `regenerer`."""
+    """Une copie par candidat, toutes sur la grille du mois (voir
+    grille_du_mois) : choisie ici par le testeur si aucune ne l'est encore.
+    Une copie déjà corrigée n'est jamais refaite ; les autres ne le sont que
+    si `regenerer`."""
     stage = await _stage(sid)
     _require_testeur(user, stage, exam_day=True)
     grilles = {g["numero"]: g["questions"] for g in await db.caces_theorie_grilles.find({}, {"_id": 0}).to_list(10) if g.get("questions")}
     if not grilles:
         raise HTTPException(status_code=400, detail="Aucune grille de questions n'est saisie — à faire sur la page CACES")
+    mois = mois_examen(stage)
+    gm = await grille_du_mois(mois)
+    if gm and payload.grille and payload.grille != gm["numero"]:
+        raise HTTPException(status_code=409, detail=(
+            f"La grille de {_mois_fr(mois)} est déjà choisie : grille {gm['numero']}"
+            + (f" (par {gm['choisie_par']})" if gm.get("choisie_par") else "") + ". Elle sert à toutes les sessions du mois."))
+    if not gm:
+        if not payload.grille:
+            raise HTTPException(status_code=400, detail=f"Choisissez la grille de {_mois_fr(mois)} avant de générer les questionnaires")
+        if payload.grille not in grilles:
+            raise HTTPException(status_code=400, detail="Grille inconnue ou sans questions")
+    # Candidats vérifiés avant d'enregistrer la grille : une tentative sans
+    # candidat ne fixe pas la grille du mois.
     candidats = await _candidats(stage)
     if not candidats:
         raise HTTPException(status_code=400, detail="Aucun candidat inscrit à cette session")
+    if not gm:
+        gm = await _fixer_grille_du_mois(mois, payload.grille, user, sid)
+        if gm.get("choisie_par_id") == user.get("id"):
+            await journal_caces(user, "caces_grille_mois", stage, status=f"Grille {gm['numero']}",
+                                note=f"Grille théorique de {_mois_fr(mois)}, choisie à la création de l'examen")
+    numero_mois = gm["numero"]
+    if numero_mois not in grilles:
+        raise HTTPException(status_code=400, detail=f"La grille du mois ({numero_mois}) n'a plus de questions — à corriger sur la page CACES")
     existing = {c["inscription_id"]: c for c in await _copies(sid)}
     next_num = max([c.get("numero_copie") or 0 for c in existing.values()] + [0]) + 1
     for cand in candidats:
         old = existing.get(cand["inscription_id"])
         if old and (old.get("resultat") or not payload.regenerer):
             continue
-        numero = _rng.choice(sorted(grilles))
+        numero = numero_mois
         questions = list(grilles[numero])
         if not _officielle(questions, numero):
             _rng.shuffle(questions)  # grille officielle : ordre et pages de la grille d'origine
@@ -752,6 +871,9 @@ async def generate_papers(sid: str, payload: GenerateIn, user: dict = Depends(ge
     await _archive("corriges", f"Corrigés des questionnaires ({len(copies)} copies)", stage, user, _papers_pdf(copies, stage, True))
     await _archive("feuilles_reponses", f"Feuilles de réponses ({len(copies)} copies)", stage, user,
                    pdfs.feuilles_reponses_pdf(copies, stage))
+    await journal_caces(user, "caces_questionnaires_generes", stage, status=f"Grille {numero_mois}",
+                        note=f"{len(copies)} copie(s)" + (" — copies non corrigées refaites" if payload.regenerer else "")
+                        + (f" — hors jour d'examen prévu ({exam_date(stage)})" if not examen_ouvert(stage) else ""))
     return await session_exam_state(sid, user)
 
 
@@ -787,6 +909,7 @@ async def download_papers(sid: str, user: dict = Depends(get_current_user)):
     copies = await _copies(sid)
     if not copies:
         raise HTTPException(status_code=404, detail="Questionnaires pas encore générés")
+    await journal_caces(user, "caces_document_telecharge", stage, note="Questionnaires théoriques")
     return _pdf_response(_papers_pdf(copies, stage, False), f"questionnaires_caces_{exam_date(stage)}.pdf")
 
 
@@ -799,6 +922,7 @@ async def download_answer_sheets(sid: str, user: dict = Depends(get_current_user
     copies = await _copies(sid)
     if not copies:
         raise HTTPException(status_code=404, detail="Questionnaires pas encore générés")
+    await journal_caces(user, "caces_document_telecharge", stage, note="Feuilles de réponses")
     return _pdf_response(pdfs.feuilles_reponses_pdf(copies, stage), f"feuilles_reponses_caces_{exam_date(stage)}.pdf")
 
 
@@ -809,6 +933,7 @@ async def download_answer_keys(sid: str, user: dict = Depends(get_current_user))
     copies = await _copies(sid)
     if not copies:
         raise HTTPException(status_code=404, detail="Questionnaires pas encore générés")
+    await journal_caces(user, "caces_document_telecharge", stage, note="Corrigés des questionnaires")
     return _pdf_response(_papers_pdf(copies, stage, True), f"corriges_caces_{exam_date(stage)}.pdf")
 
 
@@ -844,7 +969,7 @@ async def _apply_result(student_id: str, category: Optional[str], field: str, re
 async def correct_paper(sid: str, cid: str, payload: CorrectionIn, user: dict = Depends(get_current_user)):
     stage = await _stage(sid)
     _require_testeur(user, stage)
-    if _today() < (exam_date(stage) or "") and not examen_ouvert(stage):
+    if not est_admin_caces(user) and _today() < (exam_date(stage) or "") and not examen_ouvert(stage):
         raise HTTPException(status_code=403, detail="La correction n'est possible qu'à partir du jour de l'examen")
     signature = await _signature_requise(user)
     copie = await db.caces_theorie_copies.find_one({"id": cid, "stage_id": sid}, {"_id": 0})
@@ -883,6 +1008,9 @@ async def correct_paper(sid: str, cid: str, payload: CorrectionIn, user: dict = 
     if result.get("reponses"):
         await _archive("copie_theorie", f"Copie corrigée (grille {copie['grille']}) — {copie.get('student_name')}", stage, user,
                        copie_corrigee_pdf({**copie, "resultat": result}, stage), student_name=copie.get("student_name"))
+    await journal_caces(user, "caces_copie_corrigee", stage, name=copie.get("student_name"),
+                        status=f"{'Réussie' if result['passed'] else 'Échouée'} — {result['pct']} %",
+                        note=f"Grille {copie.get('grille')}" + (f", rattrapage(s) : {', '.join(map(str, rattrapages))}" if rattrapages else ""))
     return result
 
 
@@ -991,6 +1119,10 @@ async def record_practical(sid: str, payload: PratiqueIn, user: dict = Depends(g
         "fin": payload.heure_fin, "testeur": user.get("name")}, evaluation["temps"], signature) or pdfs.grille_pratique_pdf(evaluation, grille, score, stage, user.get("name") or "", signature)
     await _archive("grille_pratique", f"Évaluation pratique cat. {payload.category} — {cand.get('student_name')}", stage, user, pdf,
                    student_name=cand.get("student_name"), category=payload.category)
+    temps = evaluation["temps"]
+    await journal_caces(user, "caces_pratique_notee", stage, name=cand.get("student_name"),
+                        status=f"Cat. {payload.category} {'réussie' if score['passed'] else 'échouée'} — {score['total']}/100",
+                        note=", ".join(f"{k} = {temps[k]}" for k in ("T1", "T2", "T3") if temps.get(k)) or None)
     evaluation.pop("notes", None)
     return evaluation
 
@@ -1021,7 +1153,10 @@ async def record_adequation(sid: str, payload: AdequationIn, user: dict = Depend
     _require_testeur(user, stage)
     signature = await _signature_requise(user)
     if payload.cases is not None:
-        return await _record_adequation_officielle(stage, payload, user, signature)
+        entry = await _record_adequation_officielle(stage, payload, user, signature)
+        await journal_caces(user, "caces_adequation", stage, status="Apte" if payload.conforme else "Non conforme",
+                            note=f"Catégories {entry.get('categories')}" if entry.get("categories") else None)
+        return entry
     if not (payload.chariot_numero or payload.chariot_modele):
         raise HTTPException(status_code=400, detail="Identifiez le chariot (modèle ou numéro de série)")
     checks = {k: bool(payload.checks.get(k)) for k in _CHECK_KEYS}
@@ -1034,6 +1169,8 @@ async def record_adequation(sid: str, payload: AdequationIn, user: dict = Depend
                               stage, user, pdf)
     entry["document_id"] = archived["id"]
     await db.caces_adequations.insert_one(dict(entry))
+    await journal_caces(user, "caces_adequation", stage, status="Apte" if payload.conforme else "Non conforme",
+                        note=entry.get("chariot_modele") or entry.get("chariot_numero"))
     return entry
 
 
@@ -1097,6 +1234,8 @@ async def download_document(doc_id: str, user: dict = Depends(get_current_user))
             if not examen_ouvert(stage):
                 raise HTTPException(status_code=403, detail="Questionnaires et corrigés disponibles uniquement le jour de l'examen")
     data, _ = await get_object(doc["path"])
+    await journal_caces(user, "caces_document_telecharge", await db.stages.find_one({"id": doc.get("stage_id")}, {"_id": 0}),
+                        note=doc.get("titre"), name=doc.get("student_name"))
     safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in doc["titre"])[:80]
     ext = doc.get("extension") or "pdf"
     return Response(content=data, media_type=doc.get("content_type") or "application/pdf",

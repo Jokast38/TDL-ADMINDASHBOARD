@@ -22,7 +22,7 @@ def test_deblocage_examen_avant_le_jour(env):
 
     out = run(ce.debloquer_examen("s1", ce.DeblocageIn(debloque=True), ADMIN_CACES))
     assert out["jour_examen"] and out["examen_debloque_par"] == "Anas"
-    run(ce.generate_papers("s1", ce.GenerateIn(), TESTEUR))
+    run(ce.generate_papers("s1", ce.GenerateIn(grille="1"), TESTEUR))
     assert len(db.caces_theorie_copies.docs) == 2
     copie = db.caces_theorie_copies.docs[0]
     assert run(ce.correct_paper("s1", copie["id"], ce.CorrectionIn(erreurs=[1]), TESTEUR))["pct"] == 99
@@ -42,7 +42,7 @@ def test_deblocage_examen_avant_le_jour(env):
 def test_rattrapage_question_manquee(env):
     db, today = env
     today["value"] = EXAM_DAY
-    run(ce.generate_papers("s1", ce.GenerateIn(), TESTEUR))
+    run(ce.generate_papers("s1", ce.GenerateIn(grille="1"), TESTEUR))
     copie = db.caces_theorie_copies.docs[0]
     # 31 erreurs -> 69 % : échec ; on en accorde 2 -> 71 % : réussite (si les thèmes tiennent).
     themes = [q["theme"] for q in copie["questions"]]
