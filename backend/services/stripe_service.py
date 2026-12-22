@@ -85,7 +85,7 @@ async def create_checkout_session(
 
 
 async def create_custom_checkout_session(
-    title: str, amount_cents: int, email: str, custom_payment_id: str, success_url: str, cancel_url: str,
+    title: str, amount_cents: int, email: Optional[str], custom_payment_id: str, success_url: str, cancel_url: str,
 ) -> "stripe.checkout.Session":
     """Session Stripe à prix libre, pour la page "Paiement personnalisé" —
     pas d'inscription associée (metadata.custom_payment_id plutôt que
@@ -99,7 +99,8 @@ async def create_custom_checkout_session(
             api_key=key,
             mode="payment",
             payment_method_types=["card"],
-            customer_email=email,
+            # Sans email (lien copié et envoyé par l'agent) : Stripe le demande au payeur.
+            **({"customer_email": email} if email else {}),
             line_items=[{
                 "price_data": {
                     "currency": "eur",

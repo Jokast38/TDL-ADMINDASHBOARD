@@ -7,7 +7,9 @@ toute demande de paiement ad hoc.
 Suivi dans sa propre collection (db.custom_payments), marquée payée par le
 même webhook Stripe que les inscriptions (voir routers/payments.py), via
 metadata.custom_payment_id plutôt que inscription_id."""
+import re
 import uuid
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -75,6 +77,15 @@ async def create_custom_payment(payload: CustomPaymentIn, user: dict = Depends(r
     amount_cents = round(payload.price * 100)
     if amount_cents <= 0:
         raise HTTPException(status_code=400, detail="Le prix doit être supérieur à 0")
+    if payload.envoyer and not payload.recipient_email:
+        raise HTTPException(status_code=400, detail="Email du destinataire requis pour l'envoi par la plateforme")
+    inscription = None
+    if payload.inscription_id:
+        inscription = await db.inscriptions.find_one({"id": payload.inscription_id}, {"_id": 0})
+        if not inscription:
+            raise HTTPException(status_code=404, detail="Inscription introuvable")
+        if inscription.get("payment_status") == "paid":
+            raise HTTPException(status_code=400, detail="Cette inscription est déjà payée")
 
     payment_id = str(uuid.uuid4())
     success_url = f"{PUBLIC_FRONTEND_URL}/?paiement=succes"
@@ -94,6 +105,10 @@ async def create_custom_payment(payload: CustomPaymentIn, user: dict = Depends(r
         "recipient_name": payload.recipient_name, "recipient_email": payload.recipient_email,
         "recipient_phone": payload.recipient_phone,
         "session_label": payload.session_label, "lead_id": payload.lead_id,
+        "envoi": "plateforme" if payload.envoyer else "manuel",
+        "inscription_id": payload.inscription_id,
+        "inscription_label": (f"{inscription.get('student_name') or ''} — {inscription.get('formation_title') or ''}".strip(" —")
+                              if inscription else None),
         "stripe_session_id": session.id, "stripe_url": session.url,
         "status": "pending", "created_by": user["id"], "created_at": now_iso(),
         "paid_at": None, "sms_status": None,
@@ -103,7 +118,14 @@ async def create_custom_payment(payload: CustomPaymentIn, user: dict = Depends(r
     # qui a envoyé quel lien de paiement, à qui, pour quel montant.
     await log_action(user, "paiement_lien_envoye", "lead" if payload.lead_id else None, payload.lead_id, {
         "name": payload.recipient_name, "title": payload.title, "price": payload.price,
+        "note": None if payload.envoyer else "Lien copié, envoyé par l'agent lui-même",
     })
+    if inscription:
+        await db.inscriptions.update_one({"id": inscription["id"]}, {"$set": {
+            "custom_payment_id": payment_id, "stripe_url": session.url, "updated_at": now_iso()}})
+    if not payload.envoyer:
+        doc.pop("_id", None)
+        return doc
 
     session_line = f"\nSession concernée : {payload.session_label}\n" if payload.session_label else ""
     body = render_branded_email(
@@ -136,6 +158,35 @@ async def create_custom_payment(payload: CustomPaymentIn, user: dict = Depends(r
 
     doc.pop("_id", None)
     return doc
+
+
+@router.get("/inscriptions")
+async def inscriptions_a_payer(q: Optional[str] = None, email: Optional[str] = None, phone: Optional[str] = None,
+                               user: dict = Depends(require_role(*ROLES_LEADS))):
+    """Inscriptions pas encore payées d'une personne (email, téléphone ou nom),
+    pour relier le lien de paiement : payé, il passe l'inscription en payé."""
+    ors = []
+    if email and email.strip():
+        ors.append({"student_email": {"$regex": f"^{re.escape(email.strip())}$", "$options": "i"}})
+    if phone and phone.strip():
+        chiffres = re.sub(r"\D", "", phone)[-9:]
+        if len(chiffres) == 9:
+            ors.append({"student_phone": {"$regex": chiffres[:1] + "".join(f"\\D*{c}" for c in chiffres[1:])}})
+    if q and len(q.strip()) >= 2:
+        ors.append({"student_name": {"$regex": re.escape(q.strip()), "$options": "i"}})
+    if not ors:
+        return []
+    items = await db.inscriptions.find(
+        {"$or": ors, "payment_status": {"$ne": "paid"}, "status": {"$ne": "annulee"}},
+        {"_id": 0, "id": 1, "student_name": 1, "student_email": 1, "student_phone": 1, "formation_title": 1,
+         "formation_id": 1, "price": 1, "payment_status": 1, "stage_id": 1, "created_at": 1},
+    ).sort("created_at", -1).to_list(20)
+    stage_ids = [i["stage_id"] for i in items if i.get("stage_id")]
+    stages = {s["id"]: s for s in await db.stages.find({"id": {"$in": stage_ids}}, {"_id": 0, "id": 1, "date_debut": 1, "lieu_ville": 1}).to_list(50)} if stage_ids else {}
+    for i in items:
+        s = stages.get(i.get("stage_id"))
+        i["session"] = f"{(s.get('date_debut') or '')[:10]}{' — ' + s['lieu_ville'] if s.get('lieu_ville') else ''}" if s else None
+    return items
 
 
 @router.post("/sync")

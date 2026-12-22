@@ -21,6 +21,7 @@ questions de SA copie, et de voir son résultat dès qu'il soumet.
     copie.en_ligne = {cle, debut_le, soumis_le, duree_secondes, appareil}
 """
 import io
+import logging
 import re
 import secrets
 from datetime import datetime
@@ -34,6 +35,7 @@ from core.caces_access import est_admin_caces
 from core.caces_grilles import THEMES_THEORIE, score_theorie
 from core.config import PUBLIC_FRONTEND_URL
 from core.database import db
+from core.emails_equipe import mail_equipe
 from core.security import get_current_user
 from core.utils import now_iso
 from routers import caces_exam as ce
@@ -41,7 +43,10 @@ from routers.stages import _stage_animateur_ids
 from services import caces_exam_pdf as pdfs
 from services import caces_r489_pdf as r489
 from services.caces import today_iso
+from services.email_template import render_staff_notification
 from services.push import send_push_to_users
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/caces", tags=["caces-examen"])
 
@@ -231,6 +236,37 @@ async def illustration(token: str, name: str):
     return Response(content=path.read_bytes(), media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
+async def _notifier_fin(stage: dict, copie: dict, result: dict, verdict: str, duree: Optional[int]) -> None:
+    """Copie soumise : notification push ET email aux formateurs / testeurs
+    de la session et à l'Admin CACES (email désactivable dans Paramètres →
+    Email, type « caces_theorie_terminee »)."""
+    admins = await db.users.find({"admin_caces": True}, {"_id": 0, "id": 1}).to_list(20)
+    ids = list(set(_stage_animateur_ids(stage)) | {u["id"] for u in admins})
+    nom = copie.get("student_name") or "Un candidat"
+    resume = f"{verdict} ({result['bonnes']}/{result['total']}) en {duree_fr(duree)}"
+    await send_push_to_users(ids, "Théorie CACES terminée", f"{nom} : {resume}", "/espace-animateur")
+    destinataires = await db.users.find({"id": {"$in": ids}}, {"_id": 0, "name": 1, "email": 1, "active": 1}).to_list(50)
+    themes = "".join(
+        f"<li>{v['label']} : {v['bonnes']}/{v['total']} ({v['pct']} %)</li>" for v in result["par_theme"].values() if v.get("total"))
+    couleur = "#0B7238" if result["passed"] else "#b91c1c"
+    for u in destinataires:
+        if not u.get("email") or u.get("active") is False:
+            continue
+        await mail_equipe(
+            "caces_theorie_terminee", u["email"], f"Théorie CACES terminée — {nom} : {verdict}",
+            render_staff_notification(
+                f"<p>Bonjour {u.get('name', '')},</p>"
+                f"<p><b>{nom}</b> vient de terminer l'épreuve théorique en ligne "
+                f"({stage.get('formation_titre') or 'CACES'}{', ' + stage['lieu_ville'] if stage.get('lieu_ville') else ''}).</p>"
+                f"<p style=\"font-size:18px;color:{couleur}\"><b>{verdict}</b> — {result['bonnes']}/{result['total']} bonnes réponses</p>"
+                f"<p>Temps passé : <b>{duree_fr(duree)}</b> (grille {copie.get('grille')}).</p>"
+                f"<ul>{themes}</ul>"
+                "<p>Un rattrapage reste possible depuis l'onglet Théorie de la session (« Rattrapage / correction »).</p>",
+                "Voir la session", f"{PUBLIC_FRONTEND_URL}/espace-animateur",
+            ),
+        )
+
+
 def _duree(debut: Optional[str], fin: str) -> Optional[int]:
     try:
         return max(0, int((datetime.fromisoformat(fin) - datetime.fromisoformat(debut)).total_seconds()))
@@ -288,11 +324,10 @@ async def soumettre(token: str, payload: SoumettreIn):
     candidat = {"id": copie.get("student_id") or f"candidat:{copie['id']}", "name": copie.get("student_name") or "Candidat", "role": "etudiant"}
     await ce.journal_caces(candidat, "caces_theorie_en_ligne_soumise", stage, name=copie.get("student_name"),
                            status=verdict, note=f"Grille {copie.get('grille')}, en {duree_fr(duree)}")
-    # Notification : testeurs de la session et Admin CACES.
-    admins = [u["id"] for u in await db.users.find({"admin_caces": True}, {"_id": 0, "id": 1}).to_list(20)]
-    await send_push_to_users(list(set(_stage_animateur_ids(stage)) | set(admins)), "Théorie CACES terminée",
-                             f"{copie.get('student_name')} : {verdict} ({result['bonnes']}/{result['total']}) en {duree_fr(duree)}",
-                             "/espace-animateur")
+    try:
+        await _notifier_fin(stage, copie, result, verdict, duree)
+    except Exception as e:  # la copie du candidat est enregistrée quoi qu'il arrive
+        log.warning(f"théorie en ligne : notification non envoyée pour la copie {copie['id']} — {e}")
     return {"nom": copie.get("student_name"), "passed": result["passed"], "pct": result["pct"], "bonnes": result["bonnes"],
             "total": result["total"], "duree_secondes": duree, "sans_reponse": result["sans_reponse"],
             "par_theme": [{"label": v["label"], "bonnes": v["bonnes"], "total": v["total"], "pct": v["pct"]}

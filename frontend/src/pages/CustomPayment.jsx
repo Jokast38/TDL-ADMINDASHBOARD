@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CreditCard, PaperPlaneTilt, LinkSimple, MagnifyingGlass, ChatCircleText, ArrowsClockwise } from "@phosphor-icons/react";
+import { CreditCard, PaperPlaneTilt, LinkSimple, MagnifyingGlass, ChatCircleText, ArrowsClockwise, Copy, ShareNetwork, WhatsappLogo } from "@phosphor-icons/react";
 import { formatDateFR } from "@/lib/dateFormat";
 
 const fmtSessionLabel = (s) => `${s.date_debut} → ${s.date_fin}${s.lieu_ville ? ` — ${s.lieu_ville}` : ""}`;
@@ -35,6 +35,69 @@ function StatutEnvoi({ status, opened }) {
   return <span className="inline-flex items-center gap-1 text-xs text-red-500" title={status}><ChatCircleText size={13} /> Échec</span>;
 }
 
+// Copier le lien (2026-12-22) : l'agent l'envoie lui-même depuis son téléphone.
+async function copierTexte(texte) {
+  try {
+    await navigator.clipboard.writeText(texte);
+  } catch {
+    const t = document.createElement("textarea");
+    t.value = texte;
+    document.body.appendChild(t);
+    t.select();
+    document.execCommand("copy");
+    t.remove();
+  }
+  toast.success("Lien de paiement copié");
+}
+
+const messageLien = (l) => `TDL Formation : voici votre lien de paiement pour ${l.title} (${Number(l.price).toFixed(2)} €) : ${l.stripe_url}`;
+const telInternational = (tel) => {
+  const d = (tel || "").replace(/\D/g, "");
+  return d.startsWith("33") ? d : d.startsWith("0") ? `33${d.slice(1)}` : d;
+};
+
+// Lien créé : copier, partager (téléphone), SMS ou WhatsApp depuis l'appareil de l'agent.
+function LienCree({ lien, onClose }) {
+  const partager = async () => {
+    try {
+      await navigator.share({ title: `Paiement — ${lien.title}`, text: messageLien(lien) });
+    } catch { /* partage annulé */ }
+  };
+  const tel = (lien.recipient_phone || "").replace(/\s/g, "");
+  return (
+    <Card className="p-4 border border-[#0B7238] bg-[#0B7238]/5 rounded-md shadow-none max-w-xl space-y-3" data-testid="custom-payment-lien">
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-sm">
+          <p className="font-medium">Lien de paiement prêt — {lien.title} ({Number(lien.price).toFixed(2)} €)</p>
+          {lien.inscription_label && <p className="text-xs text-gray-600">Payé, il passera l'inscription « {lien.inscription_label} » en payé.</p>}
+          <p className="text-xs text-gray-500">Lien Stripe valable 24 h.</p>
+        </div>
+        <button type="button" className="text-xs text-gray-400 hover:underline" onClick={onClose}>Fermer</button>
+      </div>
+      <p className="text-xs font-mono break-all bg-white border border-gray-200 rounded p-2">{lien.stripe_url}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={() => copierTexte(lien.stripe_url)} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="custom-payment-copier">
+          <Copy size={14} className="mr-1" /> Copier le lien
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => copierTexte(messageLien(lien))}>
+          <Copy size={14} className="mr-1" /> Copier avec le message
+        </Button>
+        {typeof navigator !== "undefined" && navigator.share && (
+          <Button size="sm" variant="outline" onClick={partager}><ShareNetwork size={14} className="mr-1" /> Partager</Button>
+        )}
+        <a className="inline-flex items-center h-9 px-3 rounded-md border border-gray-200 text-sm hover:bg-gray-50"
+          href={`sms:${tel}?&body=${encodeURIComponent(messageLien(lien))}`}>
+          <ChatCircleText size={14} className="mr-1" /> SMS
+        </a>
+        <a className="inline-flex items-center h-9 px-3 rounded-md border border-gray-200 text-sm hover:bg-gray-50" target="_blank" rel="noreferrer"
+          href={`https://wa.me/${tel ? telInternational(tel) : ""}?text=${encodeURIComponent(messageLien(lien))}`}>
+          <WhatsappLogo size={14} className="mr-1" /> WhatsApp
+        </a>
+      </div>
+    </Card>
+  );
+}
+
 export default function CustomPayment() {
   const [formations, setFormations] = useState([]);
   const [titleMode, setTitleMode] = useState("formation"); // "formation" | "libre"
@@ -52,6 +115,11 @@ export default function CustomPayment() {
   const [searchingPerson, setSearchingPerson] = useState(false);
   const [sessions, setSessions] = useState([]);
   const [sessionId, setSessionId] = useState("");
+  // « plateforme » : email + WhatsApp/SMS envoyés d'ici ; « manuel » : lien à copier.
+  const [envoi, setEnvoi] = useState("plateforme");
+  const [inscriptions, setInscriptions] = useState([]);
+  const [inscriptionId, setInscriptionId] = useState("");
+  const [lienCree, setLienCree] = useState(null);
 
   useEffect(() => {
     api.get("/formations", { params: { active_only: true } }).then((r) => setFormations(r.data)).catch(() => {});
@@ -80,6 +148,31 @@ export default function CustomPayment() {
     }, 300);
     return () => clearTimeout(t);
   }, [personQuery]);
+
+  // Inscriptions pas encore payées de la personne : le lien payé les passe en « Payé ».
+  useEffect(() => {
+    const email = recipientEmail.trim();
+    const phone = recipientPhone.trim();
+    const nom = recipientName.trim();
+    if (!email && !phone && nom.length < 3) { setInscriptions([]); return undefined; }
+    const t = setTimeout(() => {
+      api.get("/custom-payments/inscriptions", { params: { email: email || undefined, phone: phone || undefined, q: !email && !phone ? nom : undefined } })
+        .then((r) => {
+          setInscriptions(r.data);
+          setInscriptionId((cur) => (cur && r.data.some((i) => i.id === cur) ? cur : r.data.length === 1 ? r.data[0].id : ""));
+        })
+        .catch(() => setInscriptions([]));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [recipientEmail, recipientPhone, recipientName]);
+
+  const choisirInscription = (id) => {
+    setInscriptionId(id);
+    const i = inscriptions.find((x) => x.id === id);
+    if (!i) return;
+    if (i.formation_id && formations.some((f) => f.id === i.formation_id)) { setTitleMode("formation"); setFormationId(i.formation_id); }
+    if (!price && i.price) setPrice(String(i.price));
+  };
 
   const pickPerson = (p) => {
     setRecipientName(p.name || "");
@@ -128,20 +221,27 @@ export default function CustomPayment() {
   const send = async () => {
     if (!title) return toast.error("Choisissez ou saisissez un intitulé");
     if (!price || Number(price) <= 0) return toast.error("Le prix doit être supérieur à 0");
-    if (!recipientEmail.trim()) return toast.error("Email du destinataire requis");
+    if (envoi === "plateforme" && !recipientEmail.trim()) return toast.error("Email du destinataire requis (ou choisissez « Je l'envoie moi-même »)");
     if (recipientPhone.trim() && !isValidPhone(recipientPhone)) {
       return toast.error("Numéro de téléphone invalide (ex : 06 12 34 56 78)");
     }
     setSending(true);
     try {
       const session = sessions.find((s) => s.id === sessionId);
-      await api.post("/custom-payments", {
-        title, price: Number(price), recipient_name: recipientName.trim() || null, recipient_email: recipientEmail.trim(),
+      const { data } = await api.post("/custom-payments", {
+        title, price: Number(price), recipient_name: recipientName.trim() || null, recipient_email: recipientEmail.trim() || null,
         recipient_phone: recipientPhone.trim() || null,
         session_label: session ? fmtSessionLabel(session) : null,
+        envoyer: envoi === "plateforme", inscription_id: inscriptionId || null,
       });
-      toast.success(recipientPhone.trim() ? "Lien de paiement envoyé par email et WhatsApp" : "Lien de paiement envoyé par email");
+      setLienCree(data);
+      if (envoi === "manuel") {
+        await copierTexte(data.stripe_url);
+      } else {
+        toast.success(recipientPhone.trim() ? "Lien de paiement envoyé par email et WhatsApp" : "Lien de paiement envoyé par email");
+      }
       setPrice(""); setRecipientName(""); setRecipientEmail(""); setRecipientPhone(""); setCustomTitle(""); setFormationId(""); setSessionId("");
+      setInscriptionId(""); setInscriptions([]);
       loadHistory();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur lors de l'envoi");
@@ -241,7 +341,7 @@ export default function CustomPayment() {
             <Input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} data-testid="custom-payment-name" />
           </div>
           <div>
-            <label className="text-sm font-medium block mb-1">Email du destinataire</label>
+            <label className="text-sm font-medium block mb-1">Email du destinataire{envoi === "manuel" ? " (facultatif)" : ""}</label>
             <Input type="email" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} data-testid="custom-payment-email" />
           </div>
           <div>
@@ -256,16 +356,48 @@ export default function CustomPayment() {
             {recipientPhone.trim() && !isValidPhone(recipientPhone) && (
               <p className="text-xs text-red-500 mt-1">Format invalide (ex : 06 12 34 56 78 ou +33612345678)</p>
             )}
-            {recipientPhone.trim() && isValidPhone(recipientPhone) && (
+            {envoi === "plateforme" && recipientPhone.trim() && isValidPhone(recipientPhone) && (
               <p className="text-xs text-gray-400 mt-1">Le lien sera aussi envoyé par WhatsApp (par SMS si WhatsApp échoue).</p>
             )}
           </div>
         </div>
 
+        {inscriptions.length > 0 && (
+          <div>
+            <label className="text-sm font-medium block mb-1">Inscription réglée par ce lien</label>
+            <Select value={inscriptionId || "aucune"} onValueChange={(v) => choisirInscription(v === "aucune" ? "" : v)}>
+              <SelectTrigger data-testid="custom-payment-inscription"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="aucune">Aucune (paiement hors inscription)</SelectItem>
+                {inscriptions.map((i) => (
+                  <SelectItem key={i.id} value={i.id}>
+                    {i.student_name} — {i.formation_title}{i.session ? ` (${i.session})` : ""}{i.price ? ` · ${i.price} €` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-gray-400 mt-1">Dès que Stripe confirme le paiement, l'inscription passe en « Payé » (reçu, convocation, prospect « Inscrit »).</p>
+          </div>
+        )}
+
+        <div>
+          <label className="text-sm font-medium block mb-1">Envoi du lien</label>
+          <div className="flex border border-gray-200 rounded-md overflow-hidden w-fit">
+            <button type="button" className={`px-3 py-1.5 text-xs ${envoi === "plateforme" ? "bg-[#0a0a0a] text-white" : "bg-white text-gray-600"}`}
+              onClick={() => setEnvoi("plateforme")} data-testid="custom-payment-envoi-plateforme">Envoyé par la plateforme (email, WhatsApp)</button>
+            <button type="button" className={`px-3 py-1.5 text-xs ${envoi === "manuel" ? "bg-[#0a0a0a] text-white" : "bg-white text-gray-600"}`}
+              onClick={() => setEnvoi("manuel")} data-testid="custom-payment-envoi-manuel">Je l'envoie moi-même (copier le lien)</button>
+          </div>
+        </div>
+
         <Button onClick={send} disabled={sending} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white w-full" data-testid="custom-payment-send">
-          <PaperPlaneTilt size={14} className="mr-1.5" /> {sending ? "Envoi..." : "Envoyer le lien de paiement"}
+          {envoi === "manuel"
+            ? <><LinkSimple size={14} className="mr-1.5" /> {sending ? "Création..." : "Créer et copier le lien"}</>
+            : <><PaperPlaneTilt size={14} className="mr-1.5" /> {sending ? "Envoi..." : "Envoyer le lien de paiement"}</>}
         </Button>
       </Card>
+
+      {lienCree && <LienCree lien={lienCree} onClose={() => setLienCree(null)} />}
 
       <Card className="border border-gray-200 rounded-md shadow-none overflow-hidden">
         <div className="px-5 pt-5 pb-3 flex items-center justify-between gap-3">
@@ -299,6 +431,11 @@ export default function CustomPayment() {
                   <td className="py-2.5 px-4">
                     <p>{h.title}</p>
                     {h.session_label && <p className="text-xs text-gray-400">{h.session_label}</p>}
+                    {h.inscription_label && (
+                      <p className={`text-xs ${h.inscription_payee_at ? "text-[#0B7238]" : "text-gray-500"}`}>
+                        Inscription : {h.inscription_label}{h.inscription_payee_at ? " — passée en payé" : ""}
+                      </p>
+                    )}
                   </td>
                   <td className="py-2.5 px-4">
                     <p>{h.recipient_name || "—"}</p>
@@ -315,14 +452,21 @@ export default function CustomPayment() {
                     )}
                     {h.paid_at && h.status === "paid" && <p className="text-[10px] text-gray-400 mt-0.5">le {formatDateFR(h.paid_at)}</p>}
                   </td>
-                  <td className="py-2.5 px-4"><StatutEnvoi status={h.email_status} opened={h.email_opened} /></td>
+                  <td className="py-2.5 px-4">
+                    {h.envoi === "manuel" ? <span className="text-xs text-gray-500">Envoyé par l'agent</span> : <StatutEnvoi status={h.email_status} opened={h.email_opened} />}
+                  </td>
                   <td className="py-2.5 px-4"><StatutEnvoi status={h.whatsapp_status} /></td>
                   <td className="py-2.5 px-4"><StatutEnvoi status={h.sms_status} /></td>
                   <td className="py-2.5 px-4 text-xs text-gray-500 font-mono whitespace-nowrap">
                     {h.created_at ? formatDateFR(h.created_at) : "—"}
                   </td>
                   <td className="py-2.5 px-4 text-xs text-gray-600">{h.created_by_name || <span className="text-gray-300">—</span>}</td>
-                  <td className="py-2.5 px-4 text-right">
+                  <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                    {h.status !== "paid" && h.stripe_status !== "expired" && (
+                      <button type="button" onClick={() => copierTexte(h.stripe_url)} className="inline-flex items-center gap-1 text-xs text-[#0a0a0a] hover:underline mr-3" data-testid={`custom-payment-copier-${h.id}`}>
+                        <Copy size={12} /> Copier
+                      </button>
+                    )}
                     <a href={h.stripe_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[#0a0a0a] hover:underline">
                       <LinkSimple size={12} /> Ouvrir
                     </a>

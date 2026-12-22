@@ -31,9 +31,17 @@ def online(env, monkeypatch):
         pushes.append({"ids": sorted(ids), "title": title, "body": body})
         return len(ids)
     monkeypatch.setattr(tel, "send_push_to_users", push)
+    mails = []
+
+    async def mail(cle, to, subject, html, **kw):
+        mails.append({"cle": cle, "to": to, "subject": subject, "html": html})
+        return {"status": "sent"}
+    monkeypatch.setattr(tel, "mail_equipe", mail)
+    db.mails = mails
     # Grille officielle (numérotée comme le PDF d'origine) : seule possible en ligne.
     db.caces_theorie_grilles.docs[:] = [{"numero": "1", "questions": r489.official_questions("1")}]
-    db.users.docs.append({"id": "anas", "name": "Anas", "admin_caces": True})
+    db.users.docs.append({"id": "anas", "name": "Anas", "admin_caces": True, "email": "anas@x.fr"})
+    db.users.docs.append({"id": "f1", "name": "Formateur", "email": "f1@x.fr"})
     run(ce.generate_papers("s1", ce.GenerateIn(grille="1"), TESTEUR))
     return db, pushes
 
@@ -80,6 +88,10 @@ def test_parcours_candidat_resultat_notification_rattrapage(online):
     # Notification aux testeurs de la session et à l'Admin CACES.
     assert pushes[-1]["ids"] == ["anas", "f1", "t1"] and "Candidat 1" in pushes[-1]["body"]
     assert any(x["action"] == "caces_theorie_en_ligne_soumise" for x in db.activity_log.docs)
+    # Email aussi : formateurs de la session et Admin CACES (t1 n'a pas d'email ici).
+    assert sorted(m["to"] for m in db.mails) == ["anas@x.fr", "f1@x.fr"]
+    assert db.mails[0]["cle"] == "caces_theorie_terminee" and "Candidat 1" in db.mails[0]["subject"]
+    assert "80/100" in db.mails[0]["html"] and "Temps passé" in db.mails[0]["html"]
     st = run(ce.session_exam_state("s1", TESTEUR))
     cand = next(c for c in st["candidats"] if c["inscription_id"] == "i1")
     assert cand["copie"]["en_ligne"]["soumis_le"] and "cle" not in cand["copie"]["en_ligne"]

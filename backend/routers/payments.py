@@ -184,9 +184,19 @@ async def mark_custom_payment_paid(custom_payment_id: str, amount_total=None, pa
     res = await db.custom_payments.update_one({"id": custom_payment_id, "status": {"$ne": "paid"}}, {"$set": upd})
     if not getattr(res, "modified_count", 0):
         return False
-    cp = await db.custom_payments.find_one({"id": custom_payment_id}, {"_id": 0, "lead_id": 1, "recipient_email": 1, "recipient_phone": 1})
+    cp = await db.custom_payments.find_one({"id": custom_payment_id}, {"_id": 0, "lead_id": 1, "recipient_email": 1, "recipient_phone": 1, "inscription_id": 1})
     if cp:
         await sync_lead_payment(lead_id=cp.get("lead_id"), email=cp.get("recipient_email"), phone=cp.get("recipient_phone"))
+    # Lien relié à une inscription (2026-12-22) : elle passe en « Payé » comme
+    # après un paiement Stripe du site (reçu, convocation, prospect « Inscrit »).
+    if cp and cp.get("inscription_id"):
+        insc = await db.inscriptions.find_one({"id": cp["inscription_id"]}, {"_id": 0, "payment_status": 1})
+        if insc and insc.get("payment_status") != "paid":
+            try:
+                await _mark_paid_and_notify(cp["inscription_id"], (amount_total or 0) / 100, upd.get("stripe_payment_intent"))
+                await db.custom_payments.update_one({"id": custom_payment_id}, {"$set": {"inscription_payee_at": now_iso()}})
+            except Exception as e:
+                log.error(f"mark_custom_payment_paid : inscription {cp['inscription_id']} non passée en payé — {e}")
     return True
 
 

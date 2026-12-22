@@ -12,7 +12,8 @@ class CustomPaymentIn(BaseModel):
     # standard, dont le prix est toujours celui de la formation.
     price: float
     recipient_name: Optional[str] = None
-    recipient_email: EmailStr
+    # Obligatoire seulement si le lien est envoyé par la plateforme (`envoyer`).
+    recipient_email: Optional[EmailStr] = None
     # Facultatif — secours SMS quand l'email n'arrive pas (voir services/sms.py).
     # À défaut, le téléphone du lead d'origine est utilisé si lead_id est fourni.
     recipient_phone: Optional[str] = None
@@ -25,3 +26,9 @@ class CustomPaymentIn(BaseModel):
     # — pour relier ce paiement au prospect dans le bilan d'activité et
     # permettre une redirection vers sa fiche.
     lead_id: Optional[str] = None
+    # 2026-12-22 : False = lien seulement créé, l'agent le copie et l'envoie
+    # lui-même (SMS / WhatsApp depuis son téléphone). Rien ne part d'ici.
+    envoyer: bool = True
+    # Inscription réglée par ce lien : passe en « Payé » (reçu, convocation,
+    # prospect « Inscrit ») dès que Stripe confirme le paiement.
+    inscription_id: Optional[str] = None
