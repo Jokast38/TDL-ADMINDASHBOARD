@@ -1,3 +1,4 @@
+import ActiverNotificationsPush from "@/components/ActiverNotificationsPush";
 import { useEffect, useRef, useState } from "react";
 import SignatureCanvas from "react-signature-canvas";
 import { api, API } from "@/lib/api";
@@ -357,7 +358,8 @@ export default function AnimateurSpace() {
       setFicheCaces(s.id);
       return;
     }
-    if (sessionPhase(s) === "terminee") {
+    // Session passée : lecture seule, sauf si l'émargement d'un jour a été rouvert.
+    if (sessionPhase(s) === "terminee" && !s.acces_formateur?.ouvert) {
       setRecapId(s.id);
       return;
     }
@@ -418,6 +420,7 @@ export default function AnimateurSpace() {
           <Button variant={tab === "signature" ? "default" : "outline"} size="sm" onClick={() => setTab("signature")} className={tab === "signature" ? "bg-[#0a0a0a] text-white" : ""} data-testid="tab-signature">
             <Signature size={14} className="mr-1" /> Ma signature
           </Button>
+          <ActiverNotificationsPush />
           <Button variant="ghost" size="sm" onClick={lancerVisite} data-testid="tour-relancer">
             <Compass size={14} className="mr-1" /> Visite guidée
           </Button>

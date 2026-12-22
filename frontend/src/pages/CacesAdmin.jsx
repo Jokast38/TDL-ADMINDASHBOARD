@@ -11,10 +11,13 @@ import PhotoCapture from "@/components/PhotoCapture";
 import { QuestionBankTab, CacesSessionsTab } from "@/components/caces/CacesAdminTabs";
 import AttestationsFormationTab from "@/components/caces/AttestationsFormationTab";
 import CacesSessionFiche from "@/components/caces/CacesSessionFiche";
+import { ReouverturesAValider } from "@/components/stages/ReouvertureEmargement";
+import { dureeFR } from "@/components/caces/TheorieEnLigne";
 import CacesCategoriesPicker, { CACES_CATEGORIES_PROPOSEES } from "@/components/caces/CacesCategoriesPicker";
 import { formatDateFR } from "@/lib/dateFormat";
 import {
   MagnifyingGlass, Plus, PaperPlaneTilt, DownloadSimple, Certificate, Link as LinkIcon, PencilSimple, Camera,
+  CaretDown, CaretRight,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
@@ -35,6 +38,7 @@ const STATUS = {
   expire: { label: "Délai de 12 mois dépassé", cls: "bg-red-100 text-red-700 hover:bg-red-100" },
 };
 
+const PAR_PAGE = 20;
 const today = () => new Date().toISOString().slice(0, 10);
 const errorDetail = (e, fallback) => e.response?.data?.detail || fallback;
 
@@ -43,6 +47,9 @@ function Epreuve({ label, part }) {
   return (
     <p className={`text-xs ${part.passed ? "text-green-700" : "text-red-600"}`}>
       {label} : {part.passed ? "réussie" : "échouée"} le {formatDateFR(part.date)}
+      {part.pct != null ? ` — ${part.pct} %` : part.total != null ? ` — ${part.total}/100` : ""}
+      {part.temps_depasses?.length ? ` (temps max dépassé : ${part.temps_depasses.join(", ")})` : ""}
+      {part.source === "en_ligne" ? ` · en ligne${part.duree_secondes != null ? ` en ${dureeFR(part.duree_secondes)}` : ""}` : ""}
       {part.testeur_name ? ` — ${part.testeur_name}` : ""}
     </p>
   );
@@ -87,6 +94,31 @@ export default function CacesAdmin({ embedded = false }) {
   const match = (name, cats) =>
     (!q || (name || "").toLowerCase().includes(q.toLowerCase())) && (category === "all" || cats.includes(category));
   const shownAttempts = useMemo(() => attempts.filter((a) => match(a.student_name, [a.category])), [attempts, q, category]); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Tous les examens » (2026-12-22) : une ligne par candidat (nom prénom),
+  // qui se déplie sur les catégories passées, et une pagination.
+  const groupes = useMemo(() => {
+    const parCle = new Map();
+    shownAttempts.forEach((a) => {
+      const key = a.student_id || a.dossier_id || (a.student_name || "").trim().toLowerCase();
+      if (!parCle.has(key)) parCle.set(key, { key, nom: a.student_name || "Sans nom", attempts: [] });
+      parCle.get(key).attempts.push(a);
+    });
+    const list = [...parCle.values()];
+    list.forEach((g) => g.attempts.sort((x, y) => String(x.category).localeCompare(String(y.category))));
+    return list.sort((x, y) => x.nom.localeCompare(y.nom, "fr", { sensitivity: "base" }));
+  }, [shownAttempts]);
+  const nbCandidats = useMemo(() => new Set(attempts.map((a) => a.student_id || a.dossier_id || (a.student_name || "").trim().toLowerCase())).size, [attempts]);
+  const [page, setPage] = useState(1);
+  const [ouverts, setOuverts] = useState(() => new Set());
+  useEffect(() => { setPage(1); }, [q, category]);
+  const nbPages = Math.max(1, Math.ceil(groupes.length / PAR_PAGE));
+  const pageCourante = Math.min(page, nbPages);
+  const groupesPage = groupes.slice((pageCourante - 1) * PAR_PAGE, pageCourante * PAR_PAGE);
+  const basculer = (key) => setOuverts((s) => {
+    const n = new Set(s);
+    if (n.has(key)) n.delete(key); else n.add(key);
+    return n;
+  });
   const shownCerts = useMemo(
     () => certificates.filter((c) => match(c.student_name, (c.categories || []).map((x) => x.category))),
     [certificates, q, category], // eslint-disable-line react-hooks/exhaustive-deps
@@ -177,6 +209,8 @@ export default function CacesAdmin({ embedded = false }) {
         </div>
       </div>
 
+      <ReouverturesAValider />
+
       {stats && (
         <div className="flex flex-wrap gap-2 text-sm">
           <Badge variant="outline">{stats.total_titulaires} titulaire(s)</Badge>
@@ -191,7 +225,7 @@ export default function CacesAdmin({ embedded = false }) {
           <TabsList className="flex-wrap h-auto">
             <TabsTrigger value="sessions" data-testid="caces-tab-sessions">Sessions</TabsTrigger>
             <TabsTrigger value="archives" data-testid="caces-tab-archives">Archives</TabsTrigger>
-            <TabsTrigger value="examens">Tous les examens ({attempts.length})</TabsTrigger>
+            <TabsTrigger value="examens">Tous les examens ({nbCandidats} candidat{nbCandidats > 1 ? "s" : ""})</TabsTrigger>
             <TabsTrigger value="cartes">Cartes ({certificates.length})</TabsTrigger>
             <TabsTrigger value="attestations" data-testid="caces-tab-attestations">Attestations de formation</TabsTrigger>
             <TabsTrigger value="questions" data-testid="caces-tab-questions">Questions théoriques</TabsTrigger>
@@ -213,50 +247,82 @@ export default function CacesAdmin({ embedded = false }) {
       </div>
 
       {tab === "sessions" || tab === "archives" ? <CacesSessionsTab key={tab} vue={tab === "archives" ? "archives" : "actives"} onOpen={setFicheId} /> : tab === "questions" ? <QuestionBankTab /> : tab === "attestations" ? <AttestationsFormationTab candidats={candidats} /> : tab === "examens" ? (
-        <div className="space-y-2">
-          {shownAttempts.length === 0 && <p className="text-sm text-gray-500">Aucun examen CACES.</p>}
-          {shownAttempts.map((a) => {
-            const st = STATUS[a.status] || STATUS.en_attente;
-            const dossier = dossierOf(a);
+        <div className="space-y-2" data-testid="caces-examens-liste">
+          {groupes.length === 0 && <p className="text-sm text-gray-500">Aucun examen CACES.</p>}
+          {groupesPage.map((g) => {
+            const ouvert = ouverts.has(g.key);
             return (
-              <Card key={a.id} className="p-4 border border-gray-200 rounded-md shadow-none" data-testid={`caces-attempt-${a.id}`}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium">{a.student_name}</p>
-                      <Badge variant="outline">Cat. {a.category}</Badge>
-                      <Badge className={st.cls}>{st.label}</Badge>
-                    </div>
-                    <Epreuve label="Théorie" part={a.theorie} />
-                    <Epreuve label="Pratique" part={a.pratique} />
-                    {a.results_sent_at && (
-                      <p className="text-xs text-gray-500">Résultats envoyés le {formatDateFR(a.results_sent_at)}{a.results_sent_by ? ` par ${a.results_sent_by}` : ""}</p>
-                    )}
+              <Card key={g.key} className="border border-gray-200 rounded-md shadow-none" data-testid={`caces-candidat-${g.key}`}>
+                <button type="button" onClick={() => basculer(g.key)} aria-expanded={ouvert}
+                  className="w-full flex flex-wrap items-center justify-between gap-2 p-4 text-left hover:bg-gray-50 rounded-md">
+                  <span className="flex items-center gap-2 min-w-0">
+                    {ouvert ? <CaretDown size={14} /> : <CaretRight size={14} />}
+                    <span className="font-medium">{g.nom}</span>
+                    <span className="text-xs text-gray-500">{g.attempts.length} catégorie{g.attempts.length > 1 ? "s" : ""}</span>
+                  </span>
+                  <span className="flex flex-wrap gap-1">
+                    {g.attempts.map((a) => (
+                      <Badge key={a.id} className={(STATUS[a.status] || STATUS.en_attente).cls} title={(STATUS[a.status] || STATUS.en_attente).label}>Cat. {a.category}</Badge>
+                    ))}
+                  </span>
+                </button>
+                {ouvert && (
+                  <div className="px-4 pb-4 space-y-2">
+                    {g.attempts.map((a) => {
+                    const st = STATUS[a.status] || STATUS.en_attente;
+                    const dossier = dossierOf(a);
+                    return (
+                      <Card key={a.id} className="p-3 border border-gray-200 rounded-md shadow-none bg-gray-50/50" data-testid={`caces-attempt-${a.id}`}>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant="outline">Cat. {a.category}</Badge>
+                              <Badge className={st.cls}>{st.label}</Badge>
+                            </div>
+                            <Epreuve label="Théorie" part={a.theorie} />
+                            <Epreuve label="Pratique" part={a.pratique} />
+                            {a.results_sent_at && (
+                              <p className="text-xs text-gray-500">Résultats envoyés le {formatDateFR(a.results_sent_at)}{a.results_sent_by ? ` par ${a.results_sent_by}` : ""}</p>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap gap-2 sm:shrink-0">
+                            {a.status !== "valide" && (
+                              <>
+                                <Button size="sm" variant="outline" onClick={() => setResultFor({ attempt: a, epreuve: "theorie" })}>Théorie</Button>
+                                <Button size="sm" variant="outline" onClick={() => setResultFor({ attempt: a, epreuve: "pratique" })}>Pratique</Button>
+                                <Button size="sm" variant="ghost" onClick={() => setEditAttempt(a)} title="Changer la catégorie ou supprimer"><PencilSimple size={14} /></Button>
+                              </>
+                            )}
+                            {dossier && (
+                              <Button size="sm" variant="outline" onClick={() => setPhotoFor(dossier)} title="Photo d'identité de la carte">
+                                <Camera size={14} className="mr-1" /> {dossier.has_photo ? "Photo" : "Photo manquante"}
+                              </Button>
+                            )}
+                            <Button
+                              size="sm" disabled={busy === a.id || (!a.theorie && !a.pratique)} onClick={() => sendResults(a)}
+                              className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid={`caces-send-${a.id}`}
+                            >
+                              <PaperPlaneTilt size={14} className="mr-1" /> {a.results_sent_at ? "Renvoyer les résultats" : "Envoyer les résultats"}
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                    );
+                    })}
                   </div>
-                  <div className="flex flex-wrap gap-2 sm:shrink-0">
-                    {a.status !== "valide" && (
-                      <>
-                        <Button size="sm" variant="outline" onClick={() => setResultFor({ attempt: a, epreuve: "theorie" })}>Théorie</Button>
-                        <Button size="sm" variant="outline" onClick={() => setResultFor({ attempt: a, epreuve: "pratique" })}>Pratique</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setEditAttempt(a)} title="Changer la catégorie ou supprimer"><PencilSimple size={14} /></Button>
-                      </>
-                    )}
-                    {dossier && (
-                      <Button size="sm" variant="outline" onClick={() => setPhotoFor(dossier)} title="Photo d'identité de la carte">
-                        <Camera size={14} className="mr-1" /> {dossier.has_photo ? "Photo" : "Photo manquante"}
-                      </Button>
-                    )}
-                    <Button
-                      size="sm" disabled={busy === a.id || (!a.theorie && !a.pratique)} onClick={() => sendResults(a)}
-                      className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid={`caces-send-${a.id}`}
-                    >
-                      <PaperPlaneTilt size={14} className="mr-1" /> {a.results_sent_at ? "Renvoyer les résultats" : "Envoyer les résultats"}
-                    </Button>
-                  </div>
-                </div>
+                )}
               </Card>
             );
           })}
+          {nbPages > 1 && (
+            <div className="flex items-center justify-between gap-2 pt-2 text-sm" data-testid="caces-examens-pagination">
+              <span className="text-gray-500">{groupes.length} candidat{groupes.length > 1 ? "s" : ""} — page {pageCourante} / {nbPages}</span>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={pageCourante <= 1} onClick={() => setPage(pageCourante - 1)}>Précédent</Button>
+                <Button size="sm" variant="outline" disabled={pageCourante >= nbPages} onClick={() => setPage(pageCourante + 1)}>Suivant</Button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-2">

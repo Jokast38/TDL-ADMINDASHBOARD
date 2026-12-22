@@ -49,7 +49,7 @@ function injectWidget() {
 // test sur /espace-etudiant ne correspondait à aucune page).
 const PRIVATE_PREFIXES = [
   "/admin", "/espace-", "/login", "/forgot-password", "/reset-password", "/change-password",
-  "/test-francais", "/test-positionnement", "/satisfaction",
+  "/test-francais", "/test-positionnement", "/satisfaction", "/caces-theorie",
 ];
 
 export const isPublicSitePage = (pathname) => !PRIVATE_PREFIXES.some((p) => pathname.startsWith(p));

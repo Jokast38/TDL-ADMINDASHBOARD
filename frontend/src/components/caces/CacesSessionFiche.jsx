@@ -1,3 +1,4 @@
+import { DemandeReouvertureButton, ReouverturesAValider, peutDemanderReouverture } from "@/components/stages/ReouvertureEmargement";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Card } from "@/components/ui/card";
@@ -77,6 +78,7 @@ export default function CacesSessionFiche({ sessionId, onBack }) {
   return (
     <div className="space-y-4" data-testid="caces-fiche">
       <Button variant="outline" size="sm" onClick={onBack}><ArrowLeft size={14} className="mr-1" /> Retour aux sessions</Button>
+      {droits.ouvrir_session && <ReouverturesAValider stageId={stage.id} onChange={load} />}
 
       <Card className="p-5 border border-gray-200 rounded-md shadow-none">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -248,7 +250,13 @@ function EmargementTab({ fiche, onChange }) {
           <EmargementPanel stage={stage} todayOnly={!droits.gestion} today={acces.jour} />
         </Card>
       ) : (
-        <p className="text-sm text-gray-500">La signature sur l'écran n'est possible que lorsque la session est ouverte ({acces.message}).</p>
+        <div className="space-y-2">
+          <p className="text-sm text-gray-500">La signature sur l'écran n'est possible que lorsque la session est ouverte ({acces.message}).</p>
+          {/* Après l'horaire : le formateur demande à l'Admin CACES de rouvrir (2026-12-22). */}
+          {peutDemanderReouverture({ ...stage, category: "CACES", acces_formateur: acces }) && (
+            <DemandeReouvertureButton stage={{ ...stage, category: "CACES" }} />
+          )}
+        </div>
       )}
     </div>
   );

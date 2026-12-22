@@ -22,7 +22,8 @@ export default function CookieConsent() {
     // Pas de bandeau sur le dashboard interne (staff) — seulement les pages
     // publiques visitées par de vrais internautes, comme AnalyticsLoader.
     const path = window.location.pathname;
-    if (path.startsWith("/admin") || path === "/login") return;
+    // Ni sur l'épreuve théorique CACES en ligne : le bandeau masquait le bouton « Commencer » sur téléphone.
+    if (path.startsWith("/admin") || path === "/login" || path.startsWith("/caces-theorie")) return;
     if (!getConsent()) setVisible(true);
     const reopen = () => {
       const current = getConsent();

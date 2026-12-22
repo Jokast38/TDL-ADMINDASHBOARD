@@ -212,6 +212,16 @@ async def set_formateur_access(sid: str, payload: StageAccessIn, user: dict = De
     if user.get("role") not in ROLES_SESSIONS_CONTROL and not await admin_caces_sur(user, stage):
         raise HTTPException(status_code=403, detail="Accès refusé")
     status = access_status(stage)
+    if status["raison"] == "reouverte":
+        # Émargement rouvert après coup : « Fermer » met fin à la réouverture.
+        if payload.action == "ouvrir":
+            raise HTTPException(status_code=400, detail=f"Déjà ouverte — {status['message']}")
+        await db.stages.update_one({"id": sid}, {"$set": {
+            f"reouvertures.{status['jour']}.jusqu_a": paris_now().isoformat(),
+            f"reouvertures.{status['jour']}.fermee_par": user.get("name", ""),
+        }})
+        await log_action(user, "session_acces_fermer", "stage", sid, {"formation_titre": stage.get("formation_titre"), "jour": status["jour"], "note": "Fin de la réouverture de l'émargement"})
+        return access_status(await db.stages.find_one({"id": sid}, {"_id": 0}))
     if status["raison"] in ("pas_le_jour", "terminee", "annulee"):
         raise HTTPException(status_code=400, detail=f"Impossible aujourd'hui — {status['message']}")
     if status["raison"] == "fermee_auto":

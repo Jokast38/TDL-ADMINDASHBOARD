@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { FilePdf, Lock, LockOpen, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive, Users } from "@phosphor-icons/react";
 import CorrigerIdentite from "@/components/caces/CorrigerIdentite";
+import TheorieEnLigneCard, { EnLigneSuivi } from "@/components/caces/TheorieEnLigne";
 import { formatDateFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
 
@@ -255,6 +256,9 @@ export default function CacesExamPanel({ stage }) {
               )}
             </div>
           )}
+          {jourExamen && state.grilles_pretes.length > 0 && (
+            <TheorieEnLigneCard stage={stage} state={state} isTesteur={isTesteur} onChange={load} />
+          )}
           <div className="space-y-2">
             {candidats.map((c) => {
               const r = c.copie?.resultat;
@@ -264,12 +268,14 @@ export default function CacesExamPanel({ stage }) {
                     <p className="font-medium text-sm">{c.student_name}</p>
                     <p className="text-xs text-gray-500">
                       {c.copie ? `Copie n°${c.copie.numero_copie} · grille ${c.copie.grille}` : "Pas encore de copie"}
+                      {r?.rattrapages?.length ? ` · rattrapage : ${r.rattrapages.length} question(s)` : ""}
                     </p>
+                    <EnLigneSuivi stage={stage} candidat={c} isTesteur={isTesteur} onChange={load} />
                   </div>
                   <div className="flex items-center gap-2">
                     {r && (
                       <Badge className={r.passed ? "bg-green-100 text-green-700 hover:bg-green-100" : "bg-red-100 text-red-700 hover:bg-red-100"}>
-                        {r.passed ? "Réussie" : "Échouée"} — {r.bonnes}/{r.total}
+                        {r.passed ? "Réussie" : "Échouée"} — {r.bonnes}/{r.total} ({r.pct} %)
                       </Badge>
                     )}
                     {c.copie?.copie_pdf && (
@@ -279,7 +285,7 @@ export default function CacesExamPanel({ stage }) {
                     )}
                     {isTesteur && c.copie && (
                       <Button size="sm" variant="outline" onClick={() => setCorrecting(c)} data-testid={`caces-correct-${c.inscription_id}`}>
-                        {r ? "Modifier la correction" : "Corriger la copie"}
+                        {r ? (r.source === "en_ligne" ? "Rattrapage / correction" : "Modifier la correction") : "Corriger la copie"}
                       </Button>
                     )}
                   </div>
@@ -606,6 +612,15 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
   }, [category]);
 
   // Calcul en direct, mêmes règles que le serveur (core/caces_grilles.py:score_pratique).
+  // Temps maximum dépassé sur T1, T2 ou T3 : échec, même à 70 points ou plus (2026-12-22).
+  const tempsDepasses = useMemo(() => {
+    const ref = grille?.temps_reference;
+    if (!ref) return [];
+    return ["T1", "T2", "T3"].filter((k) => {
+      const m = minutesDe(horaires[k]);
+      return ref[k] && m !== null && m > ref[k].max;
+    });
+  }, [grille, horaires]);
   const live = useMemo(() => {
     if (!grille) return null;
     return grille.volets.map((v, vi) => {
@@ -621,9 +636,9 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
         total += note;
         return { titre: t.titre, note, max: t.max, ok: note >= t.max / 2 };
       });
-      return { total, themes, zeros, passed: total >= 70 && themes.every((t) => t.ok) && !zeros.length };
+      return { total, themes, zeros, passed: total >= 70 && themes.every((t) => t.ok) && !zeros.length && !tempsDepasses.length };
     });
-  }, [grille, notes]);
+  }, [grille, notes, tempsDepasses]);
 
   if (!candidat) return null;
   // Points entiers uniquement, pas de demi-point (Admin CACES, 2026-12-22).
@@ -633,10 +648,7 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
   };
   // Temps de référence de la fiche officielle (1B, 3, 5) : réf. et maximum (130 %).
   const tempsRef = grille?.temps_reference || null;
-  const depasse = (k) => {
-    const m = minutesDe(horaires[k]);
-    return tempsRef?.[k] && m !== null && m > tempsRef[k].max;
-  };
+  const depasse = (k) => tempsDepasses.includes(k);
   const fmtMin = (v) => `${String(v).replace(".", ",")} min`;
   const fillMax = () => {
     const all = {};
@@ -653,7 +665,8 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
         heure_debut: horaires.heure_debut || null, heure_fin: horaires.heure_fin || null,
         temps: { T1: horaires.T1, T2: horaires.T2, T3: horaires.T3 },
       });
-      toast.success(data.passed ? `Pratique cat. ${category} réussie (${data.total}/100)` : `Pratique cat. ${category} échouée (${data.total}/100)`);
+      toast.success(data.passed ? `Pratique cat. ${category} réussie (${data.total}/100)`
+        : `Pratique cat. ${category} échouée (${data.total}/100${data.temps_depasses?.length ? `, temps max dépassé : ${data.temps_depasses.join(", ")}` : ""})`);
       onSaved();
       onClose();
     } catch (e) {
@@ -698,11 +711,11 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
         </div>
         <p className="text-[11px] text-gray-400 -mt-1">
           L'heure de fin est proposée automatiquement : début + T1 + T2 + T3 (ex. « 4 min », « 4:30 », « 1h05 »). Vous pouvez la corriger.
-          {tempsRef ? " Temps maximum = 130 % du temps de référence de la fiche officielle : ne pas dépasser les trois temps maximum." : ""}
+          {tempsRef ? " Temps maximum = 130 % du temps de référence de la fiche officielle : un seul temps maximum dépassé et l'épreuve est échouée." : ""}
         </p>
         {["T1", "T2", "T3"].some(depasse) && (
           <p className="text-xs text-red-600" data-testid="caces-practical-temps-depasse">
-            Temps maximum de la fiche officielle dépassé : {["T1", "T2", "T3"].filter(depasse).join(", ")}.
+            Temps maximum de la fiche officielle dépassé : {tempsDepasses.join(", ")} — épreuve échouée, même à 70 points ou plus.
           </p>
         )}
         {grille && (
@@ -742,6 +755,7 @@ function PracticalDialog({ stage, candidat, categories, onClose, onSaved }) {
                   {live[vi].passed ? <CheckCircle size={16} className="inline mr-1" /> : <XCircle size={16} className="inline mr-1" />}
                   Total {live[vi].total} / 100 {live[vi].passed ? "— réussite" : "— échec"}
                   {live[vi].zeros.length > 0 && ` (note nulle au point ${live[vi].zeros.join(", ")})`}
+                  {tempsDepasses.length > 0 && ` (temps maximum dépassé : ${tempsDepasses.join(", ")})`}
                 </div>
               </div>
             ))}

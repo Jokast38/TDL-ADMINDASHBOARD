@@ -49,6 +49,13 @@ const ACTION_META = {
   caces_grille_mois: { label: "CACES — grille du mois", icon: ListChecks, color: "#c2410c" },
   caces_copie_corrigee: { label: "CACES — copie théorique corrigée", icon: ListChecks, color: "#c2410c" },
   caces_pratique_notee: { label: "CACES — épreuve pratique notée", icon: ListChecks, color: "#c2410c" },
+  emargement_reouverture_demandee: { label: "Réouverture d'émargement demandée", icon: ListChecks, color: "#b45309" },
+  emargement_reouverture_accordee: { label: "Émargement rouvert", icon: ListChecks, color: "#0B7238" },
+  emargement_reouverture_refusee: { label: "Réouverture d'émargement refusée", icon: ListChecks, color: "#b91c1c" },
+  caces_theorie_en_ligne_ouverte: { label: "CACES — théorie en ligne ouverte", icon: ListChecks, color: "#1d4ed8" },
+  caces_theorie_en_ligne_fermee: { label: "CACES — théorie en ligne fermée", icon: ListChecks, color: "#6b7280" },
+  caces_theorie_en_ligne_soumise: { label: "CACES — théorie passée en ligne", icon: ListChecks, color: "#0B7238" },
+  caces_theorie_en_ligne_rattrapage: { label: "CACES — rattrapage d'une copie en ligne", icon: ListChecks, color: "#c2410c" },
   caces_adequation: { label: "CACES — examen d'adéquation", icon: ListChecks, color: "#c2410c" },
   caces_declaration: { label: "CACES — résultats déclarés", icon: ListChecks, color: "#c2410c" },
   caces_carte_infos: { label: "CACES — infos de la carte", icon: NotePencil, color: "#c2410c" },
@@ -71,7 +78,7 @@ const FILTRES = [
   ["inscription_creee,paiement_lien_envoye,dossier_traite,inscription_caces_categories,inscription_cas_stage,inscription_ajout_session_passee,caces_carte_envoyee", "Inscriptions & paiements"],
   ["lead_contacte,lead_qualifie,lead_cree,lead_assigne,lead_pipeline_status,appel,appel_attribue", "Prospects & appels"],
   ["rappel_traite,rappel_tentative,rappel_planifie,rappel_pris_en_charge,rdv_appel_cree,rdv_note", "Rappels & RDV"],
-  ["caces_questionnaires_generes,caces_grille_mois,caces_copie_corrigee,caces_pratique_notee,caces_adequation,caces_declaration,caces_carte_infos,caces_photo_carte,caces_carte_generee,caces_cartes_fenetre,caces_document_telecharge,caces_date_examen,caces_examen_debloque,caces_examen_rebloque,caces_carte_envoyee,inscription_identite_corrigee", "CACES"],
+  ["caces_questionnaires_generes,caces_grille_mois,caces_copie_corrigee,caces_pratique_notee,caces_adequation,caces_declaration,caces_carte_infos,caces_photo_carte,caces_carte_generee,caces_cartes_fenetre,caces_document_telecharge,caces_date_examen,caces_examen_debloque,caces_examen_rebloque,caces_carte_envoyee,inscription_identite_corrigee,emargement_reouverture_demandee,emargement_reouverture_accordee,emargement_reouverture_refusee,caces_theorie_en_ligne_ouverte,caces_theorie_en_ligne_fermee,caces_theorie_en_ligne_soumise,caces_theorie_en_ligne_rattrapage", "CACES"],
 ];
 
 function actionMeta(action) {

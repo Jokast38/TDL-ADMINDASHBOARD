@@ -4,5 +4,6 @@ Disallow: /admin
 Disallow: /api
 Disallow: /login
 Disallow: /espace-eleve
+Disallow: /caces-theorie
 
 Sitemap: https://www.tdl-formation.fr/sitemap.xml

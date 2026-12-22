@@ -205,6 +205,11 @@ def _pdf_response(pdf: bytes, filename: str) -> Response:
     return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
+def _etat_en_ligne(stage: dict) -> Optional[dict]:
+    from routers.caces_theorie_en_ligne import etat_en_ligne
+    return etat_en_ligne(stage)
+
+
 def _session_label(stage: dict) -> str:
     d = stage.get("date_debut") or ""
     jour = f"{d[8:10]}/{d[5:7]}/{d[:4]}" if len(d) >= 10 else d
@@ -679,7 +684,10 @@ async def session_exam_state(sid: str, user: dict = Depends(get_current_user)):
         c["nb_questions"] = len(qs)
         c["officielle"] = _officielle(qs, c.get("grille"))
         c["copie_pdf"] = bool((c.get("resultat") or {}).get("reponses"))
-        (c.get("resultat") or {}).pop("reponses", None)
+        if c.get("resultat"):  # copie : le document stocké n'est pas modifié
+            c["resultat"] = {k: v for k, v in c["resultat"].items() if k != "reponses"}
+        if c.get("en_ligne"):  # théorie en ligne : début, soumission, durée (sans la clé de l'appareil)
+            c["en_ligne"] = {k: v for k, v in c["en_ligne"].items() if k != "cle"}
         copies[c["inscription_id"]] = c
     evals = await db.caces_pratique_evaluations.find({"stage_id": sid}, {"_id": 0, "notes": 0}).sort("created_at", 1).to_list(500)
     attempts = await db.caces_exam_attempts.find({"student_id": {"$in": [c["student_id"] for c in candidats if c.get("student_id")]}}, {"_id": 0}).to_list(500)
@@ -701,6 +709,7 @@ async def session_exam_state(sid: str, user: dict = Depends(get_current_user)):
         "mois_examen": mois_examen(stage), "mois_examen_label": _mois_fr(mois_examen(stage)),
         "grille_mois": await grille_du_mois(mois_examen(stage)),
         "peut_changer_grille_mois": _is_staff(user),
+        "theorie_en_ligne": _etat_en_ligne(stage),
         "categories": list(CACES_CATEGORIES), "candidats": candidats,
         "adequations": await db.caces_adequations.find({"stage_id": sid}, {"_id": 0}).sort("created_at", -1).to_list(100),
         "documents": await db.caces_documents.find(doc_query, {"_id": 0, "path": 0}).sort("created_at", -1).to_list(300),
@@ -995,13 +1004,17 @@ async def correct_paper(sid: str, cid: str, payload: CorrectionIn, user: dict = 
         # testeur choisit à l'écran celles qu'il accorde en rattrapage.
         result["cles_erreurs"] = {str(e): r489.qkey(copie["questions"][e - 1]) for e in sorted(set(erreurs))}
     result.update({"date": today_iso(), "testeur_id": user["id"], "testeur_name": user.get("name"), "corrige_at": now_iso()})
+    en_ligne = copie.get("en_ligne") or {}
+    if en_ligne.get("soumis_le"):  # copie passée en ligne, reprise par le testeur (rattrapage)
+        result.update({"source": "en_ligne", "duree_secondes": en_ligne.get("duree_secondes")})
     if payload.reponses is not None:
         result["reponses"] = {r489.qkey(q): payload.reponses.get(r489.qkey(q)) for q in copie["questions"]}
     await db.caces_theorie_copies.update_one({"id": cid}, {"$set": {"resultat": result}})
     if copie.get("student_id"):
         await _apply_result(copie["student_id"], None, "theorie", {
             "passed": result["passed"], "date": result["date"], "testeur_name": user.get("name"),
-            "source": "copie", "copie_id": cid, "pct": result["pct"]})
+            "source": result.get("source") or "copie", "copie_id": cid, "pct": result["pct"],
+            **({"duree_secondes": result["duree_secondes"]} if result.get("duree_secondes") is not None else {})})
     await _archive("resultat_theorie", f"Résultat théorique — {copie.get('student_name')}", stage, user,
                    pdfs.resultat_theorie_pdf(copie, result, stage, user.get("name") or "", signature),
                    student_name=copie.get("student_name"))
@@ -1080,7 +1093,7 @@ async def record_practical(sid: str, payload: PratiqueIn, user: dict = Depends(g
     if not grille:
         raise HTTPException(status_code=400, detail="Catégorie CACES inconnue")
     try:
-        score = score_pratique(payload.category, payload.notes)
+        score = score_pratique(payload.category, payload.notes, payload.temps)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -1105,13 +1118,13 @@ async def record_practical(sid: str, payload: PratiqueIn, user: dict = Depends(g
         "chariot": payload.chariot, "observations": payload.observations, "date": today_iso(),
         "heure_debut": payload.heure_debut, "heure_fin": payload.heure_fin,
         "temps": {k: v for k, v in (payload.temps or {}).items() if k in ("T1", "T2", "T3") and v},
-        "total": score["total"], "passed": score["passed"], "detail": score["volets"],
+        "total": score["total"], "passed": score["passed"], "detail": score["volets"], "temps_depasses": score["temps_depasses"],
         "testeur_id": user["id"], "testeur_name": user.get("name"), "attempt_id": attempt["id"], "created_at": now_iso(),
     }
     await db.caces_pratique_evaluations.insert_one(dict(evaluation))
     await _apply_result(cand["student_id"], payload.category, "pratique", {
         "passed": score["passed"], "date": evaluation["date"], "testeur_name": user.get("name"),
-        "total": score["total"], "evaluation_id": evaluation["id"]})
+        "total": score["total"], "evaluation_id": evaluation["id"], "temps_depasses": score["temps_depasses"]})
     d = evaluation["date"]
     # Fiche officielle TDL (catégories 1B, 3, 5) remplie à l'identique, sinon la grille générique.
     pdf = pratique_doc.render(payload.category, grille, payload.notes, score, {
@@ -1121,7 +1134,7 @@ async def record_practical(sid: str, payload: PratiqueIn, user: dict = Depends(g
                    student_name=cand.get("student_name"), category=payload.category)
     temps = evaluation["temps"]
     await journal_caces(user, "caces_pratique_notee", stage, name=cand.get("student_name"),
-                        status=f"Cat. {payload.category} {'réussie' if score['passed'] else 'échouée'} — {score['total']}/100",
+                        status=f"Cat. {payload.category} {'réussie' if score['passed'] else 'échouée'} — {score['total']}/100" + (f" (temps max dépassé : {', '.join(score['temps_depasses'])})" if score['temps_depasses'] else ""),
                         note=", ".join(f"{k} = {temps[k]}" for k in ("T1", "T2", "T3") if temps.get(k)) or None)
     evaluation.pop("notes", None)
     return evaluation

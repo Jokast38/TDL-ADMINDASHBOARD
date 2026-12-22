@@ -8,6 +8,7 @@ import { Calendar, MapPin, Lock, LockOpen, ArrowLeft, Archive, CaretDown, CaretR
 import { formatDateFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
 import { PERIODE_LABELS } from "@/components/stages/EmargementPanel";
+import { DemandeReouvertureButton, peutDemanderReouverture } from "@/components/stages/ReouvertureEmargement";
 
 // Liste des sessions de l'espace formateur (demande du 2026-12-14) :
 // « Aujourd'hui » en premier, puis « À venir » par date, et les sessions
@@ -57,6 +58,10 @@ function SessionCard({ s, onOpen, archive = false }) {
           {ouvert ? "Ouverte" : "Fermée"}{acces.message ? ` — ${acces.message}` : ""}
         </p>
       )}
+      {archive && ouvert && (
+        <p className="flex items-center gap-1 text-xs font-medium mt-3 text-[#0B7238]"><LockOpen size={12} weight="bold" /> {acces.message}</p>
+      )}
+      {peutDemanderReouverture(s) && <div className="mt-3"><DemandeReouvertureButton stage={s} className="w-full whitespace-normal h-auto py-1.5" /></div>}
     </Card>
   );
 }

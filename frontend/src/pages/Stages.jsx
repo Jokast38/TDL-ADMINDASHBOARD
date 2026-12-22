@@ -22,6 +22,7 @@ import GenerationRecupDialog from "@/components/stages/GenerationRecupDialog";
 import AjouterInscritsSession from "@/components/stages/AjouterInscritsSession";
 import { useAuth } from "@/contexts/AuthContext";
 import CalendarView from "@/components/stages/CalendarView";
+import { ReouverturesAValider } from "@/components/stages/ReouvertureEmargement";
 import {
   monthKey, monthLabelShort, monthLabelLong, todayIso, extractCreneau, fillRatio,
 } from "@/components/stages/stageHelpers";
@@ -404,6 +405,7 @@ export default function Stages() {
 
   return (
     <div className="space-y-5" data-testid="stages-page">
+      <ReouverturesAValider onChange={load} />
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div>
           <p className="overline">Planification</p>

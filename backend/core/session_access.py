@@ -11,6 +11,15 @@ feuille PDF) — demande du 2026-11-05 :
   - elle se ferme automatiquement à 16h45 (heure de Paris), et un agent peut
     la fermer avant.
 
+Réouverture après coup (2026-12-22) : un formateur qui n'a pas pu faire
+signer demande la réouverture d'un jour de la session, même passé ou après
+16h45 (routers/emargement_reouvertures.py) ; l'Admin CACES (session CACES)
+ou l'équipe l'accorde pour quelques heures. Pendant ce temps, la session est
+ouverte pour CE jour-là : `jour` vaut le jour rouvert, et le formateur émarge
+comme le jour même.
+
+    stage["reouvertures"] = {"2026-12-20": {"jusqu_a": iso, "par": nom, "demande_id": id}}
+
 L'état est calculé à la demande à partir de l'heure et de `stage.acces`
 (ouvertures/fermetures manuelles, par jour) : pas de tâche planifiée, donc
 rien à rater si le serveur Render était en veille à 8h30 ou à 16h45.
@@ -50,6 +59,23 @@ def _parse(iso: Optional[str]) -> Optional[datetime]:
     return dt if dt.tzinfo else dt.replace(tzinfo=PARIS)
 
 
+def reouverture_active(stage: dict, now: Optional[datetime] = None) -> Optional[dict]:
+    """Réouverture accordée et pas encore expirée (la plus récente si
+    plusieurs jours ont été rouverts en même temps)."""
+    now = (now or paris_now()).astimezone(PARIS)
+    days = stage_days(stage)
+    best = None
+    for jour, r in (stage.get("reouvertures") or {}).items():
+        fin = _parse((r or {}).get("jusqu_a"))
+        if jour in days and fin and fin > now and (best is None or jour > best["jour"]):
+            best = {**r, "jour": jour}
+    return best
+
+
+def _jour_fr(iso: str) -> str:
+    return f"{iso[8:10]}/{iso[5:7]}" if len(iso) >= 10 else iso
+
+
 def access_status(stage: dict, now: Optional[datetime] = None) -> dict:
     """État d'accès du formateur à cette session, maintenant."""
     now = (now or paris_now()).astimezone(PARIS)
@@ -59,6 +85,13 @@ def access_status(stage: dict, now: Optional[datetime] = None) -> dict:
 
     if stage.get("statut") == "annule":
         return {**base, "ouvert": False, "raison": "annulee", "message": "Session annulée"}
+    reouv = reouverture_active(stage, now)
+    if reouv:
+        fin = _parse(reouv["jusqu_a"]).astimezone(PARIS)
+        par = f" par {reouv['par']}" if reouv.get("par") else ""
+        return {**base, "jour": reouv["jour"], "ouvert": True, "raison": "reouverte", "par": reouv.get("par"),
+                "jusqu_a": reouv["jusqu_a"],
+                "message": f"Émargement du {_jour_fr(reouv['jour'])} rouvert{par} jusqu'à {fin:%H:%M}"}
     if today not in days:
         futur = [d for d in days if d > today]
         if futur:

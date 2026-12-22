@@ -85,3 +85,25 @@ def test_admin_voit_toutes_les_sessions_cartes(env, journal):
     assert all(s["fenetre"]["ouvert"] for s in out["sessions"])
     # Un testeur sans le rôle ne voit que ses sessions.
     assert {s["stage_id"] for s in run(caces_cartes.mes_cartes(TESTEUR))["sessions"]} == {"s1"}
+
+
+def test_temps_max_depasse_echec_meme_a_100_points(env, journal):
+    """Demande du 2026-12-22 : un temps T1, T2 ou T3 au-delà du maximum de la
+    fiche officielle fait échouer l'épreuve, même à 70 points ou plus."""
+    from core.caces_grilles import minutes_saisies, temps_depasses
+    assert minutes_saisies("4:30") == 4.5 and minutes_saisies("1h05") == 65 and minutes_saisies("90 s") == 1.5
+    assert minutes_saisies("13 min") == 13 and minutes_saisies("") is None and minutes_saisies("vite") is None
+    assert temps_depasses("3", {"T1": "13", "T2": "42", "T3": "5"}) == []  # au maximum pile : OK
+    assert temps_depasses("3", {"T1": "13:30", "T3": "6 min"}) == ["T1", "T3"]
+    assert temps_depasses("4", {"T1": "99"}) == []  # pas de temps de référence pour la cat. 4
+
+    g = ce.grille_pratique("3")
+    notes = {f"0:{c['id']}": c["max"] for t in g["volets"][0]["themes"] for p in t["points"] for c in p["criteres"]}
+    assert ce.score_pratique("3", notes, {"T2": "40 min"})["passed"] is True
+    score = ce.score_pratique("3", notes, {"T2": "43 min"})
+    assert score["total"] == 100 and score["passed"] is False and score["temps_depasses"] == ["T2"]
+
+    ev = run(ce.record_practical("s1", ce.PratiqueIn(inscription_id="i1", category="3", notes=notes, temps={"T2": "43 min"}), TESTEUR))
+    assert ev["passed"] is False and ev["total"] == 100 and ev["temps_depasses"] == ["T2"]
+    e = next(x for x in journal if x["action"] == "caces_pratique_notee")
+    assert "échouée" in e["meta"]["status"] and "temps max dépassé : T2" in e["meta"]["status"]

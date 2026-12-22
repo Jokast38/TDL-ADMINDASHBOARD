@@ -26,7 +26,7 @@ from routers import (
     mailbox, meta_leads, flash_offer, ocr_test, meta_lead_import,
     call_center, cosmosia_import, custom_payments, meta_crm_test, stats,
     pricing, caces, caces_exam, caces_sessions, caces_attestations, caces_cartes, formateur_planning, email_debit, sms_campaigns,
-    elearning, demandes_pages,
+    elearning, demandes_pages, emargement_reouvertures, caces_theorie_en_ligne,
 )
 from routers.lead_automations import run_due_automations
 from services.staff_notify import (
@@ -89,6 +89,8 @@ app.include_router(wordpress.router,      prefix=_PREFIX)
 app.include_router(stages.router,         prefix=_PREFIX)
 app.include_router(vtc_import.router,     prefix=_PREFIX)
 app.include_router(emargements.router,    prefix=_PREFIX)
+app.include_router(emargement_reouvertures.router, prefix=_PREFIX)
+app.include_router(caces_theorie_en_ligne.router, prefix=_PREFIX)
 app.include_router(doc_templates.router,  prefix=_PREFIX)
 app.include_router(generated_docs.router, prefix=_PREFIX)
 app.include_router(health.router,         prefix=_PREFIX)

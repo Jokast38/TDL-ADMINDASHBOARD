@@ -311,6 +311,40 @@ def temps_reference(category: str) -> Optional[dict]:
     return {k: {"reference": ref, "max": mx} for k, (ref, mx) in t.items()} if t else None
 
 
+def minutes_saisies(valeur) -> Optional[float]:
+    """Durée saisie par le testeur, en minutes : « 4 », « 4 min », « 4,5 »,
+    « 4:30 » (min:s), « 1h05 », « 90 s ». Mêmes formats que l'écran
+    (CacesExamPanel.jsx:minutesDe). None si illisible."""
+    import re
+    s = str(valeur or "").strip().lower().replace(",", ".")
+    if not s:
+        return None
+    m = re.match(r"^(\d+)\s*h\s*(\d+)?", s)
+    if m:
+        return int(m.group(1)) * 60 + int(m.group(2) or 0)
+    m = re.match(r"^(\d+):(\d{1,2})$", s)
+    if m:
+        return int(m.group(1)) + int(m.group(2)) / 60
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(s|sec|secondes?)$", s)
+    if m:
+        return float(m.group(1)) / 60
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(min|mn|m|minutes?)?$", s)
+    return float(m.group(1)) if m else None
+
+
+def temps_depasses(category: str, temps: Optional[Dict[str, str]]) -> List[str]:
+    """Séquences (T1, T2, T3) dont le temps saisi dépasse le temps maximum de
+    la fiche officielle : l'épreuve est alors échouée, même à 70 points ou
+    plus (demande du 2026-12-22)."""
+    ref = TEMPS_REFERENCE.get(category) or {}
+    out = []
+    for k, (_ref, mx) in ref.items():
+        m = minutes_saisies((temps or {}).get(k))
+        if m is not None and m > mx:
+            out.append(k)
+    return out
+
+
 def grille_pratique(category: str) -> Optional[dict]:
     builders = {"1A": lambda: _cat_1("1A"), "1B": lambda: _cat_1("1B"), "2A": lambda: _cat_2("2A"), "2B": lambda: _cat_2("2B"),
                 "3": _cat_3, "4": _cat_4, "5": _cat_5, "6": _cat_6, "7": _cat_7}
@@ -320,7 +354,7 @@ def grille_pratique(category: str) -> Optional[dict]:
             "temps_reference": temps_reference(category)}
 
 
-def score_pratique(category: str, notes: Dict[str, float]) -> dict:
+def score_pratique(category: str, notes: Dict[str, float], temps: Optional[Dict[str, str]] = None) -> dict:
     """`notes` : {"<volet>:<critère>": note} — volet 0 (1 seul) sauf la
     catégorie 7 (volets 0 et 1 = chariots N°1 et N°2). Une note absente
     compte 0. Chaque volet est noté sur 100 et doit être réussi."""
@@ -355,4 +389,7 @@ def score_pratique(category: str, notes: Dict[str, float]) -> dict:
             "titre": volet.get("titre"), "total": total, "themes": themes, "points_a_zero": points_a_zero,
             "passed": total >= 70 and all(t["ok"] for t in themes) and not points_a_zero,
         })
-    return {"volets": volets, "total": min(v["total"] for v in volets), "passed": all(v["passed"] for v in volets)}
+    # Temps maximum dépassé sur T1, T2 ou T3 : échec, même à 70 points ou plus.
+    depasses = temps_depasses(category, temps)
+    return {"volets": volets, "total": min(v["total"] for v in volets),
+            "passed": all(v["passed"] for v in volets) and not depasses, "temps_depasses": depasses}
