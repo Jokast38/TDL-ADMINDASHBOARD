@@ -14,6 +14,7 @@ from core.config import APP_NAME, ROLES_DOCS_VIEW
 from models.document import GeneratedDocIn
 from services.pdf import render_html_pdf, overlay_signature_on_pdf, generate_stage_recup_points_attestation
 from services.email import send_email
+from services import devis_formation as devis
 
 router = APIRouter(prefix="/documents-generated", tags=["generated-docs"])
 
@@ -48,11 +49,36 @@ def _safe_filename(name: str) -> str:
     return cleaned or "document"
 
 
+async def _formation_devis(context: dict) -> dict:
+    fid = context.get("formation_id")
+    formation = await db.formations.find_one({"id": fid}, {"_id": 0}) if fid else None
+    if not formation:
+        raise HTTPException(status_code=400, detail="Choisissez la formation du devis")
+    return formation
+
+
+async def _devis_pdf(context: dict) -> bytes:
+    formation = await _formation_devis(context)
+    return await asyncio.to_thread(render_html_pdf, devis.devis_html(formation, context))
+
+
+@router.get("/devis/valeurs")
+async def devis_valeurs(formation_id: str, formule: Optional[str] = None, user: dict = Depends(require_role(*ROLES_DOCS_VIEW))):
+    """Pré-remplissage du devis pour une formation (intitulé, durée, prix,
+    objectifs…) + formules et financeurs proposés."""
+    formation = await _formation_devis({"formation_id": formation_id})
+    return {"valeurs": devis.valeurs_par_defaut(formation, formule), "financeurs": devis.FINANCEURS,
+            "formules": [{"cle": f.get("cle"), "libelle": f.get("libelle"), "prix": f.get("prix")} for f in formation.get("formules") or []]}
+
+
 @router.post("/preview")
 async def preview_doc_from_template(payload: GeneratedDocIn, user: dict = Depends(require_role(*ROLES_DOCS_VIEW))):
     """Rendu PDF réel à partir du modèle + contexte fourni, SANS l'enregistrer
     dans la bibliothèque — pour prévisualiser avant de générer pour de bon
     (voir bouton Aperçu du formulaire de génération)."""
+    if payload.template_id == devis.DEVIS_ID:
+        ctx = {**payload.context, "numero_devis": payload.context.get("numero_devis") or "APERÇU"}
+        return Response(content=await _devis_pdf(ctx), media_type="application/pdf")
     tpl = await db.doc_templates.find_one({"id": payload.template_id, "actif": True}, {"_id": 0})
     if not tpl:
         raise HTTPException(status_code=404, detail="Modèle introuvable")
@@ -65,7 +91,11 @@ async def preview_doc_from_template(payload: GeneratedDocIn, user: dict = Depend
 
 @router.post("")
 async def generate_doc_from_template(payload: GeneratedDocIn, user: dict = Depends(require_role(*ROLES_DOCS_VIEW))):
-    tpl = await db.doc_templates.find_one({"id": payload.template_id, "actif": True}, {"_id": 0})
+    if payload.template_id == devis.DEVIS_ID:
+        tpl = dict(devis.MODELE)
+        payload.context["numero_devis"] = devis.numero_devis(payload.context)
+    else:
+        tpl = await db.doc_templates.find_one({"id": payload.template_id, "actif": True}, {"_id": 0})
     if not tpl:
         raise HTTPException(status_code=404, detail="Modèle introuvable")
 
@@ -84,6 +114,8 @@ async def generate_doc_from_template(payload: GeneratedDocIn, user: dict = Depen
         if not dossier:
             raise HTTPException(status_code=400, detail="Ce modèle nécessite de choisir un dossier (récupération de points) dans la base")
         pdf_bytes = await _generate_stage_recup_copy(dossier)
+    elif tpl.get("generator") == "devis_formation":
+        pdf_bytes = await _devis_pdf(payload.context)
     else:
         html = tpl["contenu_html"]
         for k, v in payload.context.items():
@@ -92,6 +124,8 @@ async def generate_doc_from_template(payload: GeneratedDocIn, user: dict = Depen
 
     person_label = _resolve_person_label(payload.context, dossier)
     fname = payload.nom_fichier or _safe_filename(f"{person_label} - {tpl['nom']}.pdf")
+    if tpl.get("generator") == "devis_formation":
+        fname = payload.nom_fichier or _safe_filename(f"Devis {payload.context['numero_devis']} - {person_label}.pdf")
     path = f"{APP_NAME}/generated/{uuid.uuid4()}.pdf"
     result = await put_object(path, pdf_bytes, "application/pdf")
     doc_meta = {

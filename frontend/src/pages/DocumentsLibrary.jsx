@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { formatDateFR } from "@/lib/dateFormat";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import SignatureCanvas from "react-signature-canvas";
+import DevisFormationForm from "@/components/DevisFormationForm";
 
 const TYPES = ["all", "attestation_presence", "attestation", "facture", "devis", "convention", "autre"];
 
@@ -148,7 +149,7 @@ export default function DocumentsLibrary() {
   const loadFrenchTests = () => { api.get("/french-tests").then((r) => setFrenchTests(r.data)); };
 
   useEffect(() => { load(); }, [type]);
-  useEffect(() => { api.get("/doc-templates").then((r) => setTemplates(r.data)); }, []);
+  useEffect(() => { api.get("/doc-templates", { params: { integres: true } }).then((r) => setTemplates(r.data)); }, []);
   useEffect(() => { checkSignature(); }, []);
   useEffect(() => { loadTests(); }, []);
   useEffect(() => { loadFrenchTests(); }, []);
@@ -175,6 +176,8 @@ export default function DocumentsLibrary() {
 
   const selectedTemplate = templates.find((t) => t.id === tplId);
   const isStructuredTemplate = selectedTemplate?.generator === "stage_recup";
+  // Devis par formation (2026-12-23) : formulaire dédié, voir DevisFormationForm.
+  const isDevis = selectedTemplate?.generator === "devis_formation";
 
   const resetGenForm = () => {
     setTplId(""); setCtx({});
@@ -185,7 +188,8 @@ export default function DocumentsLibrary() {
   const selectTemplate = (id) => {
     setTplId(id);
     const tpl = templates.find((t) => t.id === id);
-    if (tpl && tpl.generator !== "stage_recup") setCtx(buildDefaultContext(tpl));
+    if (tpl?.generator === "devis_formation") setCtx({ validite_jours: "30" });
+    else if (tpl && tpl.generator !== "stage_recup") setCtx(buildDefaultContext(tpl));
     else setCtx({});
     setSelectedDossierId(""); setDossierQuery("");
     setSourceMode(tpl?.generator === "stage_recup" ? "db" : "manual");
@@ -240,6 +244,7 @@ export default function DocumentsLibrary() {
   const generate = async () => {
     if (!tplId) return toast.error("Choisissez un modèle");
     if (isStructuredTemplate && !selectedDossierId) return toast.error("Choisissez un dossier (récupération de points)");
+    if (isDevis && !ctx.formation_id) return toast.error("Choisissez la formation du devis");
     if (sendMode === "email" && !sendEmail.trim()) return toast.error("Indiquez l'email du destinataire");
     setGenerating(true);
     try {
@@ -744,7 +749,12 @@ export default function DocumentsLibrary() {
                 </Select>
               </div>
 
-              {tplId && !isStructuredTemplate && (
+              {isDevis && (
+                <DevisFormationForm ctx={ctx} setCtx={setCtx} dossiers={dossiers}
+                  onDossier={(d) => { setSelectedDossierId(d.id); setSendEmail(d.student_email || ""); }} />
+              )}
+
+              {tplId && !isStructuredTemplate && !isDevis && (
                 <div>
                   <label className="text-sm font-medium mb-1 block">Source des informations</label>
                   <div className="flex gap-2">
@@ -758,7 +768,7 @@ export default function DocumentsLibrary() {
                 </div>
               )}
 
-              {tplId && (sourceMode === "db" || isStructuredTemplate) && (
+              {tplId && !isDevis && (sourceMode === "db" || isStructuredTemplate) && (
                 <div>
                   <label className="text-sm font-medium">Dossier {isStructuredTemplate && "(récupération de points)"}</label>
                   <Input
@@ -794,7 +804,7 @@ export default function DocumentsLibrary() {
                 </div>
               )}
 
-              {tplId && !isStructuredTemplate && (
+              {tplId && !isStructuredTemplate && !isDevis && (
                 <div>
                   <div className="flex items-center justify-between">
                     <label className="text-sm font-medium">Champs du modèle</label>

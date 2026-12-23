@@ -12,11 +12,19 @@ router = APIRouter(prefix="/doc-templates", tags=["doc-templates"])
 
 
 @router.get("")
-async def list_doc_templates(type_doc: Optional[str] = None, user: dict = Depends(require_role(*ROLES_DOCS_VIEW))):
+async def list_doc_templates(type_doc: Optional[str] = None, integres: bool = False,
+                             user: dict = Depends(require_role(*ROLES_DOCS_VIEW))):
+    """`integres` : ajoute les modèles construits par le code (devis par
+    formation, services/devis_formation.py) — pour le générateur de la
+    Bibliothèque PDF, pas pour la page d'édition des modèles."""
     q = {"actif": True}
     if type_doc:
         q["type_doc"] = type_doc
-    return await db.doc_templates.find(q, {"_id": 0}).sort("nom", 1).to_list(200)
+    items = await db.doc_templates.find(q, {"_id": 0}).sort("nom", 1).to_list(200)
+    if integres and (not type_doc or type_doc == "devis"):
+        from services.devis_formation import MODELE
+        items = [dict(MODELE)] + items
+    return items
 
 
 @router.post("")
