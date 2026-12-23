@@ -14,8 +14,9 @@
 .tdl-footer__title{margin:0 0 12px!important;font-weight:700;color:var(--tdl-gold)}
 .tdl-footer__phone{display:block;margin-top:6px;color:#fff!important;font-weight:700}
 .tdl-footer__mail{display:block;margin:2px 0 6px}
-.tdl-footer .hp-social{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}
-.tdl-footer .hp-social a{text-decoration:underline;text-underline-offset:3px}
+.tdl-footer .hp-social{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.tdl-footer .hp-social a{width:34px;height:34px;border-radius:50%;border:1px solid #3a3a3a;display:inline-flex;align-items:center;justify-content:center;color:#cfcfcf;transition:background-color .15s,border-color .15s,color .15s}
+.tdl-footer .hp-social a:hover,.tdl-footer .hp-social a:focus-visible{background:var(--tdl-gold);border-color:var(--tdl-gold);color:#000}
 .tdl-footer .tdl-footer__pages{flex-direction:row;border-top:1px solid #262626;display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:16px;padding-bottom:4px;font-size:13px}
 .tdl-footer__bottom{border-top:1px solid #262626;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;padding-top:20px;padding-bottom:20px;font-size:13px;color:#9a9a9a}
 .tdl-footer__cookies{background:none;border:0;padding:0;font:inherit;color:#cfcfcf;cursor:pointer}

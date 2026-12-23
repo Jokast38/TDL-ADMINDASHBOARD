@@ -5,17 +5,18 @@
 // donne aux landings leurs liens entrants (sinon pages orphelines en SEO).
 import { Link } from "react-router-dom";
 import { PIED_FORMATIONS, PIED_VILLES, TEL, TEL_HREF } from "@/components/fiche/ficheConfig";
+import { InstagramLogo, FacebookLogo, LinkedinLogo, TiktokLogo, YoutubeLogo } from "@phosphor-icons/react";
 import { openCookieSettings } from "@/lib/consent";
 import "@/styles/tdl-footer.css";
 
 const EMAIL = "contact@tdl-formation.fr";
 
 const RESEAUX = [
-  { label: "Instagram", href: "https://www.instagram.com/tdlformation_" },
-  { label: "Facebook", href: "https://www.facebook.com/tdlformationvtc93" },
-  { label: "LinkedIn", href: "https://www.linkedin.com/company/tdlformation/" },
-  { label: "TikTok", href: "https://www.tiktok.com/@tdlformation" },
-  { label: "YouTube", href: "https://youtube.com/@tdlformationtaxivtc6584" },
+  { icon: InstagramLogo, label: "Instagram", href: "https://www.instagram.com/tdlformation_" },
+  { icon: FacebookLogo, label: "Facebook", href: "https://www.facebook.com/tdlformationvtc93" },
+  { icon: LinkedinLogo, label: "LinkedIn", href: "https://www.linkedin.com/company/tdlformation/" },
+  { icon: TiktokLogo, label: "TikTok", href: "https://www.tiktok.com/@tdlformation" },
+  { icon: YoutubeLogo, label: "YouTube", href: "https://youtube.com/@tdlformationtaxivtc6584" },
 ];
 
 const PAGES = [
@@ -38,7 +39,11 @@ export default function FicheFooter() {
           <p className="tdl-footer__brand">TDL Formation</p>
           <p>Centre de formation certifié Qualiopi : VTC, Taxi, CACES, SSIAP, ECSR et récupération de points.</p>
           <p className="hp-social">
-            {RESEAUX.map((r) => <a key={r.label} href={r.href} target="_blank" rel="noopener noreferrer">{r.label}</a>)}
+            {RESEAUX.map((r) => (
+              <a key={r.label} href={r.href} target="_blank" rel="noopener noreferrer" aria-label={r.label} title={r.label}>
+                <r.icon size={16} weight="fill" aria-hidden="true" />
+              </a>
+            ))}
           </p>
         </div>
         <nav aria-label="Formations">
