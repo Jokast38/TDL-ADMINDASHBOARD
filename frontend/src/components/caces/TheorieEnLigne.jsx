@@ -31,6 +31,8 @@ const heure = (iso) => (iso ? new Date(iso).toLocaleTimeString("fr-FR", { hour: 
 
 export default function TheorieEnLigneCard({ stage, state, isTesteur, onChange }) {
   const enLigne = state.theorie_en_ligne;
+  // Testeur ou formateur de la session (demande d'Anas du 2026-12-23).
+  const peutOuvrir = state.peut_theorie_en_ligne ?? isTesteur;
   const actif = !!enLigne?.active;
   const [busy, setBusy] = useState(false);
   const [qrUrl, setQrUrl] = useState(null);
@@ -110,7 +112,7 @@ export default function TheorieEnLigneCard({ stage, state, isTesteur, onChange }
             <Badge className={actif ? "bg-green-100 text-green-700 hover:bg-green-100" : "bg-gray-100 text-gray-600 hover:bg-gray-100"}>{actif ? "Ouverte" : "Fermée"}</Badge>
           </p>
           <p className="text-xs text-gray-500 mt-1">
-            Chaque candidat scanne le QR code, choisit son nom, répond et voit son résultat dès qu'il soumet. Vous gardez le rattrapage avec « Modifier la correction ».
+            Chaque candidat scanne le QR code, choisit son nom et répond. Il ne voit pas son résultat : il s'affiche ici dès qu'il soumet. Le testeur garde la correction et le rattrapage.
           </p>
           {enLigne?.ouverte_le && (
             <p className="text-xs text-gray-500">
@@ -119,7 +121,7 @@ export default function TheorieEnLigneCard({ stage, state, isTesteur, onChange }
             </p>
           )}
         </div>
-        {isTesteur && (
+        {peutOuvrir && (
           actif ? (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => basculer(false)} data-testid="caces-en-ligne-fermer">
               <Stop size={14} className="mr-1" /> Fermer l'épreuve en ligne

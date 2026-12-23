@@ -168,3 +168,56 @@ def test_suppression_refusee_si_carte_delivree(online):
         run(tel.supprimer_passage("s1", c1, TESTEUR))
     assert e.value.status_code == 409
     assert next(c for c in db.caces_theorie_copies.docs if c["id"] == c1)["resultat"]
+
+
+def test_formateur_ouvre_et_voit_le_qr(online):
+    """Demande d'Anas du 2026-12-23 : le formateur de la session a aussi le
+    lien et le QR code ; la correction reste au testeur."""
+    from test_caces_session_flow import FORMATEUR
+    db, _pushes = online
+    assert run(ce.session_exam_state("s1", FORMATEUR))["peut_theorie_en_ligne"] is True
+    etat = run(tel.ouvrir_fermer("s1", tel.EnLigneIn(active=True), FORMATEUR))
+    assert etat["active"] and etat["ouverte_par"] == FORMATEUR["name"]
+    assert run(tel.qr_code("s1", 12, FORMATEUR)).body[:4] == b"\x89PNG"
+    with pytest.raises(HTTPException) as e:  # un formateur d'une autre session : non
+        run(tel.qr_code("s1", 12, {"id": "f9", "name": "Autre", "role": "animateur", "titre": "Formateur"}))
+    assert e.value.status_code == 403
+    c1 = db.caces_theorie_copies.docs[0]["id"]
+    with pytest.raises(HTTPException) as e:
+        run(ce.correct_paper("s1", c1, ce.CorrectionIn(erreurs=[]), FORMATEUR))
+    assert e.value.status_code == 403
+
+
+def test_theorie_hors_copie_modifiable(online):
+    """Théorie passée sur papier avant les copies (M. Traoré, 2026-12-23) :
+    visible dans l'onglet Théorie et modifiable par le testeur, avec motif,
+    archive et journal."""
+    from test_caces_session_flow import FORMATEUR
+    db, _pushes = online
+    db.caces_exam_attempts.docs.append({"id": "att9", "student_id": "u1", "category": "3",
+                                        "theorie": {"passed": True, "date": "2026-12-01", "source": "declaration_testeur", "testeur_name": "Anas"},
+                                        "pratique": None})
+    st = run(ce.session_exam_state("s1", TESTEUR))
+    cand = next(c for c in st["candidats"] if c["inscription_id"] == "i1")
+    assert cand["theorie_hors_copie"]["source"] == "declaration_testeur" and cand["theorie_hors_copie"]["passed"]
+    with pytest.raises(HTTPException) as e:  # motif obligatoire
+        run(ce.theorie_manuelle("s1", "i1", ce.TheorieManuelleIn(passed=True, date="2026-12-02", motif=""), TESTEUR))
+    assert e.value.status_code == 400
+    with pytest.raises(HTTPException) as e:  # le formateur ne la modifie pas
+        run(ce.theorie_manuelle("s1", "i1", ce.TheorieManuelleIn(passed=True, date="2026-12-02", motif="papier"), FORMATEUR))
+    assert e.value.status_code == 403
+    out = run(ce.theorie_manuelle("s1", "i1", ce.TheorieManuelleIn(passed=True, date="2026-12-02", pct=88, motif="Passée sur papier"), TESTEUR))
+    att = next(a for a in db.caces_exam_attempts.docs if a["id"] == "att9")
+    assert att["theorie"]["date"] == "2026-12-02" and att["theorie"]["pct"] == 88 and att["theorie"]["source"] == "saisie_testeur"
+    archive = next(a for a in db.caces_suppressions.docs if a["id"] == out["archive_id"])
+    assert archive["type"] == "theorie_modifiee" and archive["objet"]["examens_avant"][0]["theorie"]["date"] == "2026-12-01"
+    log = next(x for x in db.activity_log.docs if x["action"] == "caces_theorie_modifiee")
+    assert log["meta"]["archive_id"] == out["archive_id"] and "Passée sur papier" in log["meta"]["note"]
+    # Carte déjà délivrée : passer la théorie en échec est refusé.
+    att["finalized_certificate_id"] = "cert1"
+    att["pratique"] = {"passed": True, "date": "2026-12-02"}
+    from services.caces import compute_attempt_status
+    if compute_attempt_status(att) == "valide":
+        with pytest.raises(HTTPException) as e:
+            run(ce.theorie_manuelle("s1", "i1", ce.TheorieManuelleIn(passed=False, date="2026-12-02", motif="erreur"), TESTEUR))
+        assert e.value.status_code == 409

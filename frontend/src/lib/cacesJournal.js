@@ -16,6 +16,7 @@ export const CACES_ACTION_LABELS = {
   caces_theorie_en_ligne_soumise: "Théorie passée en ligne",
   caces_theorie_en_ligne_rattrapage: "Copie en ligne libérée",
   caces_theorie_copie_supprimee: "Copie théorique supprimée",
+  caces_theorie_modifiee: "Théorie saisie / modifiée hors copie",
   caces_pratique_notee: "Épreuve pratique notée",
   caces_adequation: "Examen d'adéquation",
   caces_declaration: "Résultats déclarés",
@@ -45,7 +46,7 @@ export const CACES_ACTION_LABELS = {
 
 // Actions sensibles (suppression, remplacement, saisie à la main) : en rouge.
 export const CACES_ACTIONS_SENSIBLES = new Set([
-  "caces_examen_supprime", "caces_theorie_copie_supprimee", "caces_resultat_saisi", "caces_carte_categories",
+  "caces_examen_supprime", "caces_theorie_copie_supprimee", "caces_theorie_modifiee", "caces_resultat_saisi", "caces_carte_categories",
   "caces_carte_modifiee", "caces_carte_creee", "caces_banque_modifiee", "caces_theorie_en_ligne_rattrapage",
   "caces_examen_debloque", "emargement_reouverture_accordee", "caces_photo_dossier",
 ]);

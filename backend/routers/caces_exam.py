@@ -150,6 +150,27 @@ def _require_testeur(user: dict, stage: dict, *, exam_day: bool = False) -> None
         raise HTTPException(status_code=403, detail=f"Disponible uniquement le jour de l'examen ({exam_date(stage)}) — l'Admin CACES peut débloquer l'examen plus tôt")
 
 
+def _is_intervenant(user: dict, stage: dict) -> bool:
+    """Testeur ou formateur affecté à la session (ou Admin CACES)."""
+    if _is_testeur(user, stage):
+        return True
+    return user.get("role") == "animateur" and user["id"] in _stage_animateur_ids(stage)
+
+
+def _require_intervenant(user: dict, stage: dict, *, exam_day: bool = False) -> None:
+    """Théorie en ligne (lien, QR code, ouverture / fermeture) : aussi pour le
+    formateur de la session, pas seulement le testeur (demande d'Anas du
+    2026-12-23). La correction et le rattrapage restent au testeur."""
+    if _is_testeur(user, stage):
+        _require_testeur(user, stage, exam_day=exam_day)
+        return
+    if not _is_intervenant(user, stage):
+        raise HTTPException(status_code=403, detail="Réservé au testeur ou au formateur CACES de cette session")
+    require_formateur_access(user, stage)
+    if exam_day and not examen_ouvert(stage):
+        raise HTTPException(status_code=403, detail=f"Disponible uniquement le jour de l'examen ({exam_date(stage)}) — l'Admin CACES peut débloquer l'examen plus tôt")
+
+
 async def _candidats(stage: dict) -> List[dict]:
     inscs = await db.inscriptions.find(
         {"stage_id": stage["id"], "status": "active"},
@@ -728,6 +749,7 @@ async def session_exam_state(sid: str, user: dict = Depends(get_current_user)):
         c["copie"] = copies.get(c["inscription_id"])
         c["pratiques"] = [e for e in evals if e["inscription_id"] == c["inscription_id"]]
         c["examens"] = [{"category": a["category"], "status": compute_attempt_status(a)} for a in attempts if a["student_id"] == c.get("student_id")]
+        c["theorie_hors_copie"] = _theorie_hors_copie(c["copie"], [a for a in attempts if a["student_id"] == c.get("student_id")])
     grilles = await db.caces_theorie_grilles.find({}, {"_id": 0, "numero": 1, "questions": 1}).to_list(10)
     doc_query = {"stage_id": sid} if _is_staff(user) else {"stage_id": sid, "testeur_id": user["id"]}
     return {
@@ -738,6 +760,7 @@ async def session_exam_state(sid: str, user: dict = Depends(get_current_user)):
         "examen_debloque_le": stage.get("examen_debloque_le"), "examen_debloque_par": stage.get("examen_debloque_par"),
         "peut_debloquer": _is_staff(user) and _today() < (exam_date(stage) or ""),
         "is_testeur": _is_testeur(user, stage), "max_candidats": CACES_MAX_CANDIDATS,
+        "peut_theorie_en_ligne": _is_intervenant(user, stage),
         "grilles_pretes": sorted(g["numero"] for g in grilles if g.get("questions")),
         "mois_examen": mois_examen(stage), "mois_examen_label": _mois_fr(mois_examen(stage)),
         "grille_mois": await grille_du_mois(mois_examen(stage)),
@@ -1016,6 +1039,73 @@ async def _apply_result(student_id: str, category: Optional[str], field: str, re
         att[field] = result
         updated.append(await _maybe_finalize(att))
     return updated
+
+
+def _theorie_hors_copie(copie: Optional[dict], attempts: List[dict]) -> Optional[dict]:
+    """Théorie déjà enregistrée sur les examens du candidat sans passer par sa
+    copie de la session (déclaration du testeur, saisie manuelle, théorie
+    passée sur papier avant la mise en place des copies — cas de M. Traoré,
+    2026-12-23). None si la copie porte déjà le résultat."""
+    if copie and copie.get("resultat"):
+        return None
+    theories = [a["theorie"] for a in attempts if a.get("theorie")]
+    if not theories:
+        return None
+    t = sorted(theories, key=lambda x: x.get("date") or "")[-1]
+    return {k: t.get(k) for k in ("passed", "date", "pct", "source", "testeur_name", "motif")}
+
+
+class TheorieManuelleIn(BaseModel):
+    passed: bool
+    date: str
+    pct: Optional[float] = None
+    motif: str
+
+
+@router.put("/sessions/{sid}/theorie/candidats/{iid}/resultat")
+async def theorie_manuelle(sid: str, iid: str, payload: TheorieManuelleIn, user: dict = Depends(get_current_user)):
+    """Saisir ou modifier la théorie d'un candidat sans sa copie de la session
+    (théorie passée sur papier avant la mise en place des copies : demande
+    d'Anas du 2026-12-23). Testeur seulement, motif obligatoire ; l'ancienne
+    valeur est archivée et la modification passe au journal CACES."""
+    from datetime import date as _date
+    from core.caces_corbeille import archiver
+    stage = await _stage(sid)
+    _require_testeur(user, stage)
+    motif = (payload.motif or "").strip()
+    if len(motif) < 3:
+        raise HTTPException(status_code=400, detail="Indiquez le motif de la modification")
+    try:
+        _date.fromisoformat(payload.date)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Date invalide")
+    if payload.pct is not None and not 0 <= payload.pct <= 100:
+        raise HTTPException(status_code=400, detail="Pourcentage entre 0 et 100")
+    insc = await db.inscriptions.find_one({"id": iid, "stage_id": sid}, {"_id": 0, "id": 1, "student_id": 1, "student_name": 1})
+    if not insc or not insc.get("student_id"):
+        raise HTTPException(status_code=404, detail="Candidat introuvable sur cette session")
+    attempts = await db.caces_exam_attempts.find({"student_id": insc["student_id"]}, {"_id": 0}).to_list(50)
+    if not attempts:
+        raise HTTPException(status_code=400, detail="Aucun examen CACES pour ce candidat : notez d'abord une épreuve pratique")
+    valides = [a for a in attempts if compute_attempt_status(a) == "valide"]
+    if valides and not payload.passed:
+        raise HTTPException(status_code=409, detail="Carte CACES® déjà délivrée avec cette théorie : retirez d'abord la catégorie de la carte")
+    result = {"passed": payload.passed, "date": payload.date, "testeur_name": user.get("name"), "testeur_id": user["id"],
+              "source": "saisie_testeur", "motif": motif, "saisi_le": now_iso(),
+              **({"pct": payload.pct} if payload.pct is not None else {})}
+    archive_id = await archiver(user, "theorie_modifiee", {"inscription_id": iid, "examens_avant": [
+        {"id": a["id"], "category": a.get("category"), "theorie": a.get("theorie")} for a in attempts]},
+        stage, student_name=insc.get("student_name"))
+    avant = _theorie_hors_copie(None, attempts)
+    # Carte déjà délivrée : la théorie reste réussie, seules date / note / motif changent.
+    for a in valides:
+        await db.caces_exam_attempts.update_one({"id": a["id"]}, {"$set": {"theorie": result, "updated_at": now_iso()}})
+    await _apply_result(insc["student_id"], None, "theorie", result)
+    await journal_caces(user, "caces_theorie_modifiee", stage, name=insc.get("student_name"),
+                        status=f"{'Réussie' if payload.passed else 'Échouée'}{f' — {payload.pct:g} %' if payload.pct is not None else ''} (le {payload.date})",
+                        note=f"Motif : {motif}" + (f" — avant : {'réussie' if avant.get('passed') else 'échouée'} le {avant.get('date')} ({avant.get('source')})" if avant else ""),
+                        archive_id=archive_id)
+    return {"ok": True, "theorie": result, "archive_id": archive_id}
 
 
 @router.post("/sessions/{sid}/theorie/copies/{cid}/correction")

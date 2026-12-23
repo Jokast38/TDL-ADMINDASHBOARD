@@ -59,6 +59,7 @@ export default function CacesExamPanel({ stage }) {
   const [busy, setBusy] = useState(false);
   const [correcting, setCorrecting] = useState(null);
   const [practicalFor, setPracticalFor] = useState(null);
+  const [theorieManuelle, setTheorieManuelle] = useState(null);
   const [grilleChoisie, setGrilleChoisie] = useState("");
 
   const load = () => api.get(`/caces/sessions/${stage.id}/examen`).then((r) => setState(r.data)).catch(() => setState({ is_caces: false }));
@@ -294,6 +295,19 @@ export default function CacesExamPanel({ stage }) {
                         {r.passed ? "Réussie" : "Échouée"} — {r.bonnes}/{r.total} ({r.pct} %)
                       </Badge>
                     )}
+                    {!r && c.theorie_hors_copie && (
+                      <Badge className={c.theorie_hors_copie.passed ? "bg-green-100 text-green-700 hover:bg-green-100" : "bg-red-100 text-red-700 hover:bg-red-100"}
+                        title={`${SOURCE_THEORIE[c.theorie_hors_copie.source] || "Saisie hors copie"}${c.theorie_hors_copie.testeur_name ? ` par ${c.theorie_hors_copie.testeur_name}` : ""}${c.theorie_hors_copie.motif ? ` — ${c.theorie_hors_copie.motif}` : ""}`}
+                        data-testid={`caces-theorie-hors-copie-${c.inscription_id}`}>
+                        Théorie {c.theorie_hors_copie.passed ? "réussie" : "échouée"}{c.theorie_hors_copie.pct != null ? ` (${c.theorie_hors_copie.pct} %)` : ""}
+                        {c.theorie_hors_copie.date ? ` le ${formatDateFR(c.theorie_hors_copie.date)}` : ""} · hors copie
+                      </Badge>
+                    )}
+                    {isTesteur && !r && (
+                      <Button size="sm" variant="ghost" onClick={() => setTheorieManuelle(c)} data-testid={`caces-theorie-manuelle-${c.inscription_id}`}>
+                        {c.theorie_hors_copie ? "Modifier la théorie" : "Théorie passée sur papier"}
+                      </Button>
+                    )}
                     {c.copie?.copie_pdf && (
                       <Button size="sm" variant="ghost" onClick={() => downloadPdf(`/caces/sessions/${stage.id}/theorie/copies/${c.copie.id}/copie.pdf`, `copie_corrigee_${c.copie.numero_copie}.pdf`)}>
                         <FilePdf size={14} className="mr-1" /> Copie corrigée
@@ -351,6 +365,7 @@ export default function CacesExamPanel({ stage }) {
       </Tabs>
 
       <CorrectionDialog stage={stage} candidat={correcting} onClose={() => setCorrecting(null)} onSaved={load} />
+      <TheorieManuelleDialog stage={stage} candidat={theorieManuelle} onClose={() => setTheorieManuelle(null)} onSaved={load} />
       <PracticalDialog stage={stage} candidat={practicalFor} categories={state.categories} onClose={() => setPracticalFor(null)} onSaved={load} />
     </div>
   );
@@ -375,6 +390,91 @@ export function DocumentsList({ documents }) {
         </div>
       ))}
     </div>
+  );
+}
+
+const SOURCE_THEORIE = {
+  declaration_testeur: "Déclarée par le testeur", saisie: "Saisie manuelle", saisie_testeur: "Saisie par le testeur",
+  copie: "Copie corrigée", en_ligne: "Passée en ligne",
+};
+
+// Théorie passée sur papier avant la mise en place des copies (demande d'Anas
+// du 2026-12-23, cas de M. Traoré) : le testeur saisit ou corrige le résultat
+// sans copie. Motif obligatoire ; l'ancienne valeur est archivée (journal CACES).
+function TheorieManuelleDialog({ stage, candidat, onClose, onSaved }) {
+  const t = candidat?.theorie_hors_copie;
+  const [passed, setPassed] = useState("oui");
+  const [date, setDate] = useState("");
+  const [pct, setPct] = useState("");
+  const [motif, setMotif] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!candidat) return;
+    setPassed(t && !t.passed ? "non" : "oui");
+    setDate(t?.date || new Date().toISOString().slice(0, 10));
+    setPct(t?.pct != null ? String(t.pct) : "");
+    setMotif("");
+  }, [candidat]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!candidat) return null;
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api.put(`/caces/sessions/${stage.id}/theorie/candidats/${candidat.inscription_id}/resultat`, {
+        passed: passed === "oui", date, pct: pct === "" ? null : Number(pct), motif,
+      });
+      toast.success("Théorie enregistrée");
+      onSaved();
+      onClose();
+    } catch (e) {
+      toast.error(await errorDetail(e, "Enregistrement impossible"));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Théorie de {candidat.student_name}</DialogTitle></DialogHeader>
+        <div className="space-y-3 text-sm">
+          <p className="text-xs text-gray-500">
+            Pour une théorie passée sur papier sans la copie de cette session. Si le candidat a sa copie, utilisez plutôt « Corriger la copie ».
+            {t ? ` Actuellement : ${t.passed ? "réussie" : "échouée"}${t.date ? ` le ${formatDateFR(t.date)}` : ""} (${SOURCE_THEORIE[t.source] || "hors copie"}${t.testeur_name ? `, ${t.testeur_name}` : ""}).` : ""}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs font-medium">Résultat</label>
+              <Select value={passed} onValueChange={setPassed}>
+                <SelectTrigger data-testid="caces-theorie-manuelle-resultat"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="oui">Réussie</SelectItem>
+                  <SelectItem value="non">Échouée</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-xs font-medium">Date de l'épreuve</label>
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-medium">Note en % (facultatif)</label>
+            <Input type="number" min={0} max={100} value={pct} onChange={(e) => setPct(e.target.value)} placeholder="ex. 85" />
+          </div>
+          <div>
+            <label className="text-xs font-medium">Motif (obligatoire)</label>
+            <Textarea value={motif} onChange={(e) => setMotif(e.target.value)} rows={2}
+              placeholder="ex. Théorie passée sur papier le 22/12, avant la mise en place des copies" data-testid="caces-theorie-manuelle-motif" />
+          </div>
+          <p className="text-xs text-gray-400">Enregistré dans votre activité ; l'ancienne valeur est archivée.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={onClose}>Annuler</Button>
+            <Button onClick={save} disabled={saving || !date || motif.trim().length < 3} className="bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="caces-theorie-manuelle-save">
+              Enregistrer
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

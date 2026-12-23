@@ -125,7 +125,7 @@ async def ouvrir_fermer(sid: str, payload: EnLigneIn, user: dict = Depends(get_c
     """Ouvre (ou ferme) la théorie en ligne de la session. Le lien reste le
     même d'une ouverture à l'autre."""
     stage = await ce._stage(sid)
-    ce._require_testeur(user, stage, exam_day=True)
+    ce._require_intervenant(user, stage, exam_day=True)
     t = dict(stage.get("theorie_en_ligne") or {})
     if payload.active:
         copies = await ce._copies(sid)
@@ -150,7 +150,7 @@ async def qr_code(sid: str, taille: int = 12, user: dict = Depends(get_current_u
     """QR code du lien, à télécharger ou à afficher en grand."""
     import qrcode
     stage = await ce._stage(sid)
-    ce._require_testeur(user, stage)
+    ce._require_intervenant(user, stage)
     t = stage.get("theorie_en_ligne") or {}
     if not t.get("token"):
         raise HTTPException(status_code=404, detail="La théorie en ligne n'a pas été ouverte")
