@@ -49,7 +49,11 @@ const PAYMENT_METHOD_LABEL = {
 const CMA_OPTIONS = ["OUI", "NON", "En vérification", "A payer", "Pièces refusées"];
 // Options CPF — financement par le Compte Personnel de Formation ; si "OUI",
 // voir le champ titulaire juste à côté (CpfCell ci-dessous).
-const CPF_OPTIONS = ["OUI", "NON", "En attente"];
+// "En attente France Travail" (demande de Lina, 23/12) : une demande d'aide au
+// financement a été faite auprès de France Travail, on suit le dossier
+// jusqu'à leur réponse — filtrable via le filtre « CPF » de la liste.
+const CPF_ATTENTE_FT = "En attente France Travail";
+const CPF_OPTIONS = ["OUI", "NON", "En attente", CPF_ATTENTE_FT];
 // Catégories de formation pour lesquelles la CMA n'a pas de sens (ex:
 // récupération de points — pas de compte CMA à créer pour ce type de stage).
 const NO_CMA_CATEGORIES = ["PERMIS"];
@@ -105,12 +109,12 @@ function FundingCell({ value, onSave, disabled, testId, options }) {
 
   return (
     <Select value={isPreset ? value : (value ? "autre" : "vide")} onValueChange={handleSelect} disabled={disabled}>
-      <SelectTrigger className="h-7 text-xs w-24 border-gray-200" data-testid={testId}>
+      <SelectTrigger className={`h-7 text-xs border-gray-200 ${value === CPF_ATTENTE_FT ? "w-32 text-[#F5A623]" : "w-24"}`} data-testid={testId} title={value === CPF_ATTENTE_FT ? "CPF – En attente de validation France Travail" : undefined}>
         <SelectValue placeholder="—" />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="vide">—</SelectItem>
-        {options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+        {options.map((o) => <SelectItem key={o} value={o}>{o === CPF_ATTENTE_FT ? "CPF – En attente de validation France Travail" : o}</SelectItem>)}
         <SelectItem value="autre">Autre...</SelectItem>
       </SelectContent>
     </Select>
@@ -230,6 +234,7 @@ export default function Inscriptions() {
   const [originFilter, setOriginFilter] = useState("all"); // all | website | walkin | imported
   const [monthFilter, setMonthFilter] = useState("all"); // all | "YYYY-MM" (mois de la session de formation)
   const [lieuFilter, setLieuFilter] = useState("all"); // all | lieu_ville exact
+  const [cpfFilter, setCpfFilter] = useState("all"); // all | une valeur de CPF_OPTIONS
   // Période sur la date d'inscription (2026-12-07) — sert aussi à l'export CSV.
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -533,11 +538,12 @@ export default function Inscriptions() {
     const matchesOrigin = originFilter === "all" ? true : getOrigin(i) === originFilter;
     const matchesMonth = monthFilter === "all" ? true : i.session_month === monthFilter;
     const matchesLieu = lieuFilter === "all" ? true : i.lieu_ville === lieuFilter;
+    const matchesCpf = cpfFilter === "all" ? true : i.cpf === cpfFilter;
     const matchesDate = dansPeriode(i.created_at, dateFrom, dateTo);
-    return matchesQuery && matchesPayment && matchesTraitement && matchesStatus && matchesContact && matchesFormation && matchesOrigin && matchesMonth && matchesLieu && matchesDate;
-  }), [items, q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, dateFrom, dateTo]);
+    return matchesQuery && matchesPayment && matchesTraitement && matchesStatus && matchesContact && matchesFormation && matchesOrigin && matchesMonth && matchesLieu && matchesCpf && matchesDate;
+  }), [items, q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, cpfFilter, dateFrom, dateTo]);
 
-  useEffect(() => { setPage(1); }, [q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, dateFrom, dateTo]);
+  useEffect(() => { setPage(1); }, [q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, cpfFilter, dateFrom, dateTo]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -805,6 +811,16 @@ export default function Inscriptions() {
           <SelectContent>
             <SelectItem value="all">Lieu : tous</SelectItem>
             {lieuOptions.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={cpfFilter} onValueChange={setCpfFilter}>
+          <SelectTrigger className="w-56" data-testid="filter-cpf"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">CPF : tous</SelectItem>
+            <SelectItem value="OUI">CPF : OUI</SelectItem>
+            <SelectItem value="En attente">CPF : En attente</SelectItem>
+            <SelectItem value={CPF_ATTENTE_FT}>CPF : En attente France Travail</SelectItem>
+            <SelectItem value="NON">CPF : NON</SelectItem>
           </SelectContent>
         </Select>
         <label className="text-xs text-gray-600 flex items-center gap-1" title="Date d'inscription">
