@@ -242,7 +242,7 @@ function EmargementTab({ fiche, onChange }) {
           ))}
         </div>
         <DepotDocument fiche={fiche} onDone={onChange} />
-        {droits.gestion && <FeuilleVierge stage={stage} jours={jours} today={today} />}
+        {droits.gestion && <FeuilleVierge stage={stage} />}
       </Card>
       {signer ? (
         <Card className="p-5 border border-gray-200 rounded-md shadow-none">
@@ -262,17 +262,12 @@ function EmargementTab({ fiche, onChange }) {
   );
 }
 
-function FeuilleVierge({ stage, jours, today }) {
-  const [jour, setJour] = useState(jours.includes(today) ? today : jours[0]);
+function FeuilleVierge({ stage }) {
+  // Toute la session sur une feuille, formateur et testeur séparés (2026-12-23).
   return (
     <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-100">
-      <span className="text-xs text-gray-600">Feuille à imprimer du</span>
-      <Select value={jour} onValueChange={setJour}>
-        <SelectTrigger className="w-32 h-8"><SelectValue /></SelectTrigger>
-        <SelectContent>{jours.map((j) => <SelectItem key={j} value={j}>{formatDateFR(j)}</SelectItem>)}</SelectContent>
-      </Select>
-      <Button size="sm" variant="outline" onClick={() => downloadPdf(`/caces/sessions/${stage.id}/emargement.pdf?date=${jour}`, `emargement_caces_${jour}.pdf`)}>
-        <FilePdf size={14} className="mr-1" /> Feuille vierge (matin / après-midi)
+      <Button size="sm" variant="outline" onClick={() => downloadPdf(`/caces/sessions/${stage.id}/emargement.pdf`, `feuille_presence_caces_${(stage.date_debut || "").slice(0, 10)}.pdf`)}>
+        <FilePdf size={14} className="mr-1" /> Feuille de présence (toute la session, matin / après-midi)
       </Button>
     </div>
   );

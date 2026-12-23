@@ -431,22 +431,16 @@ function CacesArchives({ sessions, onOpen }) {
   );
 }
 
-// Feuille d'émargement papier d'un jour de la session, matin / après-midi
-// (demande du 2026-11-16) — GET /caces/sessions/{sid}/emargement.pdf.
+// Feuille de présence papier de TOUTE la session, matin / après-midi de
+// chaque jour, formateur et testeur séparés (2026-12-23) — GET
+// /caces/sessions/{sid}/emargement.pdf.
 function EmargementDownload({ session }) {
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
   const debut = (session.date_debut || "").slice(0, 10);
-  const fin = (session.date_fin || session.date_debut || "").slice(0, 10);
-  const [jour, setJour] = useState(today >= debut && today <= fin ? today : debut);
   return (
     <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-gray-100">
-      <label className="text-xs text-gray-600 flex items-center gap-1">
-        Émargement du
-        <Input type="date" className="w-40 h-8" value={jour} min={debut} max={fin} onChange={(e) => e.target.value && setJour(e.target.value)} />
-      </label>
-      <Button size="sm" variant="outline" onClick={() => downloadPdf(`/caces/sessions/${session.id}/emargement.pdf?date=${jour}`, `emargement_caces_${jour}.pdf`)}
+      <Button size="sm" variant="outline" onClick={() => downloadPdf(`/caces/sessions/${session.id}/emargement.pdf`, `feuille_presence_caces_${debut}.pdf`)}
         data-testid={`caces-emargement-${session.id}`}>
-        <FilePdf size={14} className="mr-1" /> Feuille d'émargement (matin / après-midi)
+        <FilePdf size={14} className="mr-1" /> Feuille de présence (toute la session)
       </Button>
     </div>
   );

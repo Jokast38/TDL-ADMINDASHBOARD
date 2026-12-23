@@ -107,3 +107,20 @@ def test_temps_max_depasse_echec_meme_a_100_points(env, journal):
     assert ev["passed"] is False and ev["total"] == 100 and ev["temps_depasses"] == ["T2"]
     e = next(x for x in journal if x["action"] == "caces_pratique_notee")
     assert "échouée" in e["meta"]["status"] and "temps max dépassé : T2" in e["meta"]["status"]
+
+
+def test_feuille_presence_toute_la_session(env, journal, monkeypatch):
+    """Demande du 2026-12-23 : une feuille pour toute la session, chaque jour
+    en matin / après-midi, formateur et testeur séparés."""
+    import fitz
+    import routers.caces_attestations as att
+    db, _today = env
+    monkeypatch.setattr(att, "db", db)
+    db.users.docs[:] = [{"id": "t1", "name": "Anas CUCHE", "titre": "Testeur CACES"}, {"id": "f1", "name": "Rémy FORMATEUR", "titre": "Formateur"}]
+    db.inscriptions.docs[0]["caces_categories"] = ["3", "1B"]
+    db.inscriptions.docs[1]["caces_categories"] = ["5"]
+    pdf = run(ce.download_emargement("s1", None, ADMIN_CACES)).body
+    texte = "".join(p.get_text() for p in fitz.open(stream=pdf, filetype="pdf"))
+    for attendu in ("MARDI 10/11", "MERCREDI 11/11", "JEUDI 12/11", "Formateur : Rémy FORMATEUR", "Testeur : Anas CUCHE",
+                    "Catégorie(s) : 1B, 3, 5", "8h – 12h", "13h – 16h", "Candidat"):
+        assert attendu in texte, texte[:400]

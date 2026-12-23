@@ -888,27 +888,38 @@ async def generate_papers(sid: str, payload: GenerateIn, user: dict = Depends(ge
 
 @router.get("/sessions/{sid}/emargement.pdf")
 async def download_emargement(sid: str, date: Optional[str] = None, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
-    """Feuille d'émargement papier d'un jour de la session, matin et
-    après-midi (demande du 2026-11-16) — services/emargement_creneaux_pdf.py."""
-    from core.utils import format_date_long_fr
+    """Feuille de présence CACES® de TOUTE la session (demande du 2026-12-23,
+    modèle de l'équipe) : une colonne matin / après-midi par jour, candidats
+    pré-remplis, formateur(s) et testeur(s) séparés —
+    services/caces_feuille_presence_pdf.py. `date` n'est plus utilisé (une
+    feuille par jour auparavant), gardé pour les anciens liens."""
     from routers.caces_attestations import _centre, split_name
-    from services.emargement_creneaux_pdf import feuille_pdf
+    from services.caces_feuille_presence_pdf import feuille_presence_pdf
+    from core.session_access import stage_days
+    from core.stage_hours import CACES_HOURS
     stage = await _stage(sid)
-    jour = (date or _today())[:10]
-    if not (stage.get("date_debut", "")[:10] <= jour <= (stage.get("date_fin") or stage.get("date_debut", ""))[:10]):
-        raise HTTPException(status_code=400, detail=f"Le {jour} ne fait pas partie de cette session")
-    apprenants = []
+    candidats = []
     for c in await _candidats(stage):
         nom, prenom = split_name(c.get("student_name") or "")
-        apprenants.append(f"{nom.upper()} {prenom}".strip())
-    apprenants.sort()
+        candidats.append((nom.upper(), prenom))
+    candidats.sort()
+    inscs = await db.inscriptions.find({"stage_id": sid, "status": "active"}, {"_id": 0, "caces_categories": 1}).to_list(100)
+    categories = sorted({cat for i in inscs for cat in (i.get("caces_categories") or [])},
+                        key=lambda c: (int("".join(ch for ch in c if ch.isdigit()) or 99), c))
     ids = _stage_animateur_ids(stage)
-    formateurs = [u["name"] for u in await db.users.find({"id": {"$in": ids}}, {"_id": 0, "name": 1}).to_list(10) if u.get("name")] if ids else []
+    equipe = await db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "titre": 1}).to_list(10) if ids else []
+    equipe.sort(key=lambda u: ids.index(u["id"]) if u["id"] in ids else 99)
+    testeurs = [u["name"] for u in equipe if u.get("name") and (u.get("titre") or "") == TITRE_TESTEUR]
+    formateurs = [u["name"] for u in equipe if u.get("name") and (u.get("titre") or "") != TITRE_TESTEUR]
     centre = (await _centre())["centre"]
     lieu = ", ".join(p.strip() for p in (stage.get("lieu_adresse"), stage.get("lieu_ville")) if p and p.strip()) or f"{centre['adresse']}, {centre['ville']}"
-    pdf = feuille_pdf(centre, stage.get("formation_titre") or "", format_date_long_fr(jour), lieu, formateurs, apprenants,
-                      stage.get("heure_debut"), stage.get("heure_fin"))
-    return _pdf_response(pdf, f"emargement_{jour}.pdf")
+    debut, fin = stage.get("heure_debut") or CACES_HOURS[0], stage.get("heure_fin") or CACES_HOURS[1]
+    titre = (stage.get("formation_titre") or "").lower()
+    info = {"telephone": centre.get("telephone"), "recyclage": "recyclage" in titre, "categories": ", ".join(categories),
+            "lieu": lieu, "date_debut": (stage.get("date_debut") or "")[:10], "date_fin": (stage.get("date_fin") or stage.get("date_debut") or "")[:10],
+            "formateurs": formateurs, "testeurs": testeurs}
+    pdf = feuille_presence_pdf(info, stage_days(stage), candidats, debut, fin)
+    return _pdf_response(pdf, f"feuille_presence_caces_{info['date_debut']}.pdf")
 
 
 @router.get("/sessions/{sid}/theorie/questionnaires.pdf")
