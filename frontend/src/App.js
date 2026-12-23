@@ -14,7 +14,8 @@ import ErrorPage from "@/pages/ErrorPage";
 // (gros JS inutilisé, TBT/LCP élevés — voir rapport Lighthouse). Avec
 // React.lazy, chaque route devient son propre chunk téléchargé uniquement
 // quand on y navigue.
-const Landing = lazy(() => import("@/pages/Landing"));
+// Accueil au design d'Ayoub (23/12) ; l'ancien accueil reste dans pages/Landing.jsx.
+const Accueil = lazy(() => import("@/pages/Accueil"));
 const Login = lazy(() => import("@/pages/Login"));
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
@@ -172,7 +173,7 @@ function App() {
           <TourOverlay />
           <Suspense fallback={<RouteFallback />}>
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route path="/" element={<Accueil />} />
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />

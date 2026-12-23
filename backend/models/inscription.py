@@ -68,6 +68,10 @@ class InscriptionIn(BaseModel):
     # Date de naissance (AAAA-MM-JJ), obligatoire pour le CACES sur le
     # formulaire public (2026-12-09) : imprimée sur la carte et l'attestation.
     date_naissance: Optional[str] = None
+    # Réinscription à l'examen CMA après échec (services/reinscription_cma.py),
+    # équipe seulement : "VTC" / "TAXI" et "theorique" / "pratique".
+    reinscription_examen: Optional[str] = None
+    reinscription_epreuve: Optional[str] = None
 
 
 class InscriptionUpdate(BaseModel):

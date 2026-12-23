@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
 import { PAYMENT_LABEL, PAYMENT_PAID_LIKE, stripeStatusLabel } from "@/lib/paymentStatus";
 import InscriptionNotesDialog from "@/components/InscriptionNotesDialog";
+import ReinscriptionCmaChamps, { REINSC_VIDE, estReinscriptionCma, erreurReinscription, champsReinscription, formationAvecMontant } from "@/components/ReinscriptionCmaChamps";
 import CacesCategoriesPicker, { isCacesR489, categoriesDepuisTitre } from "@/components/caces/CacesCategoriesPicker";
 import { CAS_STAGE_OPTIONS, estStagePoints } from "@/constants/casStage";
 import CasStagePicker from "@/components/CasStagePicker";
@@ -293,7 +294,7 @@ export default function Inscriptions() {
   const [walkinPaiement, setWalkinPaiement] = useState({ ...PAIEMENT_INITIAL, mode: "maintenant" });
 
   const openWalkin = () => {
-    setWalkinForm({ formation_id: formations[0]?.id || "", name: "", email: "", phone: "", notes: "", cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [] });
+    setWalkinForm({ formation_id: formations[0]?.id || "", name: "", email: "", phone: "", notes: "", cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [], ...REINSC_VIDE });
     setWalkinPaiement({ ...PAIEMENT_INITIAL, mode: "maintenant" });
     setWalkinOpen(true);
   };
@@ -308,6 +309,9 @@ export default function Inscriptions() {
     if (walkinCaces && !walkinForm.caces_categories.length) return toast.error("Choisissez au moins une catégorie CACES");
     const walkinPoints = estStagePoints(formations.find((f) => f.id === walkinForm.formation_id));
     if (walkinPoints && !walkinForm.cas_stage) return toast.error("Indiquez le cas du stage (n°1 à n°4)");
+    const walkinReinsc = estReinscriptionCma(formations.find((f) => f.id === walkinForm.formation_id));
+    const errReinscWalkin = walkinReinsc && erreurReinscription(walkinForm);
+    if (errReinscWalkin) return toast.error(errReinscWalkin);
     const errPaiement = erreurPaiement(walkinPaiement, walkinForm.phone);
     if (errPaiement) return toast.error(errPaiement);
     setWalkinSubmitting(true);
@@ -323,6 +327,7 @@ export default function Inscriptions() {
         cas_stage: walkinPoints ? walkinForm.cas_stage : undefined,
         date_naissance: walkinForm.date_naissance || undefined,
         formule: walkinForm.formule || undefined,
+        ...(walkinReinsc ? champsReinscription(walkinForm) : {}),
         // Formation éligible CPF payée par la personne elle-même (sur place ou par lien).
         financing_mode: walkinPaiement.mode !== "aucun" && formations.find((f) => f.id === walkinForm.formation_id)?.cpf_eligible ? "auto" : undefined,
       });
@@ -373,7 +378,13 @@ export default function Inscriptions() {
   useEffect(() => {
     load();
     loadCallbacks();
-    api.get("/formations", { params: { active_only: true } }).then((r) => setFormations(r.data)).catch(() => {});
+    api.get("/formations", { params: { active_only: true } }).then((r) => {
+      setFormations(r.data);
+      // Réinscription à l'examen CMA (formation interne, hors catalogue public).
+      api.get("/inscriptions/reinscription-cma/formation")
+        .then((x) => setFormations((l) => (l.some((f) => f.id === x.data.id) ? l : [...l, x.data])))
+        .catch(() => {});
+    }).catch(() => {});
     api.get("/stages").then((r) => setStages(r.data)).catch(() => {});
   }, []);
 
@@ -433,6 +444,7 @@ export default function Inscriptions() {
       phone: c.telephone || "",
       notes: c.message || "",
       caces_categories: [],
+      ...REINSC_VIDE,
     });
     setEnrollPaiement({ ...PAIEMENT_INITIAL, mode: "aucun" });
     setEnrollOpen(true);
@@ -448,6 +460,9 @@ export default function Inscriptions() {
     if (enrollCaces && !enrollForm.caces_categories.length) return toast.error("Choisissez au moins une catégorie CACES");
     const enrollPoints = estStagePoints(formations.find((f) => f.id === enrollForm.formation_id));
     if (enrollPoints && !enrollForm.cas_stage) return toast.error("Indiquez le cas du stage (n°1 à n°4)");
+    const enrollReinsc = estReinscriptionCma(formations.find((f) => f.id === enrollForm.formation_id));
+    const errReinscEnroll = enrollReinsc && erreurReinscription(enrollForm);
+    if (errReinscEnroll) return toast.error(errReinscEnroll);
     const errPaiement = erreurPaiement(enrollPaiement, enrollForm.phone);
     if (errPaiement) return toast.error(errPaiement);
     setEnrolling(true);
@@ -462,6 +477,7 @@ export default function Inscriptions() {
         cas_stage: enrollPoints ? enrollForm.cas_stage : undefined,
         date_naissance: enrollForm.date_naissance || undefined,
         formule: enrollForm.formule || undefined,
+        ...(enrollReinsc ? champsReinscription(enrollForm) : {}),
       });
       toast.success("Inscription créée");
       if (enrollPaiement.mode === "lien") {
@@ -493,7 +509,9 @@ export default function Inscriptions() {
 
   const formationOptions = useMemo(() => {
     const map = new Map();
-    items.forEach((i) => { if (i.formation_id && !map.has(i.formation_id)) map.set(i.formation_id, i.formation_title); });
+    items.forEach((i) => {
+      if (i.formation_id && !map.has(i.formation_id)) map.set(i.formation_id, i.reinscription_cma ? "Réinscriptions CMA (après échec)" : i.formation_title);
+    });
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
   }, [items]);
 
@@ -881,6 +899,7 @@ export default function Inscriptions() {
                     </td>
                     <td className="py-3 px-4">
                       {i.formation_title}
+                      {i.reinscription_cma && <Badge className="ml-1 text-[10px] px-1.5 py-0 bg-orange-100 text-orange-800 border border-orange-200 hover:bg-orange-100" data-testid={`insc-reinsc-${i.id}`}>Réinscription CMA</Badge>}
                       {i.formule_libelle && <Badge variant="outline" className="ml-1 text-[10px] px-1.5 py-0">{i.formule_libelle}</Badge>}
                       {isCacesR489({ category: i.category, title: i.formation_title }) && (() => {
                         const cats = i.caces_categories?.length ? i.caces_categories : categoriesDepuisTitre(i.formation_title);
@@ -1273,6 +1292,9 @@ export default function Inscriptions() {
                 </SelectContent>
               </Select>
             </div>
+            {estReinscriptionCma(formations.find((f) => f.id === enrollForm.formation_id)) && (
+              <ReinscriptionCmaChamps form={enrollForm} onChange={setEnrollForm} testId="enroll-reinsc" />
+            )}
             {estStagePoints(formations.find((f) => f.id === enrollForm.formation_id)) && (
               <CasStagePicker value={enrollForm.cas_stage || ""} onChange={(v) => setEnrollForm({ ...enrollForm, cas_stage: v })}
                 id="enroll-cas-stage" testId="enroll-cas-stage" label="Cas du stage" />
@@ -1316,7 +1338,7 @@ export default function Inscriptions() {
               <Textarea rows={2} value={enrollForm.notes} onChange={(e) => setEnrollForm({ ...enrollForm, notes: e.target.value })} />
             </div>
             <PaiementInscriptionChoix
-              formation={formations.find((f) => f.id === enrollForm.formation_id)} formule={enrollForm.formule}
+              formation={formationAvecMontant(formations.find((f) => f.id === enrollForm.formation_id), enrollForm)} formule={enrollForm.formule}
               phone={enrollForm.phone} value={enrollPaiement} onChange={setEnrollPaiement} allowNow={false} testId="enroll-paiement" />
           </div>
           <div className="flex justify-end gap-2 mt-4">
@@ -1398,6 +1420,9 @@ export default function Inscriptions() {
               <label className="text-sm font-medium">Notes</label>
               <Textarea rows={2} value={walkinForm.notes} onChange={(e) => setWalkinForm({ ...walkinForm, notes: e.target.value })} data-testid="walkin-notes" />
             </div>
+            {estReinscriptionCma(formations.find((f) => f.id === walkinForm.formation_id)) && (
+              <ReinscriptionCmaChamps form={walkinForm} onChange={setWalkinForm} testId="walkin-reinsc" />
+            )}
             {estStagePoints(formations.find((f) => f.id === walkinForm.formation_id)) && (
               <CasStagePicker value={walkinForm.cas_stage || ""} onChange={(v) => setWalkinForm({ ...walkinForm, cas_stage: v })}
                 id="walkin-cas-stage" testId="walkin-cas-stage" label="Cas du stage" />
@@ -1463,7 +1488,7 @@ export default function Inscriptions() {
               </div>
             )}
             <PaiementInscriptionChoix
-              formation={formations.find((f) => f.id === walkinForm.formation_id)} formule={walkinForm.formule}
+              formation={formationAvecMontant(formations.find((f) => f.id === walkinForm.formation_id), walkinForm)} formule={walkinForm.formule}
               phone={walkinForm.phone} value={walkinPaiement} onChange={setWalkinPaiement} testId="walkin-paiement" />
           </div>
           <div className="flex justify-end gap-2 mt-4">

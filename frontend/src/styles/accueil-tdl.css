@@ -1,0 +1,262 @@
+/* Accueil au design d'Ayoub (maquette accueil-tdl-formation.html, 22/12/2026).
+   Styles propres à l'accueil, limités à .tdl-accueil pour ne pas changer les
+   fiches formations qui partagent fiche-formation.css. */
+.tdl-accueil .tdl-section{padding:80px 0}
+.tdl-accueil .hp-hero .tdl-fp__hero-bg img{opacity:.5;object-position:50% 30%}
+.tdl-accueil .hp-trust{border-bottom:1px solid #EEE;background:#fff}
+.tdl-accueil .hp-trust__in{display:grid;grid-template-columns:150px minmax(0,300px) minmax(0,1fr);gap:28px;align-items:center;padding-top:22px;padding-bottom:22px}
+.tdl-accueil .hp-trust p{margin:0;font-size:15px;color:#4a4a4a}
+.tdl-accueil .hp-trust p a,.tdl-accueil .hp-faq .tdl-lead a{color:#0a0a0a;font-weight:700}
+.tdl-accueil .hp-trust__plat{display:flex;align-items:center;gap:20px;min-width:0;color:#6b6b6b;font-size:15px}
+.tdl-accueil .tdl-marquee li{color:#6b6b6b}
+.tdl-accueil .hp-specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:36px}
+.tdl-accueil .hp-cards{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:36px}
+.tdl-accueil .hp-cards .tdl-card{border-color:#E8E5DA;border-radius:12px;transition:border-color .25s,box-shadow .25s}
+.tdl-accueil .hp-cards .tdl-card:hover{border-color:#F5C518;box-shadow:0 14px 32px #0a0a0a14}
+.tdl-accueil .hp-cards .tdl-card>a{display:block;overflow:hidden}
+.tdl-accueil .hp-cards .tdl-card img{height:auto;aspect-ratio:16/9;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.tdl-accueil .hp-cards .tdl-card:hover img{transform:scale(1.05)}
+.tdl-accueil .hp-price-intro{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+.tdl-accueil .hp-price-intro h2{font:900 clamp(26px,3vw,38px)/1.12 var(--tdl-display)!important;margin:0 0 12px}
+.tdl-accueil .hp-price-intro p{margin:0;font-size:16px}
+.tdl-accueil .hp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:36px}
+.tdl-accueil .hp-stats div{display:flex;flex-direction:column;gap:6px;padding:24px;border:1px solid #E8E5DA;border-radius:12px;background:#fff}
+.tdl-accueil .hp-stats strong{font:900 clamp(38px,4.4vw,56px)/1 var(--tdl-display);letter-spacing:-.02em}
+.tdl-accueil .hp-stats span{color:#4a4a4a;font-size:15px}
+.tdl-accueil .hp-stats__note{margin:22px 0 0;font-size:15px;color:#4a4a4a}
+.tdl-accueil .hp-stats__note b{color:#0a0a0a}
+.tdl-accueil .hp-steps{margin-top:36px}
+.tdl-accueil .hp-steps ol{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tdl-accueil .hp-steps .tdl-fp__steps-line{left:12.5%;right:12.5%}
+.tdl-accueil .hp-step-detail{background:#fff}
+.tdl-accueil .hp-step-detail p{max-width:75ch}
+.tdl-accueil .hp-why{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:56px;align-items:center}
+.tdl-accueil .hp-why__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:28px 0}
+.tdl-accueil .hp-why__grid h3{margin:12px 0 6px}
+.tdl-accueil .hp-why__grid p{margin:0;font-size:15px;color:#4a4a4a}
+.tdl-accueil .hp-fin{margin-top:36px}
+.tdl-accueil .hp-fin .tdl-fp__fin-item{background:#fff;border:1px solid #E8E5DA}
+.tdl-accueil .hp-reviews__n{margin:2px 0 20px;color:#4a4a4a}
+.tdl-accueil #avis .tdl-reviews__list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tdl-accueil #avis .tdl-reviews>div:first-child,.tdl-accueil #avis .tdl-reviews{min-width:0}
+.tdl-accueil #avis blockquote{display:flex;flex-direction:column;border:1px solid #E8E5DA;border-radius:12px;padding:22px}
+.tdl-accueil #avis blockquote h3{margin:10px 0 8px;font:800 17px/1.3 var(--tdl-display)}
+.tdl-accueil #avis blockquote p:not(.tdl-stars){margin:0 0 16px;font-size:15px;color:#3a3a3a}
+.tdl-accueil #avis blockquote footer{margin-top:auto}
+.tdl-accueil .hp-reviews__note{grid-column:1/-1;margin:0;font-size:13px;color:#6b6b6b}
+.tdl-accueil .hp-faq{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:56px;align-items:start}
+.tdl-accueil .hp-faq .tdl-faq{margin-top:0}
+.tdl-accueil .hp-faq .tdl-faq details{border:1px solid #E8E5DA}
+.tdl-accueil .hp-faq>div:first-child p:last-child{margin:24px 0 0}
+@media (max-width:1024px){
+.tdl-accueil .hp-specs,.tdl-accueil .hp-cards,.tdl-accueil .hp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tdl-accueil .hp-trust__in{grid-template-columns:150px minmax(0,1fr)}
+.tdl-accueil .hp-trust__plat{grid-column:1/-1}
+.tdl-accueil .hp-why,.tdl-accueil .hp-faq{grid-template-columns:minmax(0,1fr);gap:32px}
+.tdl-accueil #avis .tdl-reviews__list{grid-template-columns:minmax(0,1fr);flex-basis:100%}
+}
+@media (max-width:700px){
+.tdl-accueil .tdl-section{padding:56px 0}
+.tdl-accueil .hp-cards,.tdl-accueil .hp-why__grid{grid-template-columns:minmax(0,1fr)}
+.tdl-accueil .hp-specs,.tdl-accueil .hp-stats{gap:12px}
+.tdl-accueil .hp-stats div{padding:16px}
+.tdl-accueil .hp-steps ol{grid-template-columns:minmax(0,1fr)}
+.tdl-accueil .hp-trust__in{grid-template-columns:minmax(0,1fr);gap:12px}
+.tdl-accueil .hp-trust__plat{flex-direction:column;align-items:flex-start;gap:10px}
+}
+.tdl-accueil .hp-faq .tdl-lead a{white-space:nowrap}
+@media (max-width:760px){
+.tdl-accueil #tarifs .tdl-price__row{grid-template-columns:minmax(0,1fr) 118px}
+.tdl-accueil #tarifs .tdl-price__cell{display:none}
+.tdl-accueil #tarifs .tdl-price__name{grid-column:1;border-radius:12px 0 0 12px}
+.tdl-accueil #tarifs .tdl-price__amount{grid-column:2;border-radius:0 12px 12px 0;justify-content:center;padding:10px;font-size:18px}
+}
+.tdl-accueil .hp-spec{position:relative;display:flex;flex-direction:column;border-radius:22px;background:#fff;color:#0a0a0a;text-decoration:none;overflow:hidden;box-shadow:0 2px 0 #E8E5DA,0 0 0 1px #E8E5DA;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.tdl-accueil .hp-spec:hover{transform:translateY(-8px);box-shadow:0 0 0 2px #F5C518,0 22px 44px #0a0a0a24}
+.tdl-accueil .hp-spec:focus-visible{outline:3px solid #0A0A0A;outline-offset:3px}
+.tdl-accueil .hp-scene{position:relative;display:block;height:150px;overflow:hidden;background:var(--tint);border-radius:22px 22px 50% 50%/22px 22px 22px 22px}
+.tdl-accueil .hp-scene:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,#ffffffa6,transparent);transform:skewX(-18deg);pointer-events:none}
+.tdl-accueil .hp-spec:hover .hp-scene:after{animation:hp-shine .8s ease-out}
+.tdl-accueil .hp-scene svg{position:absolute;inset:14px 0 0;width:100%;height:calc(100% - 22px);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.tdl-accueil .hp-spec:hover .hp-scene>svg{transform:scale(1.1)}
+.tdl-accueil .hp-spec__txt{display:flex;flex-direction:column;gap:6px;padding:18px 66px 22px 20px;min-height:112px}
+.tdl-accueil .hp-spec__txt b{font:800 19px/1.2 var(--tdl-display)}
+.tdl-accueil .hp-spec__txt span{font-size:15px;line-height:1.45;color:#4a4a4a}
+.tdl-accueil .hp-go{position:absolute;right:16px;bottom:18px;width:40px;height:40px;border-radius:50%;background:#F5F3EC;display:flex;align-items:center;justify-content:center;transition:background .3s,transform .35s}
+.tdl-accueil .hp-go svg{width:18px;height:18px}
+.tdl-accueil .hp-spec:hover .hp-go{background:#F5C518;transform:rotate(-45deg)}
+.tdl-accueil .hp-spec--all{background:#0a0a0a;color:#fff;box-shadow:none}
+.tdl-accueil .hp-spec--all .hp-scene{background:#F5C518;color:#0a0a0a;display:flex;align-items:center;justify-content:center}
+.tdl-accueil .hp-spec--all .hp-spec__txt{padding-right:20px}
+.tdl-accueil .hp-spec--all .hp-spec__txt span{color:#cfcfcf}
+.tdl-accueil .hp-spec--all em{position:relative;width:66px;height:66px;border-radius:50%;background:#0a0a0a;color:#F5C518;display:flex;align-items:center;justify-content:center}
+.tdl-accueil .hp-spec--all em svg{position:static;width:30px;height:30px;animation:hp-nudge 1.5s ease-in-out infinite}
+.tdl-accueil .hp-orbit{position:absolute;width:112px;height:112px;border:2px dashed #0a0a0a66;border-radius:50%;animation:hp-spin 14s linear infinite}
+.tdl-accueil .hp-orbit i{position:absolute;width:14px;height:14px;border-radius:50%;background:#0a0a0a;top:-8px;left:48px}
+.tdl-accueil .hp-orbit i:nth-child(2){top:78px;left:0;background:#fff}
+.tdl-accueil .hp-orbit i:nth-child(3){top:78px;left:94px;background:#D8436F}
+.tdl-motion .tdl-accueil .is-in .hp-spec{animation:hp-pop .6s cubic-bezier(.2,1.2,.4,1) calc(var(--n)*80ms) backwards}
+.tdl-accueil .hp-scene [class^=sp-]{transform-box:fill-box;transform-origin:center}
+.tdl-accueil .hp-scene svg .sp-wheel{animation:hp-spin 1.6s linear infinite}
+.tdl-accueil .sp-road{animation:hp-road 1s linear infinite}
+.tdl-accueil .sp-car{animation:hp-bump .7s ease-in-out infinite}
+.tdl-accueil .sp-city{animation:hp-city 5s ease-in-out infinite alternate}
+.tdl-accueil .sp-blink{animation:hp-blink 1.2s steps(2,jump-none) infinite}
+.tdl-accueil .sp-lift{animation:hp-lift 3.6s ease-in-out infinite}
+.tdl-accueil .sp-card{animation:hp-tilt 4s ease-in-out infinite}
+.tdl-accueil .sp-dot{animation:hp-dot 3.2s calc(var(--i)*.35s) ease-out infinite both}
+.tdl-accueil .sp-badge{animation:hp-badge 3.2s ease-in-out infinite}
+.tdl-accueil .hp-scene .sp-flame{transform-origin:50% 100%;animation:hp-flame .9s ease-in-out infinite alternate}
+.tdl-accueil .hp-scene .sp-flame2{transform-origin:50% 100%;animation:hp-flame .5s ease-in-out infinite alternate-reverse}
+.tdl-accueil .sp-puff{animation:hp-puff 1.6s calc(var(--i)*.4s) linear infinite both}
+.tdl-accueil .sp-cap{animation:hp-float 3s ease-in-out infinite}
+.tdl-accueil .hp-scene .sp-tassel{transform-box:view-box;transform-origin:120px 50px;animation:hp-swing 1.8s ease-in-out infinite alternate}
+.tdl-accueil .sp-star path{transform-box:fill-box;transform-origin:center;animation:hp-star 2.1s calc(var(--i)*.6s) ease-in-out infinite}
+.tdl-accueil .sp-lane{animation:hp-lane 1s linear infinite}
+.tdl-accueil .hp-scene .sp-steer{transform-box:view-box;transform-origin:120px 66px;animation:hp-steer 4s ease-in-out infinite}
+.tdl-accueil .hp-scene .sp-awning{transform-origin:50% 0;animation:hp-awning 2.4s ease-in-out infinite}
+.tdl-accueil .hp-scene .sp-bag{transform-origin:50% 0;animation:hp-bag 2.2s ease-in-out infinite alternate}
+.tdl-accueil .hp-spec:hover .sp-wheel{animation-duration:.5s}
+.tdl-accueil .hp-spec:hover .sp-road,.tdl-accueil .hp-spec:hover .sp-lane{animation-duration:.35s}
+.tdl-accueil .hp-spec:hover .sp-lift{animation-duration:1.8s}
+.tdl-accueil .hp-spec:hover .sp-steer{animation-duration:1.8s}
+.tdl-accueil .hp-spec:hover .sp-bag,.tdl-accueil .hp-spec:hover .sp-tassel{animation-duration:.8s}
+.tdl-accueil .hp-spec:hover .hp-orbit{animation-duration:4s}
+@keyframes hp-shine{to{left:130%}}
+@keyframes hp-pop{from{opacity:0;transform:translateY(40px) scale(.92)}}
+@keyframes hp-nudge{50%{transform:translateX(6px)}}
+@keyframes hp-spin{to{transform:rotate(360deg)}}
+@keyframes hp-road{to{stroke-dashoffset:-40}}
+@keyframes hp-lane{to{stroke-dashoffset:-32}}
+@keyframes hp-bump{50%{transform:translateY(-1.6px)}}
+@keyframes hp-city{to{transform:translateX(12px)}}
+@keyframes hp-blink{from{opacity:1}to{opacity:.35}}
+@keyframes hp-lift{0%,12%,100%{transform:none}45%,65%{transform:translateY(-40px)}}
+@keyframes hp-tilt{50%{transform:rotate(-2.5deg)}}
+@keyframes hp-dot{0%{transform:scale(0)}12%{transform:scale(1.35)}20%,88%{transform:scale(1)}100%{transform:scale(0)}}
+@keyframes hp-badge{0%,40%,100%{transform:none}50%{transform:scale(1.18) rotate(-8deg)}60%{transform:scale(1.06) rotate(6deg)}70%{transform:none}}
+@keyframes hp-flame{from{transform:scale(1,.93) skewX(-3deg)}to{transform:scale(.95,1.08) skewX(4deg)}}
+@keyframes hp-puff{from{transform:scale(.3);opacity:1}to{transform:translate(40px,16px) scale(1.5);opacity:0}}
+@keyframes hp-float{50%{transform:translateY(-6px)}}
+@keyframes hp-swing{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+@keyframes hp-star{50%{transform:scale(.3) rotate(60deg);opacity:.4}}
+@keyframes hp-steer{25%{transform:rotate(-32deg)}75%{transform:rotate(32deg)}}
+@keyframes hp-awning{50%{transform:scaleY(1.08)}}
+@keyframes hp-bag{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@media (max-width:700px){
+.tdl-accueil .hp-scene{height:104px}
+.tdl-accueil .hp-spec__txt{padding:14px 14px 18px}
+.tdl-accueil .hp-spec__txt b{font-size:16px}
+.tdl-accueil .hp-spec__txt span{font-size:14px}
+.tdl-accueil .hp-go{display:none}
+.tdl-accueil .hp-spec--all em{width:50px;height:50px}
+.tdl-accueil .hp-orbit{width:84px;height:84px}
+.tdl-accueil .hp-orbit i{left:34px}.tdl-accueil .hp-orbit i:nth-child(2){top:56px;left:0}.tdl-accueil .hp-orbit i:nth-child(3){top:56px;left:68px}
+}
+@media (prefers-reduced-motion:reduce){.tdl-accueil .hp-specs *,.tdl-motion .tdl-accueil .is-in .hp-spec,.tdl-accueil .hp-scene *,.tdl-accueil .hp-road *,.tdl-accueil .hp-track *,.tdl-accueil .hp-seq>*,.tdl-accueil .tdl-stars i,.tdl-accueil .hp-portrait figcaption,.tdl-accueil .tdl-fp__facts svg,.tdl-accueil .tdl-map__dot{animation:none!important;transition:none!important}}
+.tdl-accueil .is-off,.tdl-accueil .is-off *,.tdl-accueil .is-off:after{animation-play-state:paused!important}
+.tdl-accueil .hp-cards .tdl-card,.tdl-accueil .hp-stats div,.tdl-accueil .hp-tile,.tdl-accueil #avis blockquote,.tdl-accueil .tdl-map__list li,.tdl-accueil .hp-faq .tdl-faq details{border:0!important;border-radius:22px!important;box-shadow:0 2px 0 #E8E5DA,0 0 0 1px #E8E5DA;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.tdl-accueil .hp-cards .tdl-card:hover,.tdl-accueil .hp-stats div:hover,.tdl-accueil .hp-tile:hover,.tdl-accueil #avis blockquote:hover,.tdl-accueil .tdl-map__list li:hover,.tdl-accueil .tdl-map__list li.is-active{transform:translateY(-8px);box-shadow:0 0 0 2px #F5C518,0 22px 44px #0a0a0a24}
+.tdl-accueil .tdl-map__list li:hover,.tdl-accueil .tdl-map__list li.is-active{transform:translateY(-3px)}
+.tdl-accueil .hp-faq .tdl-faq details:hover,.tdl-accueil .hp-faq .tdl-faq details[open]{box-shadow:0 0 0 2px #F5C518,0 12px 28px #0a0a0a14}
+.tdl-motion .tdl-accueil .is-in .hp-seq>*{animation:hp-pop .6s cubic-bezier(.2,1.2,.4,1) calc(var(--n)*90ms) backwards}
+.tdl-motion .tdl-accueil .is-in .tdl-price__table>*{animation:hp-slide .55s cubic-bezier(.2,.8,.2,1) calc(var(--n)*70ms) backwards}
+@keyframes hp-slide{from{opacity:0;transform:translateX(-60px)}}
+.tdl-accueil .hp-photo{position:relative;border-radius:22px;overflow:hidden}
+.tdl-accueil .hp-photo:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,#ffffff8c,transparent);transform:skewX(-18deg)}
+.tdl-accueil .tdl-card:hover .hp-photo:after,.tdl-accueil .hp-tile:hover .hp-scene:after{animation:hp-shine .8s ease-out}
+.tdl-accueil .hp-photo{border-radius:22px 22px 50% 50%/22px 22px 22px 22px}
+.tdl-accueil .hp-cards .tdl-card:hover img{transform:scale(1.08) rotate(.6deg)}
+.tdl-accueil .hp-road{position:relative;height:64px;overflow:hidden;margin-top:-34px}
+.tdl-accueil .hp-road:before{content:"";position:absolute;left:0;right:0;bottom:9px;height:3px;background:repeating-linear-gradient(90deg,#F5C518 0 26px,transparent 26px 52px);animation:hp-dash 1s linear infinite}
+.tdl-accueil .hp-road--dark:before{background:repeating-linear-gradient(90deg,#0a0a0a 0 26px,transparent 26px 52px)}
+.tdl-accueil .hp-road .hp-car{position:absolute;bottom:11px;left:0;width:92px;animation:hp-drive 15s linear infinite}
+.tdl-accueil .hp-car .sp-wheel{transform-box:fill-box;transform-origin:center;animation:hp-spin .7s linear infinite}
+@keyframes hp-dash{to{transform:translateX(-52px)}}
+.tdl-accueil .hp-road:before{right:-60px}
+@keyframes hp-drive{from{transform:translateX(-110px)}to{transform:translateX(100vw)}}
+.tdl-accueil .tdl-cta{padding-bottom:0}
+.tdl-accueil .tdl-cta .hp-road{margin-top:28px}
+.tdl-accueil .tdl-fp__facts svg{animation:hp-star2 3s ease-in-out infinite}
+.tdl-accueil .tdl-fp__facts li:nth-child(2) svg{animation-delay:.4s}.tdl-accueil .tdl-fp__facts li:nth-child(3) svg{animation-delay:.8s}.tdl-accueil .tdl-fp__facts li:nth-child(4) svg{animation-delay:1.2s}.tdl-accueil .tdl-fp__facts li:nth-child(5) svg{animation-delay:1.6s}
+@keyframes hp-star2{0%,70%,100%{transform:none}80%{transform:scale(1.3) rotate(-10deg)}90%{transform:scale(1.1) rotate(8deg)}}
+.tdl-accueil .hp-stats div{background:var(--tint);padding:26px 24px 22px}
+.tdl-accueil .hp-stats strong span{color:inherit;font:inherit}
+.tdl-accueil .hp-stats span{color:#2a2a2a}
+.tdl-accueil .hp-stats .hp-track{position:relative;display:block;height:8px;margin-top:44px;border-radius:8px;background:#ffffffb8}
+.tdl-accueil .hp-track b{position:absolute;left:0;top:0;bottom:0;width:calc(var(--v)*1%);border-radius:8px;background:#0a0a0a}
+.tdl-accueil .hp-track .hp-car{position:absolute;right:-4px;bottom:5px;width:54px}
+.tdl-motion .tdl-accueil .is-in .hp-track b{animation:hp-fill 1.6s .25s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes hp-fill{from{width:52px}}
+.tdl-accueil .hp-step-panel{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);margin-top:26px;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 2px 0 #E8E5DA,0 0 0 1px #E8E5DA}
+.tdl-accueil .hp-step-panel .hp-step-detail{margin:0;border-radius:0;padding:32px;align-self:center}
+.tdl-accueil .hp-step-detail b{font-size:22px!important}
+.tdl-accueil .hp-step-art{position:relative;min-height:230px}
+.tdl-accueil .hp-step-art .hp-scene{position:absolute;inset:0;height:auto;border-radius:0 50% 50% 0/0 30px 30px 0;opacity:0;transform:scale(.94);transition:opacity .4s,transform .5s cubic-bezier(.2,1.2,.4,1)}
+.tdl-accueil .hp-step-art .is-on{opacity:1;transform:none}
+.tdl-accueil .hp-step-art .hp-scene:not(.is-on) *{animation-play-state:paused}
+.tdl-accueil .hp-tile{overflow:hidden;padding:0 0 22px!important;background:#fff}
+.tdl-accueil .hp-tile .hp-scene{height:128px;margin-bottom:16px}
+.tdl-accueil .hp-tile:hover .hp-scene>svg{transform:scale(1.1)}
+.tdl-accueil .hp-tile>h3,.tdl-accueil .hp-tile>p,.tdl-accueil .hp-tile>b{margin-left:20px!important;margin-right:20px!important}
+.tdl-accueil .hp-tile>b{display:block}
+.tdl-accueil .hp-why__grid h3{margin-top:0}
+.tdl-accueil .hp-portrait{position:relative;margin:0;align-self:stretch;min-height:520px}
+.tdl-accueil .hp-portrait:before{content:"";position:absolute;inset:26px -16px -16px 26px;border-radius:28px;background:#F5C518}
+.tdl-accueil .hp-portrait figcaption{position:absolute;right:-20px;bottom:36px;max-width:190px;padding:14px 18px;border-radius:18px;background:#fff;box-shadow:0 14px 34px #0a0a0a38;font-size:14px;line-height:1.35;animation:tdl-float 5s ease-in-out infinite;z-index:3}
+.tdl-accueil .hp-portrait strong{display:block;font:900 30px/1.1 var(--tdl-display)}
+.tdl-accueil .tdl-stars i{display:inline-block;font-style:normal}
+.tdl-motion .tdl-accueil .is-in .tdl-stars i{animation:hp-starin .5s calc(.4s + var(--i)*.12s) cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes hp-starin{from{opacity:0;transform:scale(0) rotate(-120deg)}}
+.tdl-accueil #avis blockquote{position:relative;background:#fff}
+.tdl-accueil #avis blockquote:before{content:"\201C";position:absolute;right:18px;top:12px;font:900 72px/1 var(--tdl-display);color:#F5C518;opacity:.35}
+.tdl-accueil .tdl-map__frame{border-radius:22px}
+.tdl-accueil .tdl-map__dot{animation:hp-pin 2.2s ease-in-out infinite}
+@keyframes hp-pin{50%{box-shadow:0 0 0 7px #f5c51840}}
+.tdl-accueil .tdl-resa__card{border-radius:22px}
+.tdl-accueil .tdl-price__name{border-radius:18px 0 0 18px}.tdl-accueil .tdl-price__row{border-radius:18px}.tdl-accueil .tdl-price__amount{border-radius:0 18px 18px 0}
+.tdl-accueil .tdl-price__row:hover .tdl-price__amount{font-size:25px}
+.tdl-accueil .tdl-price__amount{transition:background .25s,font-size .25s}
+.tdl-accueil .sp-coin{animation:hp-coin 2.6s calc(var(--i)*.3s) ease-in-out infinite}
+.tdl-accueil .sp-line{animation:hp-line 3s calc(var(--i)*.35s) ease-out infinite both}
+.tdl-accueil .sp-search{animation:hp-search 3s ease-in-out infinite}
+.tdl-accueil .sp-write{stroke-dasharray:1;animation:hp-write 4s calc(var(--i)*.4s) ease-out infinite both}
+.tdl-accueil .sp-pen{animation:hp-pen 1s ease-in-out infinite}
+.tdl-accueil .sp-head{animation:hp-float 2.4s calc(var(--i)*.4s) ease-in-out infinite}
+.tdl-accueil .hp-scene .sp-point{transform-origin:0 100%;animation:hp-bag 1.4s ease-in-out infinite alternate}
+.tdl-accueil .sp-msg{animation:hp-msg 4s calc(var(--i)*.7s) ease-out infinite both}
+.tdl-accueil .sp-dot3{animation:hp-blink2 1.2s calc(var(--i)*.2s) ease-in-out infinite}
+.tdl-accueil .sp-doc{animation:hp-doc 3s ease-in-out infinite}
+.tdl-accueil .sp-win{animation:hp-blink2 2.4s calc(var(--i)*.45s) ease-in-out infinite}
+@keyframes hp-coin{0%,100%{transform:none}50%{transform:translateY(-9px) rotateY(180deg)}}
+@keyframes hp-line{0%{transform:translateX(-14px);opacity:0}15%,90%{transform:none;opacity:1}100%{opacity:0}}
+@keyframes hp-search{0%,100%{transform:translate(0,-18px)}50%{transform:translate(-26px,14px)}}
+@keyframes hp-write{0%{stroke-dashoffset:1}35%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes hp-pen{50%{transform:translate(-9px,-4px) rotate(-4deg)}}
+@keyframes hp-msg{0%{transform:scale(.4);opacity:0}12%,90%{transform:none;opacity:1}100%{opacity:0}}
+@keyframes hp-blink2{50%{opacity:.25}}
+@keyframes hp-doc{50%{transform:translateY(-9px)}}
+@media (max-width:1024px){.tdl-accueil .hp-portrait{min-height:420px;margin-right:16px}.tdl-accueil .hp-portrait figcaption{right:-8px}}
+@media (max-width:700px){
+.tdl-accueil .hp-step-panel{grid-template-columns:minmax(0,1fr)}
+.tdl-accueil .hp-step-art{min-height:150px}
+.tdl-accueil .hp-step-art .hp-scene{border-radius:0 0 50% 50%/0 0 22px 22px}
+.tdl-accueil .hp-step-panel .hp-step-detail{padding:20px}
+.tdl-accueil .hp-stats div{padding:16px}
+.tdl-accueil .hp-stats .hp-track{margin-top:36px}
+.tdl-accueil .hp-track .hp-car{width:42px}
+.tdl-accueil .hp-tile .hp-scene{height:104px}
+.tdl-accueil .hp-tile>h3,.tdl-accueil .hp-tile>p,.tdl-accueil .hp-tile>b{margin-left:14px!important;margin-right:14px!important}
+.tdl-accueil .hp-road{margin-top:-20px}
+}
+
+/* Logo Qualiopi officiel (avec la Marianne) au style du nouveau site :
+   carte blanche arrondie, liseré doré au survol (Jokast, 23/12). */
+.tdl-accueil .hp-qualiopi{display:flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:18px;background:#fff;box-shadow:0 2px 0 #E8E5DA,0 0 0 1px #E8E5DA;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.tdl-accueil .hp-qualiopi:hover,.tdl-accueil .hp-qualiopi:focus-visible{transform:translateY(-3px);box-shadow:0 0 0 2px #F5C518,0 14px 30px #0a0a0a1f;outline:none}
+.tdl-accueil .hp-qualiopi img{display:block;width:122px;height:auto}
+
+/* Ancien diaporama du hero dans « Pourquoi choisir TDL Formation ? ». */
+.tdl-accueil .hp-portrait__diapo{position:absolute;inset:0;border-radius:28px;overflow:hidden;z-index:1;background:#0a0a0a}
+.tdl-accueil .hp-portrait__diapo .hero-slide{object-position:40% 30%}
+@media (max-width:700px){.tdl-accueil .hp-portrait{min-height:340px}}

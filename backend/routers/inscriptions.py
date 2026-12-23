@@ -24,6 +24,7 @@ from services.email_template import render_branded_email
 from core.notification_rules import is_public_inscription
 from services.staff_notify import notify_public_inscription, notify_custom_inscription_recipients, check_dossier_milestone
 from services.activity import log_action
+from services import reinscription_cma
 from services.meta_capi import send_capi_event
 from services.password_reset import create_reset_token
 from services import identity_extraction
@@ -111,6 +112,15 @@ async def create_inscription(payload: InscriptionIn, request: Request):
     return await creer_inscription(payload, request)
 
 
+@router.get("/inscriptions/reinscription-cma/formation")
+async def formation_reinscription_cma(user=Depends(get_current_user)):
+    """Formation interne des réinscriptions à l'examen CMA (services/reinscription_cma.py),
+    ajoutée par la page Inscriptions aux choix de formation."""
+    if user.get("role") == "etudiant":
+        raise HTTPException(status_code=403, detail="Accès refusé")
+    return await reinscription_cma.formation_reinscription()
+
+
 async def creer_inscription(payload: InscriptionIn, request: Request, *, naissance_facultative: bool = False):
     """Création d'une inscription. `naissance_facultative` : demandes des pages
     formations (routers/demandes_pages.py), qui ne demandent pas la date de
@@ -118,6 +128,20 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
     formation = await db.formations.find_one({"id": payload.formation_id}, {"_id": 0})
     if not formation:
         raise HTTPException(status_code=404, detail="Formation introuvable")
+
+    # Réinscription à l'examen CMA (2026-12-23) : saisie par l'équipe, montant
+    # variable obligatoire, examen et épreuve repassés dans le titre.
+    reinscription = None
+    if formation.get("reinscription_cma"):
+        if not await _staff(request):
+            raise HTTPException(status_code=403, detail="Réinscription réservée à l'équipe")
+        try:
+            reinscription = reinscription_cma.valider(payload.reinscription_examen, payload.reinscription_epreuve)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        if not (payload.price or 0) > 0:
+            raise HTTPException(status_code=400, detail="Indiquez le montant des frais de réinscription")
+        formation = {**formation, "title": reinscription_cma.titre(reinscription)}
 
     # Garde-fou anti-double-soumission : un double-clic sur le bouton
     # "Valider mon inscription" (ou un retry réseau) côté formulaire public
@@ -134,7 +158,7 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
         },
         {"_id": 0}, sort=[("created_at", -1)],
     )
-    if recent_duplicate:
+    if recent_duplicate and not (reinscription and recent_duplicate.get("reinscription_cma") != reinscription):
         return recent_duplicate
 
     # Pour les formations SANS session à choisir à l'inscription (ex:
@@ -157,6 +181,8 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
             {"student_email": payload.student_email.lower(), "formation_id": payload.formation_id, "status": "active"},
             {"_id": 0}, sort=[("created_at", -1)],
         )
+        if existing_active and reinscription and existing_active.get("reinscription_cma") != reinscription:
+            existing_active = None
         if existing_active:
             linked_dossier = await db.dossiers.find_one({"inscription_id": existing_active["id"]}, {"_id": 0, "status": 1})
             if not linked_dossier or linked_dossier.get("status") not in ("termine", "rejete"):
@@ -269,6 +295,7 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
         **_champs_formule(formation, payload.formule),
         "financing_mode": payload.financing_mode or "",
         "date_naissance": naissance,
+        **({"reinscription_cma": reinscription} if reinscription else {}),
         "utm_source": payload.utm_source or "", "utm_medium": payload.utm_medium or "",
         "utm_campaign": payload.utm_campaign or "", "utm_content": payload.utm_content or "",
         "utm_term": payload.utm_term or "",
