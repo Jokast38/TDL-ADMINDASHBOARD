@@ -49,6 +49,25 @@ from core.utils import format_date_long_fr
 router = APIRouter(prefix="/caces", tags=["caces"])
 
 
+async def _journal(user: dict, action: str, **meta) -> None:
+    """Journal d'activité de l'auteur (anti-fraude, 2026-12-23) — même
+    format que routers.caces_exam.journal_caces (import tardif : évite
+    l'import circulaire)."""
+    from routers.caces_exam import journal_caces
+    await journal_caces(user, action, None, **meta)
+
+
+def _res(r: Optional[dict]) -> str:
+    if not r:
+        return "aucun"
+    return f"{'Réussie' if r.get('passed') else 'Échouée'}" + (f" ({r['date']})" if r.get("date") else "")
+
+
+def _cats_carte(categories: List[dict]) -> str:
+    return ", ".join(f"{c.get('category')} n°{c.get('numero_caces') or '—'} du {c.get('date_obtention') or '—'}"
+                     + (f" (testeur {c['testeur_name']})" if c.get("testeur_name") else "") for c in categories or []) or "aucune"
+
+
 @router.get("/categories")
 async def list_categories(user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     return [{"category": c, "duree_pratique_min": CACES_PRATIQUE_DUREE_MIN.get(c), "proposee": c in CACES_CATEGORIES_PROPOSEES}
@@ -111,6 +130,8 @@ async def create_exam_attempt(payload: CacesExamAttemptIn, user: dict = Depends(
     }
     await db.caces_exam_attempts.insert_one(doc)
     doc.pop("_id", None)
+    await _journal(user, "caces_examen_cree", name=payload.student_name, status=f"Catégorie {payload.category}",
+                   note="Théorie déjà réussie reportée" if doc["theorie"] else None, attempt_id=doc["id"])
     return await _hydrate_attempt(doc)
 
 
@@ -146,8 +167,11 @@ async def record_theorie_result(attempt_id: str, payload: CacesTheorieResultIn, 
     attempt = await db.caces_exam_attempts.find_one({"id": attempt_id}, {"_id": 0})
     if not attempt:
         raise HTTPException(status_code=404, detail="Tentative introuvable")
-    result = {"passed": payload.passed, "date": payload.date or today_iso()}
+    result = {"passed": payload.passed, "date": payload.date or today_iso(), "saisi_par": user.get("name"), "source": "saisie"}
     await db.caces_exam_attempts.update_one({"id": attempt_id}, {"$set": {"theorie": result, "updated_at": now_iso()}})
+    await _journal(user, "caces_resultat_saisi", name=attempt.get("student_name"),
+                   status=f"Théorie cat. {attempt.get('category')} : {_res(result)}",
+                   note=f"Saisie manuelle (page CACES) — avant : {_res(attempt.get('theorie'))}", attempt_id=attempt_id)
     attempt["theorie"] = result
     return await _maybe_finalize(attempt)
 
@@ -157,8 +181,13 @@ async def record_pratique_result(attempt_id: str, payload: CacesPratiqueResultIn
     attempt = await db.caces_exam_attempts.find_one({"id": attempt_id}, {"_id": 0})
     if not attempt:
         raise HTTPException(status_code=404, detail="Tentative introuvable")
-    result = {"passed": payload.passed, "date": payload.date or today_iso(), "testeur_name": payload.testeur_name}
+    result = {"passed": payload.passed, "date": payload.date or today_iso(), "testeur_name": payload.testeur_name,
+              "saisi_par": user.get("name"), "source": "saisie"}
     await db.caces_exam_attempts.update_one({"id": attempt_id}, {"$set": {"pratique": result, "updated_at": now_iso()}})
+    await _journal(user, "caces_resultat_saisi", name=attempt.get("student_name"),
+                   status=f"Pratique cat. {attempt.get('category')} : {_res(result)}",
+                   note=f"Saisie manuelle (page CACES), testeur indiqué : {payload.testeur_name or '—'} — avant : {_res(attempt.get('pratique'))}",
+                   attempt_id=attempt_id)
     attempt["pratique"] = result
     return await _maybe_finalize(attempt)
 
@@ -332,6 +361,8 @@ async def send_results(attempt_id: str, user: dict = Depends(require_caces_gesti
         await db.caces_exam_attempts.update_one(
             {"id": a["id"]}, {"$set": {"results_sent_at": sent_at, "results_sent_by": user.get("name"), "updated_at": sent_at}},
         )
+    await _journal(user, "caces_resultats_envoyes", name=attempt.get("student_name"), status=f"Catégorie(s) {cats}",
+                   note=f"Email à {email}" + (f" — obtenu(es) : {', '.join(sorted(obtenues))}" if obtenues else ""), attempt_id=attempt_id)
     attempt.update({"results_sent_at": sent_at, "results_sent_by": user.get("name"), "status": statuts[attempt["id"]],
                     "envoyes_ids": [a["id"] for a in examens], "categories_envoyees": [a["category"] for a in examens],
                     "carte_jointe": False,
@@ -399,10 +430,17 @@ async def update_certificate(certificate_id: str, payload: CacesCertificateUpdat
         if not certificate:
             raise HTTPException(status_code=404, detail="Carte introuvable")
         return certificate
-    update["updated_at"] = now_iso()
-    result = await db.caces_certificates.update_one({"id": certificate_id}, {"$set": update})
-    if result.matched_count == 0:
+    avant = await db.caces_certificates.find_one({"id": certificate_id}, {"_id": 0})
+    if not avant:
         raise HTTPException(status_code=404, detail="Carte introuvable")
+    update["updated_at"] = now_iso()
+    await db.caces_certificates.update_one({"id": certificate_id}, {"$set": update})
+    changes = [f"{k} : {avant.get(k) or '—'} → {v}" for k, v in update.items() if k != "updated_at" and avant.get(k) != v]
+    if changes:
+        from core.caces_corbeille import archiver
+        archive_id = await archiver(user, "carte_modifiee", avant, None, student_name=avant.get("student_name"))
+        await _journal(user, "caces_carte_modifiee", name=avant.get("student_name"), status="Carte modifiée",
+                       note="; ".join(changes), certificate_id=certificate_id, archive_id=archive_id)
     return await db.caces_certificates.find_one({"id": certificate_id}, {"_id": 0})
 
 
@@ -454,6 +492,11 @@ async def set_certificate_categories(certificate_id: str, payload: CacesCategori
     categories = await _entrees_categories(payload.categories, cert.get("categories", []))
     upd = {"categories": categories, "expiration_date": _echeance(cert, categories), "updated_at": now_iso()}
     await db.caces_certificates.update_one({"id": certificate_id}, {"$set": upd})
+    from core.caces_corbeille import archiver
+    archive_id = await archiver(user, "carte_categories", cert, None, student_name=cert.get("student_name"))
+    await _journal(user, "caces_carte_categories", name=cert.get("student_name"), status="Catégories de la carte modifiées",
+                   note=f"Avant : {_cats_carte(cert.get('categories'))} → après : {_cats_carte(categories)}",
+                   certificate_id=certificate_id, archive_id=archive_id)
     return await db.caces_certificates.find_one({"id": certificate_id}, {"_id": 0})
 
 
@@ -479,6 +522,8 @@ async def create_certificate(payload: CacesCertificateCreateIn, user: dict = Dep
     }
     cert["expiration_date"] = _echeance(cert, categories)
     await db.caces_certificates.insert_one(dict(cert))
+    await _journal(user, "caces_carte_creee", name=cert.get("student_name"), status="Carte créée sans examen saisi ici",
+                   note=_cats_carte(categories), certificate_id=cert["id"])
     return cert
 
 
@@ -499,6 +544,8 @@ async def update_exam_attempt(attempt_id: str, payload: CacesAttemptUpdateIn, us
     if await db.caces_exam_attempts.find_one({"student_id": attempt["student_id"], "category": payload.category, "id": {"$ne": attempt_id}}, {"_id": 0, "id": 1}):
         raise HTTPException(status_code=400, detail=f"Un examen existe déjà en catégorie {payload.category}")
     await db.caces_exam_attempts.update_one({"id": attempt_id}, {"$set": {"category": payload.category, "updated_at": now_iso()}})
+    await _journal(user, "caces_examen_categorie", name=attempt.get("student_name"),
+                   status=f"Catégorie {attempt.get('category')} → {payload.category}", attempt_id=attempt_id)
     attempt["category"] = payload.category
     return await _hydrate_attempt(attempt)
 
@@ -510,7 +557,12 @@ async def delete_exam_attempt(attempt_id: str, user: dict = Depends(require_cace
         raise HTTPException(status_code=404, detail="Tentative introuvable")
     if attempt.get("finalized_certificate_id"):
         raise HTTPException(status_code=400, detail="CACES déjà délivré : retirez la catégorie de la carte d'abord")
+    from core.caces_corbeille import archiver
+    archive_id = await archiver(user, "examen", attempt, None, student_name=attempt.get("student_name"))
     await db.caces_exam_attempts.delete_one({"id": attempt_id})
+    await _journal(user, "caces_examen_supprime", name=attempt.get("student_name"), status=f"Examen cat. {attempt.get('category')} supprimé",
+                   note=f"Théorie : {_res(attempt.get('theorie'))}, pratique : {_res(attempt.get('pratique'))} — archive conservée",
+                   attempt_id=attempt_id, archive_id=archive_id)
     return {"ok": True}
 
 
@@ -551,9 +603,13 @@ async def register_external_certificate(payload: CacesExternalCertificateIn, use
     if payload.category not in CACES_CATEGORIES:
         raise HTTPException(status_code=400, detail="Catégorie CACES inconnue")
     try:
-        return await add_external_category(payload.model_dump())
+        res = await add_external_category(payload.model_dump())
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    d = payload.model_dump()
+    await _journal(user, "caces_externe_enregistre", name=d.get("student_name"), status=f"Catégorie {payload.category} (autre OTC)",
+                   note=", ".join(f"{k} : {d[k]}" for k in ("otc_name", "numero_externe", "date_obtention") if d.get(k)) or None)
+    return res
 
 
 @router.get("/certificates/{certificate_id}/categories/{category}/trace")
@@ -594,6 +650,17 @@ async def _store_dossier_photo(dossier_id: str, file: UploadFile) -> dict:
         raise HTTPException(status_code=400, detail="Le fichier doit être une image")
     # Recadrage au format du cadre de la carte, visage centré (services/photo_crop.py).
     data = await asyncio.to_thread(crop_id_photo, data)
+    # Anti-fraude (2026-12-23) : la photo remplacée est gardée à part avant
+    # d'être écrasée (même chemin), avec la date du remplacement.
+    ancien = await db.dossiers.find_one({"id": dossier_id}, {"_id": 0, "id_photo_path": 1, "id_photo_archives": 1})
+    if ancien and ancien.get("id_photo_path"):
+        try:
+            vieux, ct = await get_object(ancien["id_photo_path"])
+            copie = await put_object(f"{APP_NAME}/caces_archives/photos/{dossier_id}_{uuid.uuid4().hex[:8]}.jpg", vieux, ct or "image/jpeg")
+            await db.dossiers.update_one({"id": dossier_id}, {"$set": {"id_photo_archives": (ancien.get("id_photo_archives") or [])
+                                                                     + [{"path": copie["path"], "remplacee_le": now_iso()}]}})
+        except Exception:
+            pass  # photo d'origine illisible : on n'empêche pas l'enregistrement de la nouvelle
     path = f"{APP_NAME}/dossier_photos/{dossier_id}.jpg"
     result = await put_object(path, data, "image/jpeg")
     await db.dossiers.update_one(
@@ -610,16 +677,21 @@ async def upload_my_dossier_photo(dossier_id: str, file: UploadFile = File(...),
     dossier = await db.dossiers.find_one({"id": dossier_id}, {"_id": 0, "student_id": 1})
     if not dossier or dossier.get("student_id") != user["id"]:
         raise HTTPException(status_code=403, detail="Accès refusé")
-    return await _store_dossier_photo(dossier_id, file)
+    res = await _store_dossier_photo(dossier_id, file)
+    await _journal(user, "caces_photo_dossier", name=user.get("name"), status="Photo d'identité envoyée par l'apprenant", dossier_id=dossier_id)
+    return res
 
 
 @router.post("/dossiers/{dossier_id}/photo")
 async def upload_dossier_photo(dossier_id: str, file: UploadFile = File(...), user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
     """Capture sur place par un agent (smartphone de l'agence)."""
-    dossier = await db.dossiers.find_one({"id": dossier_id}, {"_id": 0, "id": 1})
+    dossier = await db.dossiers.find_one({"id": dossier_id}, {"_id": 0, "id": 1, "student_name": 1, "id_photo_path": 1})
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier introuvable")
-    return await _store_dossier_photo(dossier_id, file)
+    res = await _store_dossier_photo(dossier_id, file)
+    await _journal(user, "caces_photo_dossier", name=dossier.get("student_name"), status="Photo d'identité enregistrée",
+                   note="Remplace la photo précédente" if dossier.get("id_photo_path") else None, dossier_id=dossier_id)
+    return res
 
 
 @router.get("/dossiers/{dossier_id}/photo")
@@ -689,3 +761,16 @@ async def public_verify_certificate(certificate_id: str):
     if not certificate:
         raise HTTPException(status_code=404, detail="Certificat introuvable")
     return _public_view(certificate)
+
+
+@router.get("/suppressions/{archive_id}")
+async def lire_archive(archive_id: str, user: dict = Depends(get_current_user)):
+    """État d'avant d'une suppression / d'un remplacement CACES (lien
+    « archive » du journal d'activité) — administrateurs et Admin CACES."""
+    from core.caces_access import est_admin_caces
+    if user.get("role") != "admin" and not est_admin_caces(user):
+        raise HTTPException(status_code=403, detail="Réservé à l'administration")
+    doc = await db.caces_suppressions.find_one({"id": archive_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Archive introuvable")
+    return doc

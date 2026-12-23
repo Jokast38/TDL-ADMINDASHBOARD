@@ -18,6 +18,7 @@ import {
   ArcElement, Tooltip, Legend, Filler,
 } from "chart.js";
 import { Line, Bar, Doughnut } from "react-chartjs-2";
+import JournalCaces from "@/components/caces/JournalCaces";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Tooltip, Legend, Filler);
 
@@ -621,6 +622,9 @@ export default function Activity() {
           </div>
         </Card>
       </div>
+
+      {/* Journal CACES : toutes les manipulations CACES, anti-fraude (2026-12-23) */}
+      <JournalCaces />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Derniers dossiers traités (journal chronologique) */}

@@ -277,6 +277,8 @@ async def deposer_document(sid: str, type: str = Form(...), jour: Optional[str] 
            "testeur_id": user["id"], "testeur_name": user.get("name"), "depose": True, "date": _jour(),
            "path": stored["path"], "created_at": now_iso()}
     await db.caces_documents.insert_one(dict(doc))
+    from routers.caces_exam import journal_caces
+    await journal_caces(user, "caces_document_depose", stage, status=libelle, note=f"Fichier {getattr(file, 'filename', None) or ''}".strip() + (f", jour {j}" if j else ""))
     doc.pop("path")
     return doc
 

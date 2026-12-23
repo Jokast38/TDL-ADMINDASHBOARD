@@ -32,18 +32,17 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from core.caces_access import est_admin_caces
+from core.caces_corbeille import archiver
 from core.caces_grilles import THEMES_THEORIE, score_theorie
 from core.config import PUBLIC_FRONTEND_URL
 from core.database import db
-from core.emails_equipe import mail_equipe
 from core.security import get_current_user
 from core.utils import now_iso
 from routers import caces_exam as ce
 from routers.stages import _stage_animateur_ids
 from services import caces_exam_pdf as pdfs
 from services import caces_r489_pdf as r489
-from services.caces import today_iso
-from services.email_template import render_staff_notification
+from services.caces import compute_attempt_status, today_iso
 from services.push import send_push_to_users
 
 log = logging.getLogger(__name__)
@@ -173,10 +172,67 @@ async def liberer_copie(sid: str, cid: str, user: dict = Depends(get_current_use
     copie = await _copie(stage, cid)
     if _statut(copie) == "termine":
         raise HTTPException(status_code=409, detail="Copie déjà soumise : utilisez la correction pour un rattrapage")
+    e = copie.get("en_ligne") or {}
+    archive_id = await archiver(user, "copie_liberee", {"copie_id": cid, "en_ligne": e}, stage, student_name=copie.get("student_name"))
     await db.caces_theorie_copies.update_one({"id": cid}, {"$set": {"en_ligne": None}})
     await ce.journal_caces(user, "caces_theorie_en_ligne_rattrapage", stage, name=copie.get("student_name"),
-                           status="Copie libérée", note="Le candidat peut reprendre sur un autre appareil")
+                           status="Copie libérée",
+                           note=f"Commencée à {(e.get('debut_le') or '')[11:16]} — le candidat peut reprendre sur un autre appareil",
+                           archive_id=archive_id)
     return {"ok": True}
+
+
+@router.delete("/sessions/{sid}/theorie/copies/{cid}/passage")
+async def supprimer_passage(sid: str, cid: str, user: dict = Depends(get_current_user)):
+    """Supprime le passage du candidat (demande d'Anas du 2026-12-23) : la
+    copie redevient vierge (mêmes questions), le résultat reporté sur ses
+    examens est retiré ; il peut repasser l'épreuve en ligne ou sur papier.
+    Impossible si sa carte CACES® est déjà délivrée.
+
+    Anti-fraude (demande du 2026-12-23) : rien n'est réellement effacé. La
+    copie telle qu'elle était (réponses, note, temps, appareil) et les
+    résultats d'examen d'avant sont archivés dans `caces_suppressions` ; les
+    PDF archivés restent dans les documents de la session, marqués
+    « SUPPRIMÉ » ; le journal d'activité de l'auteur garde la trace."""
+    stage = await ce._stage(sid)
+    ce._require_testeur(user, stage)
+    copie = await _copie(stage, cid)
+    if not copie.get("resultat") and not copie.get("en_ligne"):
+        raise HTTPException(status_code=409, detail="Cette copie n'a pas encore été passée")
+    lies = []
+    if copie.get("student_id"):
+        attempts = await db.caces_exam_attempts.find({"student_id": copie["student_id"]}, {"_id": 0}).to_list(50)
+        lies = [a for a in attempts if (a.get("theorie") or {}).get("copie_id") == cid]
+        if any(compute_attempt_status(a) == "valide" for a in lies):
+            raise HTTPException(status_code=409, detail="Carte CACES® déjà délivrée avec cette théorie : suppression impossible")
+    documents = []
+    if copie.get("student_name"):
+        documents = await db.caces_documents.find({"stage_id": sid, "student_name": copie["student_name"],
+                                                   "type": {"$in": ["resultat_theorie", "copie_theorie"]}}, {"_id": 0}).to_list(50)
+        documents = [d for d in documents if not d.get("supprime")]
+    ancien = copie.get("resultat") or {}
+    archive_id = await archiver(user, "copie_theorie", {
+        "copie": {k: v for k, v in copie.items() if k != "questions"},
+        "examens_avant": [{"id": a["id"], "category": a.get("category"), "theorie": a.get("theorie")} for a in lies],
+        "documents": [d["id"] for d in documents],
+    }, stage, student_name=copie.get("student_name"))
+    fait = {"le": now_iso(), "par_id": user.get("id"), "par_name": user.get("name"), "archive_id": archive_id}
+    for a in lies:
+        await db.caces_exam_attempts.update_one({"id": a["id"]}, {"$set": {"theorie": None, "updated_at": now_iso()}})
+    await db.caces_theorie_copies.update_one({"id": cid}, {"$set": {"resultat": None, "en_ligne": None, "derniere_suppression": fait}})
+    for d in documents:
+        await db.caces_documents.update_one({"id": d["id"]}, {"$set": {
+            "supprime": fait, "titre": f"SUPPRIMÉ le {fait['le'][:10]} par {user.get('name')} — {d.get('titre')}"}})
+    detail = (f"{'Réussie' if ancien.get('passed') else 'Échouée'} — {ancien.get('pct')} %"
+              if ancien.get("pct") is not None else "copie en cours, non soumise")
+    await ce.journal_caces(user, "caces_theorie_copie_supprimee", stage, name=copie.get("student_name"),
+                           status=f"Copie supprimée (était : {detail})",
+                           note=(f"Grille {copie.get('grille')}"
+                                 + (f", source {ancien.get('source')}" if ancien.get("source") else "")
+                                 + (f", temps {duree_fr(ancien.get('duree_secondes'))}" if ancien.get("duree_secondes") is not None else "")
+                                 + f", {len(documents)} PDF marqué(s) supprimé(s) — archive conservée"),
+                           archive_id=archive_id)
+    return {"ok": True, "archive_id": archive_id}
 
 
 # ---------------------------------------------------------------------------
@@ -237,34 +293,14 @@ async def illustration(token: str, name: str):
 
 
 async def _notifier_fin(stage: dict, copie: dict, result: dict, verdict: str, duree: Optional[int]) -> None:
-    """Copie soumise : notification push ET email aux formateurs / testeurs
-    de la session et à l'Admin CACES (email désactivable dans Paramètres →
-    Email, type « caces_theorie_terminee »)."""
+    """Copie soumise : notification push aux formateurs / testeurs de la
+    session et à l'Admin CACES. Plus d'email (demande d'Anas du 2026-12-23 :
+    « ça spam pour rien »)."""
     admins = await db.users.find({"admin_caces": True}, {"_id": 0, "id": 1}).to_list(20)
     ids = list(set(_stage_animateur_ids(stage)) | {u["id"] for u in admins})
     nom = copie.get("student_name") or "Un candidat"
     resume = f"{verdict} ({result['bonnes']}/{result['total']}) en {duree_fr(duree)}"
     await send_push_to_users(ids, "Théorie CACES terminée", f"{nom} : {resume}", "/espace-animateur")
-    destinataires = await db.users.find({"id": {"$in": ids}}, {"_id": 0, "name": 1, "email": 1, "active": 1}).to_list(50)
-    themes = "".join(
-        f"<li>{v['label']} : {v['bonnes']}/{v['total']} ({v['pct']} %)</li>" for v in result["par_theme"].values() if v.get("total"))
-    couleur = "#0B7238" if result["passed"] else "#b91c1c"
-    for u in destinataires:
-        if not u.get("email") or u.get("active") is False:
-            continue
-        await mail_equipe(
-            "caces_theorie_terminee", u["email"], f"Théorie CACES terminée — {nom} : {verdict}",
-            render_staff_notification(
-                f"<p>Bonjour {u.get('name', '')},</p>"
-                f"<p><b>{nom}</b> vient de terminer l'épreuve théorique en ligne "
-                f"({stage.get('formation_titre') or 'CACES'}{', ' + stage['lieu_ville'] if stage.get('lieu_ville') else ''}).</p>"
-                f"<p style=\"font-size:18px;color:{couleur}\"><b>{verdict}</b> — {result['bonnes']}/{result['total']} bonnes réponses</p>"
-                f"<p>Temps passé : <b>{duree_fr(duree)}</b> (grille {copie.get('grille')}).</p>"
-                f"<ul>{themes}</ul>"
-                "<p>Un rattrapage reste possible depuis l'onglet Théorie de la session (« Rattrapage / correction »).</p>",
-                "Voir la session", f"{PUBLIC_FRONTEND_URL}/espace-animateur",
-            ),
-        )
 
 
 def _duree(debut: Optional[str], fin: str) -> Optional[int]:
@@ -283,7 +319,9 @@ def duree_fr(secondes: Optional[int]) -> str:
 
 @router.post("/theorie-en-ligne/{token}/soumettre")
 async def soumettre(token: str, payload: SoumettreIn):
-    """Correction immédiate de la copie ; le candidat voit son résultat."""
+    """Correction immédiate de la copie. Le candidat ne voit PAS son résultat
+    (demande d'Anas du 2026-12-23) : seulement « copie enregistrée » ; la note
+    est pour le testeur et l'Admin CACES."""
     stage = await _stage_par_token(token)
     copie = await _copie(stage, payload.copie_id)
     e = copie.get("en_ligne") or {}
@@ -328,7 +366,4 @@ async def soumettre(token: str, payload: SoumettreIn):
         await _notifier_fin(stage, copie, result, verdict, duree)
     except Exception as e:  # la copie du candidat est enregistrée quoi qu'il arrive
         log.warning(f"théorie en ligne : notification non envoyée pour la copie {copie['id']} — {e}")
-    return {"nom": copie.get("student_name"), "passed": result["passed"], "pct": result["pct"], "bonnes": result["bonnes"],
-            "total": result["total"], "duree_secondes": duree, "sans_reponse": result["sans_reponse"],
-            "par_theme": [{"label": v["label"], "bonnes": v["bonnes"], "total": v["total"], "pct": v["pct"]}
-                          for v in result["par_theme"].values() if v["total"]]}
+    return {"ok": True, "nom": copie.get("student_name")}

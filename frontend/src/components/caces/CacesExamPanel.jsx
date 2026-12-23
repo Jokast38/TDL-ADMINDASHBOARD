@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { FilePdf, Lock, LockOpen, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive, Users } from "@phosphor-icons/react";
+import { FilePdf, Lock, LockOpen, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive, Users, Trash } from "@phosphor-icons/react";
 import CorrigerIdentite from "@/components/caces/CorrigerIdentite";
 import TheorieEnLigneCard, { EnLigneSuivi } from "@/components/caces/TheorieEnLigne";
 import { formatDateFR } from "@/lib/dateFormat";
@@ -102,6 +102,22 @@ export default function CacesExamPanel({ stage }) {
       load();
     } catch (e) {
       toast.error(await errorDetail(e, "Changement impossible"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Supprimer entièrement le passage d'un candidat (demande d'Anas du 2026-12-23) :
+  // réponses, note, temps et PDF archivés ; la copie redevient vierge.
+  const supprimerCopie = async (c) => {
+    if (!window.confirm(`Supprimer entièrement la copie de ${c.student_name} ? Ses réponses, sa note, son temps et les PDF archivés de cette copie seront effacés. Il pourra repasser l'épreuve (en ligne ou sur papier).`)) return;
+    setBusy(true);
+    try {
+      await api.delete(`/caces/sessions/${stage.id}/theorie/copies/${c.copie.id}/passage`);
+      toast.success("Copie supprimée");
+      load();
+    } catch (e) {
+      toast.error(await errorDetail(e, "Suppression impossible"));
     } finally {
       setBusy(false);
     }
@@ -286,6 +302,12 @@ export default function CacesExamPanel({ stage }) {
                     {isTesteur && c.copie && (
                       <Button size="sm" variant="outline" onClick={() => setCorrecting(c)} data-testid={`caces-correct-${c.inscription_id}`}>
                         {r ? (r.source === "en_ligne" ? "Rattrapage / correction" : "Modifier la correction") : "Corriger la copie"}
+                      </Button>
+                    )}
+                    {isTesteur && (r || c.copie?.en_ligne?.debut_le) && (
+                      <Button size="sm" variant="ghost" disabled={busy} className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => supprimerCopie(c)} data-testid={`caces-supprimer-copie-${c.inscription_id}`}>
+                        <Trash size={14} className="mr-1" /> Supprimer la copie
                       </Button>
                     )}
                   </div>

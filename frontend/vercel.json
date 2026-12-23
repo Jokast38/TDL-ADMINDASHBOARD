@@ -572,6 +572,56 @@
       ],
       "destination": "https://www.tdl-formation.fr/:path*",
       "statusCode": 301
+    },
+    {
+      "source": "/stage-recuperation-points-guide/",
+      "destination": "https://www.tdl-formation.fr/blog/stage-recuperation-de-point-guide-definitif-2026",
+      "statusCode": 301
+    },
+    {
+      "source": "/stage-recuperation-points-guide",
+      "destination": "https://www.tdl-formation.fr/blog/stage-recuperation-de-point-guide-definitif-2026",
+      "statusCode": 301
+    },
+    {
+      "source": "/creer-entreprise-vtc-etapes/",
+      "destination": "https://www.tdl-formation.fr/blog/creer-son-entreprise-vtc-les-etapes-administratives",
+      "statusCode": 301
+    },
+    {
+      "source": "/creer-entreprise-vtc-etapes",
+      "destination": "https://www.tdl-formation.fr/blog/creer-son-entreprise-vtc-les-etapes-administratives",
+      "statusCode": 301
+    },
+    {
+      "source": "/reussir-examen-vtc-conseils/",
+      "destination": "https://www.tdl-formation.fr/blog/reviser-examen-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/reussir-examen-vtc-conseils",
+      "destination": "https://www.tdl-formation.fr/blog/reviser-examen-vtc",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-taxi-vs-vtc/",
+      "destination": "https://www.tdl-formation.fr/blog/formation-taxi-vs-vtc-quelle-carriere-choisir",
+      "statusCode": 301
+    },
+    {
+      "source": "/formation-taxi-vs-vtc",
+      "destination": "https://www.tdl-formation.fr/blog/formation-taxi-vs-vtc-quelle-carriere-choisir",
+      "statusCode": 301
+    },
+    {
+      "source": "/devenir-chauffeur-vtc-guide/",
+      "destination": "https://www.tdl-formation.fr/blog/comment-devenir-chauffeur-vtc-en-france-le-guide-complet",
+      "statusCode": 301
+    },
+    {
+      "source": "/devenir-chauffeur-vtc-guide",
+      "destination": "https://www.tdl-formation.fr/blog/comment-devenir-chauffeur-vtc-en-france-le-guide-complet",
+      "statusCode": 301
     }
   ],
   "rewrites": [

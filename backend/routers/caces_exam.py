@@ -233,6 +233,14 @@ async def journal_caces(user: dict, action: str, stage: Optional[dict], **meta) 
                      {k: v for k, v in meta.items() if v is not None})
 
 
+def _avant(r: Optional[dict]) -> str:
+    """Résultat précédent pour le journal (« avant : Réussie 85 % »)."""
+    if not r:
+        return "aucun"
+    note = f" {r['pct']} %" if r.get("pct") is not None else (f" {r['total']}/100" if r.get("total") is not None else "")
+    return f"{'Réussie' if r.get('passed') else 'Échouée'}{note}" + (f" ({r['date']})" if r.get("date") else "")
+
+
 async def theorie_reussie_recente(student_id: str) -> Optional[dict]:
     """Dernière épreuve théorique réussie sur copie papier, pour la reporter
     sur un nouvel examen de catégorie (bénéfice de la théorie 12 mois,
@@ -401,6 +409,19 @@ async def question_illustration(name: str, user: dict = Depends(get_current_user
 
 
 async def _save_grille(numero: str, questions: List[dict], user: dict) -> None:
+    """Toute modification de la banque (saisie, import, grilles officielles)
+    passe ici : l'ancienne grille est archivée et le journal dit combien de
+    réponses attendues ont changé (anti-fraude, 2026-12-23)."""
+    from core.caces_corbeille import archiver
+    ancienne = await db.caces_theorie_grilles.find_one({"numero": numero}, {"_id": 0})
+    archive_id = await archiver(user, "grille_remplacee", ancienne, None, numero=numero) if ancienne and ancienne.get("questions") else None
+    avant = {(q.get("enonce") or "").strip(): q.get("reponse") for q in (ancienne or {}).get("questions") or []}
+    changees = sum(1 for q in questions if (q.get("enonce") or "").strip() in avant and avant[(q.get("enonce") or "").strip()] != q.get("reponse"))
+    nouvelles = sum(1 for q in questions if (q.get("enonce") or "").strip() not in avant)
+    await journal_caces(user, "caces_banque_modifiee", None, title=f"Grille {numero}", status=f"Grille {numero} enregistrée",
+                        note=f"{len(questions)} question(s), {nouvelles} nouvelle(s) ou reformulée(s), {changees} réponse(s) attendue(s) changée(s)"
+                        + (f" — avant : {len(ancienne['questions'])} question(s), archive conservée" if archive_id else ""),
+                        archive_id=archive_id)
     await db.caces_theorie_grilles.update_one(
         {"numero": numero},
         {"$set": {"numero": numero, "questions": questions, "updated_at": now_iso(), "updated_by": user.get("name")}},
@@ -454,7 +475,14 @@ async def revue_question(numero: str, qid: str, payload: RevueIn, user: dict = D
         raise HTTPException(status_code=404, detail="Question introuvable (modifiée entre-temps ?) — rechargez la page")
     rid = f"{numero}:{qid}"
     if payload.statut is None:
+        ancienne = await db.caces_question_reviews.find_one({"id": rid}, {"_id": 0})
         await db.caces_question_reviews.delete_one({"id": rid})
+        if ancienne:
+            from core.caces_corbeille import archiver
+            archive_id = await archiver(user, "revue_retiree", ancienne, None, numero=numero)
+            await journal_caces(user, "caces_revue_question", None, title=f"Grille {numero}", status="Avis retiré",
+                                note=f"Q{q.get('numero') or ''} : {(q.get('enonce') or '')[:120]} (était : {ancienne.get('statut')})",
+                                archive_id=archive_id)
         return {"qid": qid, "revue": None}
     if payload.statut not in REVUE_STATUTS:
         raise HTTPException(status_code=400, detail="Statut inconnu")
@@ -464,6 +492,9 @@ async def revue_question(numero: str, qid: str, payload: RevueIn, user: dict = D
     revue = {"id": rid, "numero": numero, "qid": qid, "statut": payload.statut, "commentaire": commentaire,
              "enonce": q["enonce"], "by_id": user["id"], "by_name": user.get("name", ""), "at": now_iso()}
     await db.caces_question_reviews.update_one({"id": rid}, {"$set": revue}, upsert=True)
+    await journal_caces(user, "caces_revue_question", None, title=f"Grille {numero}",
+                        status={"valide": "Validée", "a_corriger": "À corriger", "a_revoir": "À revoir"}.get(payload.statut, payload.statut),
+                        note=f"Q{q.get('numero') or ''} : {(q.get('enonce') or '')[:120]}" + (f" — {commentaire}" if commentaire else ""))
     return {"qid": qid, "revue": revue}
 
 
@@ -499,6 +530,8 @@ async def envoyer_revue(user: dict = Depends(get_current_user)):
         await send_email(e["email"], f"CACES : revue des questions par {user.get('name', '')} ({total['a_corriger']} à corriger)", body)
     await db.caces_revue_envois.insert_one({"id": str(uuid.uuid4()), "by_id": user["id"], "by_name": user.get("name"),
                                             "at": now_iso(), **total})
+    await journal_caces(user, "caces_revue_envoyee", None, status=f"{total['a_corriger']} à corriger",
+                        note=f"{total['valide']} validée(s), {total['a_revoir']} à revoir — récapitulatif à {len(equipe)} destinataire(s)")
     return {**total, "destinataires": len(equipe)}
 
 
@@ -1020,6 +1053,11 @@ async def correct_paper(sid: str, cid: str, payload: CorrectionIn, user: dict = 
         result.update({"source": "en_ligne", "duree_secondes": en_ligne.get("duree_secondes")})
     if payload.reponses is not None:
         result["reponses"] = {r489.qkey(q): payload.reponses.get(r489.qkey(q)) for q in copie["questions"]}
+    archive_id = None
+    if copie.get("resultat"):  # correction modifiée / rattrapage : l'ancienne est gardée (anti-fraude, 2026-12-23)
+        from core.caces_corbeille import archiver
+        archive_id = await archiver(user, "correction_remplacee", {"copie_id": cid, "resultat": copie["resultat"]}, stage,
+                                    student_name=copie.get("student_name"))
     await db.caces_theorie_copies.update_one({"id": cid}, {"$set": {"resultat": result}})
     if copie.get("student_id"):
         await _apply_result(copie["student_id"], None, "theorie", {
@@ -1034,7 +1072,9 @@ async def correct_paper(sid: str, cid: str, payload: CorrectionIn, user: dict = 
                        copie_corrigee_pdf({**copie, "resultat": result}, stage), student_name=copie.get("student_name"))
     await journal_caces(user, "caces_copie_corrigee", stage, name=copie.get("student_name"),
                         status=f"{'Réussie' if result['passed'] else 'Échouée'} — {result['pct']} %",
-                        note=f"Grille {copie.get('grille')}" + (f", rattrapage(s) : {', '.join(map(str, rattrapages))}" if rattrapages else ""))
+                        note=f"Grille {copie.get('grille')}" + (f", rattrapage(s) : {', '.join(map(str, rattrapages))}" if rattrapages else "")
+                        + (f" — avant : {_avant(copie['resultat'])}" if copie.get("resultat") else ""),
+                        archive_id=archive_id)
     return result
 
 
@@ -1123,6 +1163,7 @@ async def record_practical(sid: str, payload: PratiqueIn, user: dict = Depends(g
         }
         await db.caces_exam_attempts.insert_one(dict(attempt))
 
+    pratique_avant = (attempt or {}).get("pratique")
     evaluation = {
         "id": str(uuid.uuid4()), "stage_id": sid, "inscription_id": cand["inscription_id"], "student_id": cand["student_id"],
         "student_name": cand.get("student_name"), "category": payload.category, "notes": payload.notes,
@@ -1146,7 +1187,8 @@ async def record_practical(sid: str, payload: PratiqueIn, user: dict = Depends(g
     temps = evaluation["temps"]
     await journal_caces(user, "caces_pratique_notee", stage, name=cand.get("student_name"),
                         status=f"Cat. {payload.category} {'réussie' if score['passed'] else 'échouée'} — {score['total']}/100" + (f" (temps max dépassé : {', '.join(score['temps_depasses'])})" if score['temps_depasses'] else ""),
-                        note=", ".join(f"{k} = {temps[k]}" for k in ("T1", "T2", "T3") if temps.get(k)) or None)
+                        note=(", ".join(f"{k} = {temps[k]}" for k in ("T1", "T2", "T3") if temps.get(k)) or "")
+                        + (f" — avant : {_avant(pratique_avant)}" if pratique_avant else "") or None)
     evaluation.pop("notes", None)
     return evaluation
 

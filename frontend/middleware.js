@@ -64,6 +64,11 @@ const ANCIENNES_ADRESSES = [
   "/formation-taxi-initiale-programme",
   "/formation-taxi-guide-complet",
   "/licence-ads-taxi",
+  "/stage-recuperation-points-guide",
+  "/creer-entreprise-vtc-etapes",
+  "/reussir-examen-vtc-conseils",
+  "/formation-taxi-vs-vtc",
+  "/devenir-chauffeur-vtc-guide",
 ];
 for (const a of ANCIENNES_ADRESSES) PAGES_FIXES.add(a);
 

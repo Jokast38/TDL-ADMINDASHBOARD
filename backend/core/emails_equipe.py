@@ -35,7 +35,6 @@ EMAILS_EQUIPE = [
     ("Sessions et formateurs", [
         ("sous_effectif", "Alerte sous-effectif d'une session", "10 jours avant, moins de 10 inscrits."),
         ("session_complete", "Session marquée complète", ""),
-        ("caces_theorie_terminee", "Théorie CACES en ligne terminée par un candidat", "À chaque copie soumise : note et temps passé, aux formateurs de la session et à l'Admin CACES."),
         ("reouverture_emargement", "Demande de réouverture d'un émargement", "Envoyé à l'Admin CACES (sessions CACES) ou aux responsables, pour qu'il accorde ou refuse."),
         ("dossier_formateur_retard", "Dossier formateur en retard", ""),
         ("planning_formateurs", "Formateurs sans dates choisies", "Récap envoyé avec la relance hebdomadaire."),

@@ -43,7 +43,9 @@ def _png() -> bytes:
 def env(monkeypatch):
     db = _Db()
     store = {"photo.png": _png()}
-    for mod in (ce, cc, caces_router, caces_service):
+    import core.caces_corbeille as corbeille
+    import services.activity as activity
+    for mod in (ce, cc, caces_router, caces_service, corbeille, activity):
         monkeypatch.setattr(mod, "db", db)
 
     async def put(path, data, _ct):
@@ -155,6 +157,7 @@ def test_modification_des_categories_par_l_equipe(env):
     run(cc.declarer("s1", "i1", cc.DeclarationIn(resultats={"3": "admis"}), TESTEUR))
     cert = db.caces_certificates.docs[0]
     numero_3 = cert["categories"][0]["numero_caces"]
+    avant = [dict(c) for c in cert["categories"]]
     out = run(caces_router.set_certificate_categories(cert["id"], CacesCategoriesIn(categories=[
         CacesCategoryEntryIn(category="3"),
         CacesCategoryEntryIn(category="1B", date_obtention="2026-11-25", testeur_name="Anas"),
@@ -162,6 +165,11 @@ def test_modification_des_categories_par_l_equipe(env):
     cats = {c["category"]: c for c in out["categories"]}
     assert cats["3"]["numero_caces"] == numero_3 and cats["3"]["exam_attempt_id"]
     assert cats["1B"]["numero_caces"].startswith("C1B.")
+    # Anti-fraude (2026-12-23) : carte d'avant archivée, avant → après dans le journal de l'auteur.
+    archive = next(a for a in db.caces_suppressions.docs if a["type"] == "carte_categories")
+    assert archive["objet"]["categories"] == avant and archive["par_name"] == ADMIN["name"]
+    log = next(x for x in db.activity_log.docs if x["action"] == "caces_carte_categories")
+    assert log["user_name"] == ADMIN["name"] and "1B" in log["meta"]["note"] and log["meta"]["archive_id"] == archive["id"]
     with pytest.raises(HTTPException):
         run(caces_router.set_certificate_categories(cert["id"], CacesCategoriesIn(categories=[]), ADMIN))
     # Carte créée à la main pour le 2e candidat (examen fait sur papier).
@@ -171,6 +179,7 @@ def test_modification_des_categories_par_l_equipe(env):
     with pytest.raises(HTTPException):
         run(caces_router.create_certificate(caces_router.CacesCertificateCreateIn(
             dossier_id="d2", categories=[CacesCategoryEntryIn(category="3")]), ADMIN))
+    assert any(x["action"] == "caces_carte_creee" for x in db.activity_log.docs)
 
 
 def test_echeance_cinq_ans_moins_un_jour():
@@ -187,3 +196,24 @@ def test_nom_du_testeur_nom_prenom():
     assert nom_prenom("Marc Leroy") == "LEROY Marc"
     assert nom_prenom("Jean-Marc DE LA TOUR") == "DE LA TOUR Jean-Marc"
     assert nom_prenom("Anas") == "Anas" and nom_prenom(None) == ""
+
+
+def test_saisie_manuelle_et_suppression_tracees(env):
+    """Anti-fraude (2026-12-23) : résultat saisi à la main et examen supprimé
+    restent dans le journal de l'auteur, l'examen supprimé est archivé."""
+    from models.caces import CacesExamAttemptIn, CacesTheorieResultIn
+    db, _ = env
+    att = run(caces_router.create_exam_attempt(CacesExamAttemptIn(student_id="u2", student_name="Candidat 2", category="5"), ADMIN))
+    run(caces_router.record_theorie_result(att["id"], CacesTheorieResultIn(passed=False, date="2026-12-01"), ADMIN))
+    run(caces_router.record_theorie_result(att["id"], CacesTheorieResultIn(passed=True, date="2026-12-02"), ADMIN))
+    saisies = [x for x in db.activity_log.docs if x["action"] == "caces_resultat_saisi"]
+    assert len(saisies) == 2 and "avant : Échouée (2026-12-01)" in saisies[1]["meta"]["note"]
+    run(caces_router.delete_exam_attempt(att["id"], ADMIN))
+    assert not any(a["id"] == att["id"] for a in db.caces_exam_attempts.docs)
+    archive = next(a for a in db.caces_suppressions.docs if a["type"] == "examen")
+    assert archive["objet"]["id"] == att["id"] and archive["objet"]["theorie"]["passed"] is True
+    log = next(x for x in db.activity_log.docs if x["action"] == "caces_examen_supprime")
+    assert log["user_name"] == "Admin" and log["meta"]["archive_id"] == archive["id"] and log["meta"]["name"] == "Candidat 2"
+    assert run(caces_router.lire_archive(archive["id"], ADMIN))["objet"]["category"] == "5"
+    with pytest.raises(HTTPException):
+        run(caces_router.lire_archive(archive["id"], {"id": "x", "role": "animateur"}))

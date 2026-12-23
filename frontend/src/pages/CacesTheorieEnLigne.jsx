@@ -3,13 +3,13 @@ import { useParams } from "react-router-dom";
 import { api, API } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CheckCircle, XCircle, CaretLeft, CaretRight, Timer, UserCircle } from "@phosphor-icons/react";
+import { CheckCircle, CaretLeft, CaretRight, Timer, UserCircle } from "@phosphor-icons/react";
 import { formatDateFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
 
 // Épreuve théorique CACES® R.489 en ligne (2026-12-22) : ouverte par le QR
 // code du testeur. Le candidat choisit son nom, répond VRAI / FAUX aux
-// questions de sa copie et voit son résultat à la soumission. Les réponses
+// questions de sa copie ; à la soumission il ne voit PAS sa note. Les réponses
 // restent sur l'appareil (localStorage) jusqu'à la soumission : un
 // rechargement de page ne perd rien. Backend : routers/caces_theorie_en_ligne.py.
 
@@ -109,26 +109,18 @@ export default function CacesTheorieEnLigne() {
   if (erreur) return <Cadre><p className="text-center text-gray-600 py-16">{erreur}</p></Cadre>;
   if (!session) return <Cadre><p className="text-center text-gray-400 py-16">Chargement…</p></Cadre>;
 
+  // Fin d'épreuve : AUCUN résultat montré au candidat (demande d'Anas du
+  // 2026-12-23) — la note est pour le testeur et l'Admin CACES.
   if (resultat) {
     return (
       <Cadre session={session}>
-        <div className={`rounded-lg p-6 text-center ${resultat.passed ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`} data-testid="theorie-resultat">
-          {resultat.passed ? <CheckCircle size={56} className="mx-auto" weight="fill" /> : <XCircle size={56} className="mx-auto" weight="fill" />}
-          <p className="text-sm mt-2">{resultat.nom}</p>
-          <p className="font-display text-3xl font-bold mt-1">{resultat.passed ? "Épreuve réussie" : "Épreuve non réussie"}</p>
-          <p className="text-5xl font-bold mt-3">{resultat.pct} %</p>
-          <p className="text-sm mt-1">{resultat.bonnes} bonne(s) réponse(s) sur {resultat.total}{resultat.duree_secondes != null ? ` · en ${duree(resultat.duree_secondes)}` : ""}</p>
+        <div className="rounded-lg p-6 text-center bg-green-50 text-green-800" data-testid="theorie-resultat">
+          <CheckCircle size={56} className="mx-auto" weight="fill" />
+          {resultat.nom && <p className="text-sm mt-2">{resultat.nom}</p>}
+          <p className="font-display text-2xl font-bold mt-1">Copie envoyée</p>
+          <p className="text-sm mt-2">Votre épreuve théorique est terminée et enregistrée.</p>
         </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-2">
-          <p className="font-medium text-sm">Détail par thème (50 % minimum dans chaque thème, 70 % au total)</p>
-          {resultat.par_theme.map((t) => (
-            <div key={t.label} className="flex justify-between text-sm">
-              <span>{t.label}</span>
-              <span className={t.pct >= 50 ? "text-green-700" : "text-red-600"}>{t.bonnes}/{t.total} ({t.pct} %)</span>
-            </div>
-          ))}
-        </div>
-        <p className="text-xs text-gray-500 text-center">Résultat enregistré. Le testeur peut encore le revoir. Vous pouvez rendre l'appareil.</p>
+        <p className="text-xs text-gray-500 text-center">Vous pouvez rendre l'appareil.</p>
       </Cadre>
     );
   }

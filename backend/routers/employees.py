@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
@@ -927,7 +928,7 @@ async def employees_activity_by_day(days: int = 14, user: dict = Depends(require
 @router.get("/employees/activity-log")
 async def employees_activity_log(
     user_id: str = None, action: str = None, date_from: str = None, date_to: str = None,
-    page: int = 1, page_size: int = 50,
+    page: int = 1, page_size: int = 50, famille: str = None, q: str = None,
     user: dict = Depends(require_role("admin", *ROLES_TEAM_MGMT, "responsable_admission")),
 ):
     """Journal chronologique réel ("qui a fait quoi, quand") — distinct des
@@ -944,6 +945,12 @@ async def employees_activity_log(
         # « Inscriptions »... de la page d'activité d'un employé).
         actions = [a.strip() for a in action.split(",") if a.strip()]
         query["action"] = actions[0] if len(actions) == 1 else {"$in": actions}
+    elif famille == "caces":
+        # Journal CACES de la page Activité (anti-fraude, 2026-12-23) : toutes
+        # les manipulations CACES de toute l'équipe, formateurs compris.
+        query["action"] = {"$regex": "^(caces_|emargement_reouverture|inscription_identite_corrigee)"}
+    if q and q.strip():
+        query["meta.name"] = {"$regex": re.escape(q.strip()), "$options": "i"}
     if date_from or date_to:
         # Journées de Paris (2026-12-09), pas de minuit à minuit UTC.
         query["at"] = plage_jours(date_from, date_to)

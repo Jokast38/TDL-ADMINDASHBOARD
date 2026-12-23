@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CaretLeft, Clock, ListChecks, PhoneCall, FolderOpen, CaretDown, CaretRight, ArrowSquareOut, NotePencil, UserPlus, FilePdf } from "@phosphor-icons/react";
 import { formatDateLongFR, formatDateFR, formatDateTimeFR, jourParis, heureParis } from "@/lib/dateFormat";
 import SessionInscrit from "@/components/SessionInscrit";
+import { CACES_ACTION_LABELS, CACES_ACTIONS } from "@/lib/cacesJournal";
 import { toast } from "sonner";
 
 // Même vocabulaire que Activity.jsx — gardé synchronisé manuellement (petit
@@ -56,6 +57,7 @@ const ACTION_META = {
   caces_theorie_en_ligne_fermee: { label: "CACES — théorie en ligne fermée", icon: ListChecks, color: "#6b7280" },
   caces_theorie_en_ligne_soumise: { label: "CACES — théorie passée en ligne", icon: ListChecks, color: "#0B7238" },
   caces_theorie_en_ligne_rattrapage: { label: "CACES — rattrapage d'une copie en ligne", icon: ListChecks, color: "#c2410c" },
+  caces_theorie_copie_supprimee: { label: "CACES — copie théorique supprimée", icon: ListChecks, color: "#b91c1c" },
   caces_adequation: { label: "CACES — examen d'adéquation", icon: ListChecks, color: "#c2410c" },
   caces_declaration: { label: "CACES — résultats déclarés", icon: ListChecks, color: "#c2410c" },
   caces_carte_infos: { label: "CACES — infos de la carte", icon: NotePencil, color: "#c2410c" },
@@ -71,6 +73,11 @@ const ACTION_META = {
   admin_caces_retire: { label: "Rôle Admin CACES retiré", icon: UserPlus, color: "#6b21a8" },
 };
 
+// Actions CACES sans entrée ci-dessus (journal anti-fraude, 2026-12-23).
+for (const [k, label] of Object.entries(CACES_ACTION_LABELS)) {
+  if (!ACTION_META[k]) ACTION_META[k] = { label: `CACES — ${label.charAt(0).toLowerCase()}${label.slice(1)}`, icon: ListChecks, color: "#0B7238" };
+}
+
 // Filtres du journal (2026-11-26) : « Notes » pour relire ce que la personne a écrit.
 const FILTRES = [
   ["", "Toutes les actions"],
@@ -78,7 +85,7 @@ const FILTRES = [
   ["inscription_creee,paiement_lien_envoye,dossier_traite,inscription_caces_categories,inscription_cas_stage,inscription_ajout_session_passee,caces_carte_envoyee", "Inscriptions & paiements"],
   ["lead_contacte,lead_qualifie,lead_cree,lead_assigne,lead_pipeline_status,appel,appel_attribue", "Prospects & appels"],
   ["rappel_traite,rappel_tentative,rappel_planifie,rappel_pris_en_charge,rdv_appel_cree,rdv_note", "Rappels & RDV"],
-  ["caces_questionnaires_generes,caces_grille_mois,caces_copie_corrigee,caces_pratique_notee,caces_adequation,caces_declaration,caces_carte_infos,caces_photo_carte,caces_carte_generee,caces_cartes_fenetre,caces_document_telecharge,caces_date_examen,caces_examen_debloque,caces_examen_rebloque,caces_carte_envoyee,inscription_identite_corrigee,emargement_reouverture_demandee,emargement_reouverture_accordee,emargement_reouverture_refusee,caces_theorie_en_ligne_ouverte,caces_theorie_en_ligne_fermee,caces_theorie_en_ligne_soumise,caces_theorie_en_ligne_rattrapage", "CACES"],
+  [CACES_ACTIONS.join(","), "CACES"],
 ];
 
 function actionMeta(action) {

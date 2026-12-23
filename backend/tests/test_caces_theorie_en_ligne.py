@@ -1,6 +1,6 @@
 """Théorie CACES en ligne : lien / QR code, le candidat choisit son nom,
-répond et voit son résultat ; notification et rattrapage par le testeur
-(demande du 2026-12-22)."""
+répond sans voir son résultat (2026-12-23) ; notification push (plus
+d'email), rattrapage et suppression de la copie par le testeur."""
 import os
 import sys
 
@@ -31,13 +31,6 @@ def online(env, monkeypatch):
         pushes.append({"ids": sorted(ids), "title": title, "body": body})
         return len(ids)
     monkeypatch.setattr(tel, "send_push_to_users", push)
-    mails = []
-
-    async def mail(cle, to, subject, html, **kw):
-        mails.append({"cle": cle, "to": to, "subject": subject, "html": html})
-        return {"status": "sent"}
-    monkeypatch.setattr(tel, "mail_equipe", mail)
-    db.mails = mails
     # Grille officielle (numérotée comme le PDF d'origine) : seule possible en ligne.
     db.caces_theorie_grilles.docs[:] = [{"numero": "1", "questions": r489.official_questions("1")}]
     db.users.docs.append({"id": "anas", "name": "Anas", "admin_caces": True, "email": "anas@x.fr"})
@@ -80,18 +73,16 @@ def test_parcours_candidat_resultat_notification_rattrapage(online):
     for k in fausses:
         rep[k] = not rep[k]
     res = run(tel.soumettre(token, tel.SoumettreIn(copie_id=c1, cle=q["cle"], reponses=rep)))
-    assert res["pct"] == 80.0 and res["passed"] is False and res["bonnes"] == 80 and res["duree_secondes"] is not None
-    assert "reponse" not in str(res["par_theme"])
+    # Le candidat n'a aucune information sur sa note.
+    assert res == {"ok": True, "nom": "Candidat 1"}
+    resultat = next(c for c in db.caces_theorie_copies.docs if c["id"] == c1)["resultat"]
+    assert resultat["pct"] == 80.0 and resultat["passed"] is False and resultat["duree_secondes"] is not None
     with pytest.raises(HTTPException) as e:  # pas de deuxième passage
         run(tel.soumettre(token, tel.SoumettreIn(copie_id=c1, cle=q["cle"], reponses=rep)))
     assert e.value.status_code == 409
     # Notification aux testeurs de la session et à l'Admin CACES.
     assert pushes[-1]["ids"] == ["anas", "f1", "t1"] and "Candidat 1" in pushes[-1]["body"]
     assert any(x["action"] == "caces_theorie_en_ligne_soumise" for x in db.activity_log.docs)
-    # Email aussi : formateurs de la session et Admin CACES (t1 n'a pas d'email ici).
-    assert sorted(m["to"] for m in db.mails) == ["anas@x.fr", "f1@x.fr"]
-    assert db.mails[0]["cle"] == "caces_theorie_terminee" and "Candidat 1" in db.mails[0]["subject"]
-    assert "80/100" in db.mails[0]["html"] and "Temps passé" in db.mails[0]["html"]
     st = run(ce.session_exam_state("s1", TESTEUR))
     cand = next(c for c in st["candidats"] if c["inscription_id"] == "i1")
     assert cand["copie"]["en_ligne"]["soumis_le"] and "cle" not in cand["copie"]["en_ligne"]
@@ -103,7 +94,44 @@ def test_parcours_candidat_resultat_notification_rattrapage(online):
     numeros = [i for i, x in enumerate(copie["questions"], start=1) if r489.qkey(x) in fausses]
     corr = run(ce.correct_paper("s1", c1, ce.CorrectionIn(reponses=rep, rattrapages=numeros[:10]), TESTEUR))
     assert corr["pct"] == 90.0 and corr["rattrapages"] == numeros[:10] and corr["source"] == "en_ligne"
-    assert corr["duree_secondes"] == res["duree_secondes"]
+    assert corr["duree_secondes"] == resultat["duree_secondes"]
+
+
+def test_suppression_copie(online):
+    db, _pushes = online
+    run(tel.ouvrir_fermer("s1", tel.EnLigneIn(active=True), TESTEUR))
+    token = db.stages.docs[0]["theorie_en_ligne"]["token"]
+    c1 = run(tel.page_candidat(token))["candidats"][0]["copie_id"]
+    with pytest.raises(HTTPException) as e:  # rien à supprimer
+        run(tel.supprimer_passage("s1", c1, TESTEUR))
+    assert e.value.status_code == 409
+    q = run(tel.commencer(token, tel.CommencerIn(copie_id=c1), _Req()))
+    copie = next(c for c in db.caces_theorie_copies.docs if c["id"] == c1)
+    sid = copie.get("student_id")
+    assert sid
+    db.caces_exam_attempts.docs.append({"id": "att1", "student_id": sid, "category": "3", "theorie": None, "pratique": None})
+    run(tel.soumettre(token, tel.SoumettreIn(copie_id=c1, cle=q["cle"], reponses=_bonnes(copie))))
+    if sid:
+        assert any((a.get("theorie") or {}).get("copie_id") == c1 for a in db.caces_exam_attempts.docs if a["student_id"] == sid)
+    assert any(d["type"] == "resultat_theorie" for d in db.caces_documents.docs)
+
+    run(tel.supprimer_passage("s1", c1, TESTEUR))
+    copie = next(c for c in db.caces_theorie_copies.docs if c["id"] == c1)
+    assert copie["resultat"] is None and copie["en_ligne"] is None and copie["questions"]
+    # Anti-fraude : rien n'est effacé — PDF marqués « SUPPRIMÉ », copie d'avant archivée.
+    pdfs_copie = [d for d in db.caces_documents.docs if d["type"] in ("resultat_theorie", "copie_theorie")]
+    assert pdfs_copie and all(d.get("supprime") and d["titre"].startswith("SUPPRIMÉ") for d in pdfs_copie)
+    archive = db.caces_suppressions.docs[-1]
+    assert archive["type"] == "copie_theorie" and archive["par_name"] == TESTEUR["name"]
+    assert archive["objet"]["copie"]["resultat"]["pct"] == 100.0 and archive["objet"]["examens_avant"][0]["theorie"]["passed"]
+    log = next(x for x in db.activity_log.docs if x["action"] == "caces_theorie_copie_supprimee")
+    assert log["meta"]["archive_id"] == archive["id"] and "100" in log["meta"]["status"]
+    if sid:
+        assert not any((a.get("theorie") or {}).get("copie_id") == c1 for a in db.caces_exam_attempts.docs if a["student_id"] == sid)
+    assert any(x["action"] == "caces_theorie_copie_supprimee" for x in db.activity_log.docs)
+    # Le candidat peut repasser l'épreuve.
+    assert run(tel.page_candidat(token))["candidats"][0]["statut"] == "a_faire"
+    assert run(tel.commencer(token, tel.CommencerIn(copie_id=c1), _Req()))["cle"] != q["cle"]
 
 
 def test_fermee_et_liberation(online):
@@ -124,3 +152,19 @@ def test_fermee_et_liberation(online):
     assert q2["cle"] != q["cle"]
     with pytest.raises(HTTPException):
         run(tel.page_candidat("inconnu-inconnu-inconnu"))
+
+
+def test_suppression_refusee_si_carte_delivree(online):
+    db, _pushes = online
+    run(tel.ouvrir_fermer("s1", tel.EnLigneIn(active=True), TESTEUR))
+    token = db.stages.docs[0]["theorie_en_ligne"]["token"]
+    c1 = run(tel.page_candidat(token))["candidats"][0]["copie_id"]
+    copie = next(c for c in db.caces_theorie_copies.docs if c["id"] == c1)
+    db.caces_exam_attempts.docs.append({"id": "att1", "student_id": copie["student_id"], "category": "3",
+                                        "theorie": None, "pratique": {"passed": True, "date": "2026-12-20"}})
+    q = run(tel.commencer(token, tel.CommencerIn(copie_id=c1), _Req()))
+    run(tel.soumettre(token, tel.SoumettreIn(copie_id=c1, cle=q["cle"], reponses=_bonnes(copie))))
+    with pytest.raises(HTTPException) as e:
+        run(tel.supprimer_passage("s1", c1, TESTEUR))
+    assert e.value.status_code == 409
+    assert next(c for c in db.caces_theorie_copies.docs if c["id"] == c1)["resultat"]

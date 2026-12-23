@@ -148,7 +148,9 @@ ADMIN = {"id": "a1", "name": "Admin", "role": "admin"}
 def env(monkeypatch):
     db = _Db()
     store = {}
-    for mod in (ce, caces_router, caces_service):
+    import core.caces_corbeille as corbeille
+    import services.activity as activity
+    for mod in (ce, caces_router, caces_service, corbeille, activity):
         monkeypatch.setattr(mod, "db", db)
 
     async def put(path, data, _ct):
