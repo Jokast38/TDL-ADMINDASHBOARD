@@ -310,8 +310,9 @@ def _page_fiche(f: dict, c: dict, path: str) -> dict:
     cours["hasCourseInstance"] = [{"@type": "CourseInstance", "courseMode": "Onsite", "location": {
         "@type": "Place", "name": "TDL Formation Épinay-sur-Seine",
         "address": "59 Avenue Joffre, 93800 Épinay-sur-Seine"}}]
-    # Creil seulement pour les fiches qui l'annoncent (pas la VTC en ligne).
-    if "creil" in f"{c.get('h1Suffix') or ''} {seo.get('title') or ''}".lower():
+    # Creil seulement pour les fiches qui l'annoncent (pas la VTC en ligne) ;
+    # champ « centres » prioritaire (CACES = Épinay seul, Ayoub 22/12).
+    if ("creil" in c["centres"]) if c.get("centres") else ("creil" in f"{c.get('h1Suffix') or ''} {seo.get('title') or ''}".lower()):
         cours["hasCourseInstance"].append({"@type": "CourseInstance", "courseMode": "Onsite", "location": {
             "@type": "Place", "name": "TDL Formation Creil", "address": "27 Place Saint-Médard, 60100 Creil"}})
     ariane = c.get("breadcrumb") or []

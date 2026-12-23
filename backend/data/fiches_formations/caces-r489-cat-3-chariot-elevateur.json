@@ -3,7 +3,7 @@
   "article": "le",
   "reviews": [],
   "gallery": [],
-  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "h1Suffix": "à Épinay-sur-Seine",
   "handicap": {
     "text": "Formation accessible aux personnes en situation de handicap, selon l'aptitude médicale à la conduite de chariots. Contactez-nous avant l'inscription pour étudier les aménagements possibles.",
     "contact": "Contact : 01 80 90 72 49 · contact@tdl-formation.fr"
@@ -25,8 +25,8 @@
     }
   ],
   "seo": {
-    "title": "CACES R489 chariots élévateurs 1B, 3 et 5 à Épinay (93) et Creil | TDL",
-    "description": "CACES R489 à Épinay-sur-Seine et Creil : pack 3 catégories 1B + 3 + 5 à 1 190 € au lieu de 2 370 €, ou 790 € pour une catégorie. 21 h sur 3 jours, éligible CPF.",
+    "title": "CACES R489 chariots élévateurs 1B, 3 et 5 à Épinay-sur-Seine (93) | TDL",
+    "description": "CACES R489 à Épinay-sur-Seine : pack 3 catégories 1B + 3 + 5 à 1 190 € au lieu de 2 370 €, ou 790 € pour une catégorie. 21 h sur 3 jours, éligible CPF.",
     "canonical": "https://www.tdl-formation.fr/formations/caces-r489-cat-3-chariot-elevateur"
   },
   "h1": "CACES R489",
@@ -68,7 +68,7 @@
   "presentationTitle": "Qu'est-ce que le CACES R489 ?",
   "presentation": [
     "Le CACES R489 concerne les chariots de manutention automoteurs à conducteur porté. Chez TDL Formation, la formation couvre les trois catégories que l'on croise le plus en entrepôt : la catégorie 1B (gerbeurs à conducteur porté, hauteur de levée supérieure à 1,20 m), la catégorie 3 (chariots élévateurs frontaux en porte-à-faux jusqu'à 6 tonnes) et la catégorie 5 (chariots élévateurs à mât rétractable).",
-    "En bref : le pack CACES R489 1B + 3 + 5 coûte 1 190 € TTC au lieu de 2 370 €, soit 1 180 € d'économie par rapport aux trois catégories prises une par une. La formation dure 21 heures sur 3 jours, tests compris, à Épinay-sur-Seine (93) ou à Creil (60). Une seule catégorie au choix coûte 790 € TTC.",
+    "En bref : le pack CACES R489 1B + 3 + 5 coûte 1 190 € TTC au lieu de 2 370 €, soit 1 180 € d'économie par rapport aux trois catégories prises une par une. La formation dure 21 heures sur 3 jours, tests compris, à Épinay-sur-Seine (93). Une seule catégorie au choix coûte 790 € TTC.",
     "Avec les trois catégories, vous pouvez conduire le gerbeur, le chariot frontal et le chariot à mât rétractable. Vous répondez ainsi à beaucoup plus d'offres d'emploi en logistique, sans repasser de formation plus tard pour ajouter une catégorie.",
     "La formation s'adresse aux futurs caristes, préparateurs de commandes, magasiniers et à tous ceux qui chargent, déchargent ou stockent des marchandises. Elle prépare aux tests théorique et pratique du CACES. Vous avez déjà le CACES ? Le recyclage permet de le renouveler.",
     "Le CACES R489 est valable 5 ans. Le recyclage coûte 890 € TTC. La formation est éligible au CPF et peut aussi être prise en charge par France Travail ou un OPCO.",
@@ -359,5 +359,8 @@
       "label": "Article : CACES 1, 1A ou 1B : l'essentiel",
       "href": "/blog/caces-1-1a-ou-1b-lrsquoessentiel-2026"
     }
+  ],
+  "centres": [
+    "epinay"
   ]
 }

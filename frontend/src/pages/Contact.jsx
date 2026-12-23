@@ -58,9 +58,9 @@ const FORMATIONS = [
 const FAQ = [
   ["Comment contacter TDL Formation ?", `Vous pouvez appeler TDL Formation au ${TEL}, écrire à ${EMAIL} ou remplir le formulaire de cette page. Un conseiller vous répond sous 24 heures ouvrées.`],
   ["Quels sont les horaires de TDL Formation ?", "L'équipe vous répond du lundi au vendredi de 9h à 18h et le samedi de 10h à 17h."],
-  ["Où se trouve le centre TDL Formation ?", "Le centre principal est au 59 avenue Joffre, 93800 Épinay-sur-Seine, en Seine-Saint-Denis (93). TDL Formation organise aussi des sessions à Creil, dans l'Oise (60), au 27 Place Saint-Médard, 60100 Creil."],
+  ["Où se trouve le centre TDL Formation ?", "Le centre principal est au 59 avenue Joffre, 93800 Épinay-sur-Seine, en Seine-Saint-Denis (93). TDL Formation a aussi un centre à Creil, dans l'Oise (60), au 27 Place Saint-Médard, 60100 Creil."],
   ["Sous quel délai recevez-vous une réponse ?", "Une demande envoyée par le formulaire ou par e-mail reçoit une réponse sous 24 heures ouvrées. Pour une réponse immédiate, le plus simple est d'appeler pendant les horaires d'ouverture."],
-  ["Peut-on financer sa formation avec le CPF ?", "Oui pour plusieurs formations, dont la formation VTC, la formation Taxi initiale, les CACES R482, le SSIAP 1 et les passerelles. Un conseiller vérifie avec vous la meilleure solution : CPF, France Travail, employeur ou OPCO, ou financement personnel."],
+  ["Peut-on financer sa formation avec le CPF ?", "Oui pour plusieurs formations, dont la formation VTC, la formation Taxi initiale, les CACES R482, le SSIAP 1, l'ECSR et les passerelles. Un conseiller vérifie avec vous la meilleure solution : CPF, France Travail, employeur ou OPCO, ou financement personnel."],
   ["Peut-on réserver sa formation en ligne ?", "Oui. Chaque page formation propose une réservation en ligne avec le choix du centre et de la session. Si vous hésitez entre deux formations, contactez-nous d'abord : un conseiller vous oriente."],
 ];
 
@@ -294,7 +294,7 @@ export default function Contact() {
 
           <section id="centres" className="tdl-fp__sec">
             <h2>Nos centres de formation</h2>
-            <p>TDL Formation accueille ses stagiaires dans deux villes, au nord de Paris : Épinay-sur-Seine (93) et Creil (60). Le centre d'Épinay-sur-Seine accueille toutes nos formations en présentiel. Des sessions ont aussi lieu à Creil, dans l'Oise, notamment pour la formation VTC et les stages de récupération de points.</p>
+            <p>TDL Formation accueille ses stagiaires dans deux villes, au nord de Paris : Épinay-sur-Seine (93) et Creil (60). Le centre d'Épinay-sur-Seine accueille toutes nos formations en présentiel. Le centre de Creil, dans l'Oise, au 27 Place Saint-Médard, accueille aussi toutes nos formations, sauf le CACES, qui se passe uniquement à Épinay-sur-Seine.</p>
             <div className="tdl-fp__two">
               <div className="tdl-fp__box">
                 <h3>Épinay-sur-Seine (93)</h3>
@@ -302,7 +302,7 @@ export default function Contact() {
               </div>
               <div className="tdl-fp__box">
                 <h3>Creil (60)</h3>
-                <Liste items={["27 Place Saint-Médard, 60100 Creil", "Formation VTC et stages de récupération de points", `Dates : appelez le ${TEL} ou consultez les dates sur chaque page formation`]} />
+                <Liste items={["27 Place Saint-Médard, 60100 Creil", "Sessions dans l'Oise", "Toutes nos formations, sauf le CACES (uniquement à Épinay-sur-Seine)", `Lieu et dates : appelez le ${TEL} ou consultez les dates sur chaque page formation`]} />
               </div>
             </div>
             <p>Nos stagiaires viennent de toute l'Île-de-France et de l'Oise : Seine-Saint-Denis, Val-d'Oise, Hauts-de-Seine, Paris et Val-de-Marne. Pour la formation VTC, une formule 100 % en ligne permet aussi de se former à distance, à son rythme.</p>

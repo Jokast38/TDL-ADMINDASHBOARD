@@ -21,6 +21,9 @@ export const CENTRES = [
   },
 ];
 
+// Centres d'une fiche (champ « centres » du JSON, ex. CACES = Épinay seul).
+export const centresDe = (ids) => (ids?.length ? CENTRES.filter((c) => ids.includes(c.id)) : CENTRES);
+
 export const centreDeVille = (ville) => CENTRES.find((c) => c.match.test(ville || "")) || null;
 
 // Formulaire de réservation : chaque « type » pointe vers la vraie formation
@@ -48,7 +51,8 @@ export const RESA_FORMATIONS = [
     ],
   },
   {
-    id: "caces", tab: "CACES", title: "CACES (chariot élévateur, engins de chantier)", interest: "CACES",
+    // CACES : seulement à Épinay-sur-Seine (Ayoub, 22/12/2026).
+    id: "caces", tab: "CACES", title: "CACES (chariot élévateur, engins de chantier)", interest: "CACES", centres: ["epinay"],
     types: [
       { label: "R489 – Pack 1B + 3 + 5", slug: "caces-r489-cat-3-chariot-elevateur", formule: "pack_3_categories", prix: 1190 },
       { label: "R489 – 1 catégorie (1B, 3 ou 5)", slug: "caces-r489-cat-3-chariot-elevateur", formule: "une_categorie", prix: 790 },

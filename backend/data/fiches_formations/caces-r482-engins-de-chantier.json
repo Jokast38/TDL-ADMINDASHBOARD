@@ -18,12 +18,12 @@
     }
   ],
   "seo": {
-    "title": "CACES R482 engins de chantier à Épinay (93) et Creil | TDL",
-    "description": "Formation CACES R482 engins de chantier (pelles, chargeuses, bulldozers) : 35 h, 850 € TTC, éligible CPF. 3 sessions par mois à Épinay-sur-Seine et Creil.",
+    "title": "CACES R482 engins de chantier à Épinay-sur-Seine (93) | TDL",
+    "description": "Formation CACES R482 engins de chantier (pelles, chargeuses, bulldozers) : 35 h, 850 € TTC, éligible CPF. 3 sessions par mois à Épinay-sur-Seine.",
     "canonical": "https://www.tdl-formation.fr/formations/caces-r482-engins-de-chantier"
   },
   "h1": "CACES R482 – Engins de chantier",
-  "h1Suffix": "à Épinay-sur-Seine et Creil",
+  "h1Suffix": "à Épinay-sur-Seine",
   "lead": "Formation à la conduite en sécurité des engins de chantier (pelles, chargeuses, bulldozers…) : théorie, pratique sur engin et passage des tests CACES R482 en fin de formation.",
   "networkText": "Théorie en salle, pratique sur engin et préparation aux tests CACES théorique et pratique, avec des formateurs expérimentés.",
   "facts": [
@@ -63,7 +63,7 @@
   "presentation": [
     "Le CACES R482 concerne la conduite en sécurité des engins de chantier : pelles, chargeuses, bouteurs (bulldozers), compacteurs, tombereaux… Il est organisé en catégories selon le type d'engin : nous vous orientons vers la catégorie adaptée à votre projet.",
     "La formation s'adresse aux personnes qui travaillent ou veulent travailler dans le BTP, les travaux publics, le terrassement ou l'aménagement. Elle se termine par les tests théorique et pratique du CACES.",
-    "En bref : le CACES R482 prouve que vous savez conduire en sécurité un engin de chantier. Chez TDL Formation, la formation dure 35 heures, coûte 850 € TTC, est éligible au CPF et se termine par les tests CACES, à Épinay-sur-Seine (93) ou à Creil (60).",
+    "En bref : le CACES R482 prouve que vous savez conduire en sécurité un engin de chantier. Chez TDL Formation, la formation dure 35 heures, coûte 850 € TTC, est éligible au CPF et se termine par les tests CACES, à Épinay-sur-Seine (93).",
     "Le CACES R482 est valable 10 ans. Il n'est pas obligatoire en lui-même, mais l'employeur doit délivrer une autorisation de conduite à chaque conducteur d'engin, et le CACES est la façon la plus reconnue de prouver vos connaissances et votre savoir-faire.",
     "Les tests sont réalisés par un testeur d'un organisme certifié : un test théorique, puis un test pratique sur un engin de la catégorie choisie. Il faut réussir les deux pour obtenir le certificat.",
     "Le CACES R482 ouvre les postes de conducteur d'engins dans le BTP, les travaux publics, le terrassement, les carrières, le paysagisme et les entreprises de location d'engins."
@@ -327,5 +327,8 @@
       "label": "Article : CACES 1 : 1A ou 1B",
       "href": "/blog/caces-1-1a-ou-1b-lrsquoessentiel-2026"
     }
+  ],
+  "centres": [
+    "epinay"
   ]
 }

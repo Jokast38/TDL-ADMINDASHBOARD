@@ -12,7 +12,7 @@ import { api } from "@/lib/api";
 import { useUpcomingSessions } from "@/components/UpcomingSessions";
 import { trackLead, trackSchedule, newEventId, getFbCookies } from "@/lib/metaPixel";
 import {
-  CENTRES, FINANCEMENTS, MAX_PARTICIPANTS, RESA_FORMATIONS, TEL, TEL_HREF,
+  CENTRES, centresDe, FINANCEMENTS, MAX_PARTICIPANTS, RESA_FORMATIONS, TEL, TEL_HREF,
   centreDeVille, euros, libelleSession, sessionFiche,
 } from "@/components/fiche/ficheConfig";
 
@@ -41,7 +41,13 @@ export default function FicheReservation({ formations, formIdInitial = "vtc", ty
   const formation = typeSel.slug ? formations.find((f) => f.slug === typeSel.slug) || null : null;
   const formuleSel = formation && typeSel.formule ? (formation.formules || []).find((x) => x.cle === typeSel.formule) : null;
   const prix = formation ? (formuleSel ? formuleSel.prix : formation.price) || null : typeSel.prix;
-  const centreSel = CENTRES.find((c) => c.id === centre) || CENTRES[0];
+  const centresDispo = centresDe(groupe.centres);
+  const centreSel = centresDispo.find((c) => c.id === centre) || centresDispo[0];
+
+  // CACES : Creil n'est pas proposé, le centre repasse sur Épinay-sur-Seine.
+  useEffect(() => {
+    if (!centresDispo.some((c) => c.id === centre)) setCentre(centresDispo[0].id);
+  }, [centresDispo, centre]);
 
   const { sessions: brutes } = useUpcomingSessions(formation?.id);
   const sessions = useMemo(
@@ -171,7 +177,7 @@ export default function FicheReservation({ formations, formIdInitial = "vtc", ty
                 <fieldset className="tdl-field">
                   <legend className="tdl-label">Centre *</legend>
                   <div className="tdl-seg tdl-seg--centre">
-                    {CENTRES.map((c) => (
+                    {centresDispo.map((c) => (
                       <button key={c.id} type="button" aria-pressed={c.id === centre} className={c.id === centre ? "is-active" : ""} onClick={() => setCentre(c.id)}>{c.label}</button>
                     ))}
                   </div>

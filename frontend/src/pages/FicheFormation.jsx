@@ -19,7 +19,7 @@ import FicheCarte from "@/components/fiche/FicheCarte";
 import FicheReservation from "@/components/fiche/FicheReservation";
 import FicheIcone, { Coche } from "@/components/fiche/FicheIcone";
 import { heroForCategory } from "@/constants/formationAssets";
-import { CENTRES, TEL, TEL_HREF, centreDeVille, euros, sessionFiche } from "@/components/fiche/ficheConfig";
+import { CENTRES, TEL, TEL_HREF, centreDeVille, centresDe, euros, sessionFiche } from "@/components/fiche/ficheConfig";
 import "@/styles/fiche-formation.css";
 
 const SITE = "https://www.tdl-formation.fr";
@@ -67,7 +67,7 @@ function avecDonneesBase(fiche, formation) {
   return { ...fiche, facts, price };
 }
 
-function DemandeRappel({ prochaine, formation }) {
+function DemandeRappel({ prochaine, formation, centres = CENTRES }) {
   const [champs, setChamps] = useState({ name: "", phone: "" });
   const [etat, setEtat] = useState({ sent: false, sending: false, error: "" });
 
@@ -107,7 +107,7 @@ function DemandeRappel({ prochaine, formation }) {
           <p className="tdl-fp__callback-title">{prochaine ? "Prochaine session" : "Un conseiller vous rappelle"}</p>
           <p className="tdl-fp__callback-date">{prochaine ? prochaine.label : "Dates et devis sur demande"}</p>
           <p className="tdl-fp__callback-where">
-            {prochaine ? <>{prochaine.centre} · <a href="#dates">toutes les dates</a></> : "Épinay-sur-Seine (93) · Creil (60)"}
+            {prochaine ? <>{prochaine.centre} · <a href="#dates">toutes les dates</a></> : centres.map((c) => c.label).join(" · ")}
           </p>
           <label htmlFor="cb-name">Nom et prénom</label>
           <input id="cb-name" type="text" autoComplete="name" value={champs.name} onChange={(e) => setChamps({ ...champs, name: e.target.value })} />
@@ -144,6 +144,11 @@ export default function FicheFormation({ fiche: ficheBrute, formation, formation
     return s ? { centre: c.city, label: `Du ${s.start} au ${s.end}${s.hours ? ` · ${s.hours}` : ""}` } : null;
   }).filter(Boolean);
 
+  // Centres de la fiche : le CACES n'a lieu qu'à Épinay-sur-Seine (Ayoub, 22/12).
+  const centresFiche = centresDe(t.centres);
+  const unSeulCentre = centresFiche.length === 1;
+  const creilAnnonce = t.centres ? centresFiche.some((c) => c.id === "creil") : /creil/i.test(`${t.h1Suffix || ""} ${t.seo?.title || ""}`);
+
   const sommaire = SOMMAIRE.filter((s) => (s.id !== "examen" || t.exam) && (s.id !== "formules" || t.pricing)
     && (s.id !== "avis" || (t.reviews || []).length));
 
@@ -177,8 +182,8 @@ export default function FicheFormation({ fiche: ficheBrute, formation, formation
         hasCourseInstance: [
           { "@type": "CourseInstance", courseMode: "Onsite",
             location: { "@type": "Place", name: "TDL Formation Épinay-sur-Seine", address: "59 Avenue Joffre, 93800 Épinay-sur-Seine" } },
-          // Creil seulement pour les fiches qui l'annoncent (pas la VTC en ligne).
-          ...(/creil/i.test(`${t.h1Suffix || ""} ${t.seo?.title || ""}`) ? [{ "@type": "CourseInstance", courseMode: "Onsite",
+          // Creil seulement pour les fiches qui l'annoncent (pas la VTC en ligne, ni le CACES).
+          ...(creilAnnonce ? [{ "@type": "CourseInstance", courseMode: "Onsite",
             location: { "@type": "Place", name: "TDL Formation Creil", address: "27 Place Saint-Médard, 60100 Creil" } }] : []),
         ],
       },
@@ -241,7 +246,7 @@ export default function FicheFormation({ fiche: ficheBrute, formation, formation
               <a className="tdl-btn tdl-btn--ghost tdl-btn--lg" href="#programme">Voir le programme</a>
             </div>
           </div>
-          <DemandeRappel prochaine={prochaines[0]} formation={formation} />
+          <DemandeRappel prochaine={prochaines[0]} formation={formation} centres={centresFiche} />
         </div>
       </section>
 
@@ -253,8 +258,8 @@ export default function FicheFormation({ fiche: ficheBrute, formation, formation
       >
         <p>
           TDL Formation est un centre agréé par la préfecture et certifié Qualiopi. Nous organisons {t.article || "la"}{" "}
-          <strong>{minuscule(t.h1)}</strong> dans nos deux centres, à <strong>Épinay-sur-Seine (93)</strong> et à{" "}
-          <strong>Creil (60)</strong>, pour les stagiaires de Paris, de l'Île-de-France et de l'Oise.
+          <strong>{minuscule(t.h1)}</strong>{unSeulCentre ? <> dans notre centre d'<strong>{centresFiche[0].label}</strong></> : <> dans nos deux centres, à <strong>Épinay-sur-Seine (93)</strong> et à{" "}
+          <strong>Creil (60)</strong></>}, pour les stagiaires de Paris, de l'Île-de-France et de l'Oise.
         </p>
         <p>{t.networkText || "Plus qu'une préparation à l'examen, nous vous accompagnons jusqu'à la carte professionnelle : financement, dossier ANTS et conseils pour démarrer votre activité."}</p>
       </FicheReseau>
@@ -485,8 +490,8 @@ export default function FicheFormation({ fiche: ficheBrute, formation, formation
       <section className="tdl-cta">
         <div className="tdl-container tdl-row-between">
           <div>
-            <h2 className="tdl-h2">{t.h1} à Épinay-sur-Seine et Creil</h2>
-            <p>59 Avenue Joffre, 93800 Épinay-sur-Seine · 27 Place Saint-Médard, 60100 Creil</p>
+            <h2 className="tdl-h2">{t.h1} à {centresFiche.map((c) => c.city).join(" et ")}</h2>
+            <p>{centresFiche.map((c) => c.mapQuery).join(" · ")}</p>
           </div>
           <div className="tdl-actions">
             <a className="tdl-btn tdl-btn--dark tdl-btn--lg" href={`tel:${TEL_HREF}`}>{TEL}</a>

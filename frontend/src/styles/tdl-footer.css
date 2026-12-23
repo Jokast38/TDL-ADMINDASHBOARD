@@ -1,0 +1,22 @@
+/* Pied de page commun à tout le site public (maquette d'Ayoub, 22/12/2026).
+   Fichier à part pour être chargé sur toutes les pages, pas seulement les
+   fiches : les variables sont posées sur le footer lui-même. */
+.tdl-footer{--tdl-black:#0A0A0A;--tdl-gold:#F5C518;--tdl-display:"Archivo",sans-serif;background:var(--tdl-black);color:#cfcfcf;font-size:15px;font-family:"DM Sans",sans-serif;line-height:1.55}
+.tdl-footer .tdl-container{max-width:1240px;margin:0 auto;padding:0 20px}
+.tdl-footer__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:32px;padding-top:64px;padding-bottom:32px}
+.tdl-footer nav{display:flex;flex-direction:column;gap:8px}
+.tdl-footer p{margin:0 0 8px}
+.tdl-footer a{color:#cfcfcf;text-decoration:none}
+.tdl-footer a:hover{color:var(--tdl-gold)}
+.tdl-footer address{font-style:normal}
+.tdl-footer address+address{margin-top:4px}
+.tdl-footer__brand{margin:0 0 12px!important;font:800 18px var(--tdl-display);color:#fff}
+.tdl-footer__title{margin:0 0 12px!important;font-weight:700;color:var(--tdl-gold)}
+.tdl-footer__phone{display:block;margin-top:6px;color:#fff!important;font-weight:700}
+.tdl-footer__mail{display:block;margin:2px 0 6px}
+.tdl-footer .hp-social{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}
+.tdl-footer .hp-social a{text-decoration:underline;text-underline-offset:3px}
+.tdl-footer .tdl-footer__pages{flex-direction:row;border-top:1px solid #262626;display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:16px;padding-bottom:4px;font-size:13px}
+.tdl-footer__bottom{border-top:1px solid #262626;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;padding-top:20px;padding-bottom:20px;font-size:13px;color:#9a9a9a}
+.tdl-footer__cookies{background:none;border:0;padding:0;font:inherit;color:#cfcfcf;cursor:pointer}
+.tdl-footer__cookies:hover{color:var(--tdl-gold)}
