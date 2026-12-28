@@ -661,7 +661,9 @@ async def _store_dossier_photo(dossier_id: str, file: UploadFile) -> dict:
                                                                      + [{"path": copie["path"], "remplacee_le": now_iso()}]}})
         except Exception:
             pass  # photo d'origine illisible : on n'empêche pas l'enregistrement de la nouvelle
-    path = f"{APP_NAME}/dossier_photos/{dossier_id}.jpg"
+    # Nouveau chemin à chaque photo (2026-12-28) : réécrire le même fichier
+    # laissait le cache du stockage Supabase servir l'ancienne photo sur la carte.
+    path = f"{APP_NAME}/dossier_photos/{dossier_id}_{uuid.uuid4().hex[:8]}.jpg"
     result = await put_object(path, data, "image/jpeg")
     await db.dossiers.update_one(
         {"id": dossier_id},
