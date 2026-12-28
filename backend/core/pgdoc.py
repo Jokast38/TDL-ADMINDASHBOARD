@@ -1233,6 +1233,15 @@ class Collection:
         # Les noms d'index MongoDB n'existent pas côté Postgres : rien à faire.
         return None
 
+    async def drop_index_on(self, keys, unique: bool = False) -> None:
+        """Supprime l'index créé par create_index(keys, unique) — son nom est
+        calculé de la même façon. Sans effet s'il n'existe pas."""
+        fields = _normalize_sort(keys, 1)
+        await self._ensure()
+        pool = await self._con()
+        schema = self.table.split(".")[0]
+        await pool.execute(f'DROP INDEX IF EXISTS {schema}."{_index_name(self.name, fields, unique)}"')
+
     async def drop(self, **_kw):
         pool = await self._con()
         await pool.execute(f"DROP TABLE IF EXISTS {self.table}")

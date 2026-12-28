@@ -162,12 +162,18 @@ async def _background_init():
         await db.blog_posts.create_index("slug", unique=True)
         await db.stages.create_index("id", unique=True)
         await db.stages.create_index([("animateur_id", 1), ("date_debut", -1)])
+        # Une signature par stagiaire, jour ET créneau (matin, midi, après-midi,
+        # fin d'après-midi). L'ancien index sans le créneau refusait toute
+        # signature après la première de la journée (erreur 500, « Erreur »
+        # chez Wilfrid l'après-midi du 2026-12-28) : il est supprimé.
         try:
-            await db.emargements.drop_index("stage_id_1_inscription_id_1")
-        except Exception:
-            pass
+            await db.emargements.drop_index_on(
+                [("stage_id", 1), ("inscription_id", 1), ("session_date", 1)], unique=True
+            )
+        except Exception as e:
+            log.warning(f"Ancien index emargements non supprimé : {e}")
         await db.emargements.create_index(
-            [("stage_id", 1), ("inscription_id", 1), ("session_date", 1)], unique=True
+            [("stage_id", 1), ("inscription_id", 1), ("session_date", 1), ("periode", 1)], unique=True
         )
         await db.doc_templates.create_index("id", unique=True)
         await db.generated_docs.create_index("id", unique=True)

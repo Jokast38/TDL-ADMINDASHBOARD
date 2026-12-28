@@ -40,7 +40,12 @@ export default function EmargementPanel({ stage, todayOnly = false, today = null
       onAccessLost(e.response?.data?.detail);
       return;
     }
-    toast.error(e.response?.data?.detail || fallback);
+    const detail = e.response?.data?.detail;
+    if (typeof detail === "string" && detail) return toast.error(detail);
+    // Sans message du serveur (2026-12-28, « Erreur » seul chez Wilfrid) :
+    // on précise s'il s'agit du réseau ou d'une panne serveur.
+    if (!e.response) return toast.error(`${fallback} — connexion interrompue, vérifiez le réseau et réessayez`);
+    toast.error(`${fallback} (code ${e.response.status}) — réessayez ; si ça persiste, prévenez l'équipe TDL`);
   };
 
   const refresh = async (day, per) => {
@@ -93,7 +98,7 @@ export default function EmargementPanel({ stage, todayOnly = false, today = null
       setSignOpen(false);
       refresh(sessionDate, periode);
     } catch (e) {
-      handleError(e, "Erreur");
+      handleError(e, "Émargement non enregistré");
     }
   };
 
