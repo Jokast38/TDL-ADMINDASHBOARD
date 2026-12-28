@@ -441,7 +441,7 @@ export const HELP_CATEGORIES = [
         route: "/espace-animateur",
         targetSelector: '[data-testid="animateur-sessions"]',
         description:
-          "Vos sessions s'ouvrent le jour même à 8h30 (ou plus tôt si l'équipe TDL ou l'Admin CACES les ouvre) et se ferment à 16h45. Une session CACES® ouvre sa fiche : onglets Candidats (le point sur chaque candidat), Émargement (signature à l'écran, dépôt de la feuille papier signée), Examens (Théorie, Pratique, Examen d'adéquation — 10 candidats maximum) et Documents. Les sessions passées restent consultables dans « Archives ».",
+          "Vos sessions s'ouvrent le jour même 30 minutes avant le début (8h30 au plus tard, 7h30 pour une session CACES® de 8h) et se ferment 45 minutes après la fin (16h45 au plus tôt). L'équipe TDL ou l'Admin CACES peut les ouvrir plus tôt. Une session CACES® ouvre sa fiche : onglets Candidats (le point sur chaque candidat), Émargement (signature à l'écran, dépôt de la feuille papier signée), Examens (Théorie, Pratique, Examen d'adéquation — 10 candidats maximum) et Documents. Les sessions passées restent consultables dans « Archives ».",
       },
       {
         title: "Candidats : corriger un nom",

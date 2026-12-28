@@ -83,3 +83,17 @@ def test_l_apprenant_ne_peut_plus_signer_une_fois_la_session_fermee(monkeypatch)
     fermee = {**STAGE, "acces": {"2026-11-09": {"ferme_at": at("2026-11-09", "10:00").isoformat()}}}
     monkeypatch.setattr(em, "access_status", lambda s: access_status(s, at("2026-11-09", "11:00")))
     assert not em._signable(fermee, "2026-11-09")       # fermée par un agent
+
+
+def test_session_qui_commence_a_8h_ouverte_des_7h30():
+    """CACES 8h-16h (2026-12-28) : Wilfrid bloqué le matin jusqu'à 8h30."""
+    caces = {**STAGE, "heure_debut": "08:00", "heure_fin": "16:00"}
+    assert access_status(caces, at("2026-11-09", "07:29"))["raison"] == "en_attente"
+    assert access_status(caces, at("2026-11-09", "07:30"))["raison"] == "ouverte_auto"
+    assert access_status(caces, at("2026-11-09", "16:44"))["ouvert"]
+    assert access_status(caces, at("2026-11-09", "16:45"))["raison"] == "fermee_auto"
+    # Session 9h-17h : 8h30 inchangé, fermeture 17h45.
+    tard = {**STAGE, "heure_debut": "09:00", "heure_fin": "17:00"}
+    assert access_status(tard, at("2026-11-09", "08:29"))["raison"] == "en_attente"
+    assert access_status(tard, at("2026-11-09", "17:30"))["ouvert"]
+    assert access_status(tard, at("2026-11-09", "17:45"))["raison"] == "fermee_auto"

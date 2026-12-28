@@ -230,6 +230,15 @@ function EmargementTab({ fiche, onChange }) {
   const { stage, droits, acces_formateur: acces, jours, jours_emarges: emarges } = fiche;
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
   const signer = droits.gestion || acces.ouvert;
+  // Fiche ouverte avant l'heure (2026-12-28, Wilfrid « souvent bloqué ») :
+  // l'état d'accès n'était lu qu'au chargement, il fallait recharger la page
+  // pour voir la signature s'ouvrir. On le relit chaque minute le jour même.
+  const attendOuverture = !signer && fiche.phase === "en_cours";
+  useEffect(() => {
+    if (!attendOuverture) return undefined;
+    const t = setInterval(onChange, 60000);
+    return () => clearInterval(t);
+  }, [attendOuverture, onChange]);
   return (
     <div className="space-y-4">
       <Card className="p-5 border border-gray-200 rounded-md shadow-none space-y-3">
@@ -247,7 +256,8 @@ function EmargementTab({ fiche, onChange }) {
       {signer ? (
         <Card className="p-5 border border-gray-200 rounded-md shadow-none">
           <p className="font-medium">Signature sur l'écran</p>
-          <EmargementPanel stage={stage} todayOnly={!droits.gestion} today={acces.jour} />
+          <EmargementPanel stage={stage} todayOnly={!droits.gestion} today={acces.jour}
+            onAccessLost={(msg) => { toast.error(msg || "Session fermée"); onChange(); }} />
         </Card>
       ) : (
         <div className="space-y-2">

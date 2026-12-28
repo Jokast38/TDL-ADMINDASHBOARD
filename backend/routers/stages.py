@@ -158,10 +158,27 @@ def require_formateur_access(user: dict, stage: dict, session_date: Optional[str
     if user["id"] not in _stage_animateur_ids(stage):
         raise HTTPException(status_code=403, detail="Accès refusé")
     status = access_status(stage)
+    refus = None
     if not status["ouvert"]:
-        raise HTTPException(status_code=403, detail=f"Session fermée — {status['message']}")
-    if session_date and session_date != status["jour"]:
-        raise HTTPException(status_code=403, detail="Vous ne pouvez émarger que pour la journée en cours")
+        refus = f"Session fermée — {status['message']}"
+    elif session_date and session_date != status["jour"]:
+        refus = "Vous ne pouvez émarger que pour la journée en cours"
+    if refus:
+        _tracer_refus_formateur(user, stage, refus, session_date)
+        raise HTTPException(status_code=403, detail=refus)
+
+
+def _tracer_refus_formateur(user: dict, stage: dict, refus: str, session_date: Optional[str]) -> None:
+    """Trace dans l'activité du formateur chaque refus d'accès à sa session
+    (2026-12-28 : Wilfrid disait être « souvent bloqué » sans qu'on puisse
+    voir quand ni pourquoi). Sans effet si appelé hors d'une requête."""
+    import asyncio
+    try:
+        asyncio.get_running_loop().create_task(log_action(user, "session_acces_refuse", "stage", stage.get("id"), {
+            "formation_titre": stage.get("formation_titre"), "title": stage.get("formation_titre"),
+            "jour": session_date, "note": refus, "heure": paris_now().strftime("%H:%M")}))
+    except RuntimeError:
+        pass
 
 
 async def verifier_acces_formateur(user: dict, stage: dict, session_date: Optional[str] = None) -> bool:

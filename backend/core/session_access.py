@@ -76,12 +76,36 @@ def _jour_fr(iso: str) -> str:
     return f"{iso[8:10]}/{iso[5:7]}" if len(iso) >= 10 else iso
 
 
+def _heure(v: Optional[str]) -> Optional[time]:
+    try:
+        h, m = str(v or "").strip()[:5].split(":")
+        return time(int(h), int(m))
+    except (ValueError, TypeError):
+        return None
+
+
+def horaires_acces(stage: dict) -> tuple:
+    """Ouverture / fermeture automatiques pour CETTE session (2026-12-28) :
+    8h30-16h45 par défaut, mais ouverte 30 min avant le début et fermée 45 min
+    après la fin quand la session commence plus tôt ou finit plus tard. Les
+    journées CACES (8h-16h) étaient bloquées le matin jusqu'à 8h30."""
+    ouverture, fermeture = OUVERTURE_AUTO, FERMETURE_AUTO
+    debut, fin = _heure(stage.get("heure_debut")), _heure(stage.get("heure_fin"))
+    jour = date(2000, 1, 1)
+    if debut:
+        ouverture = min(ouverture, (datetime.combine(jour, debut) - timedelta(minutes=30)).time())
+    if fin and fin < time(23, 0):
+        fermeture = max(fermeture, (datetime.combine(jour, fin) + timedelta(minutes=45)).time())
+    return ouverture, fermeture
+
+
 def access_status(stage: dict, now: Optional[datetime] = None) -> dict:
     """État d'accès du formateur à cette session, maintenant."""
     now = (now or paris_now()).astimezone(PARIS)
     today = now.date().isoformat()
     days = stage_days(stage)
-    base = {"jour": today, "ouverture_auto": OUVERTURE_AUTO.strftime("%H:%M"), "fermeture_auto": FERMETURE_AUTO.strftime("%H:%M")}
+    ouverture_auto, fermeture_auto = horaires_acces(stage)
+    base = {"jour": today, "ouverture_auto": ouverture_auto.strftime("%H:%M"), "fermeture_auto": fermeture_auto.strftime("%H:%M")}
 
     if stage.get("statut") == "annule":
         return {**base, "ouvert": False, "raison": "annulee", "message": "Session annulée"}
@@ -98,7 +122,7 @@ def access_status(stage: dict, now: Optional[datetime] = None) -> dict:
             return {**base, "ouvert": False, "raison": "pas_le_jour", "prochain_jour": futur[0],
                     "message": f"Accessible le jour de la session, à partir de {base['ouverture_auto']}"}
         return {**base, "ouvert": False, "raison": "terminee", "message": "Session terminée"}
-    if now.time() >= FERMETURE_AUTO:
+    if now.time() >= fermeture_auto:
         return {**base, "ouvert": False, "raison": "fermee_auto", "message": f"Fermée automatiquement à {base['fermeture_auto']}"}
 
     entry = (stage.get("acces") or {}).get(today) or {}
@@ -109,7 +133,7 @@ def access_status(stage: dict, now: Optional[datetime] = None) -> dict:
     if ouvert_at:
         return {**base, "ouvert": True, "raison": "ouverte_agent", "par": entry.get("ouvert_par"),
                 "message": f"Ouverte jusqu'à {base['fermeture_auto']}"}
-    if now.time() >= OUVERTURE_AUTO:
+    if now.time() >= ouverture_auto:
         return {**base, "ouvert": True, "raison": "ouverte_auto", "message": f"Ouverte jusqu'à {base['fermeture_auto']}"}
     return {**base, "ouvert": False, "raison": "en_attente",
             "message": f"Ouverture par l'équipe TDL, ou automatiquement à {base['ouverture_auto']}"}
