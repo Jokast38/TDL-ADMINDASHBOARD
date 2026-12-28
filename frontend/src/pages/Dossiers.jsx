@@ -18,6 +18,7 @@ import {
   Calendar, EnvelopeSimple, ClipboardText, PenNib, Books, Smiley, Clock, Funnel, Eye, X as XIcon, DownloadSimple,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import DossierAttestations from "@/components/DossierAttestations";
 
 const NIVEAU_LABEL = { bases_fragiles: "Bases fragiles", intermediaire: "Intermédiaire", satisfaisant: "Satisfaisant" };
 
@@ -542,6 +543,8 @@ export default function Dossiers() {
                         Attestation : {full.inscription?.attestation_auto_sent_at ? <span className="text-[#0B7238]">envoyée</span> : <span className="text-gray-400">non envoyée</span>}
                       </p>
                     </div>
+
+                    <DossierAttestations dossierId={selected.id} />
 
                     <div className="border border-gray-200 rounded-md p-3">
                       <p className="text-xs font-semibold text-gray-500 flex items-center gap-1.5 mb-1"><ClipboardText size={13} /> Test de positionnement</p>

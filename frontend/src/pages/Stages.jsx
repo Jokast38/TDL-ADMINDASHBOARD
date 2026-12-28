@@ -104,7 +104,7 @@ export default function Stages() {
   useEffect(() => {
     load();
     api.get("/formations").then((r) => setFormations(r.data));
-    api.get("/employees").then((r) => setAnimateurs(r.data.filter((u) => u.role === "animateur" || u.role === "admin"))).catch(() => {});
+    api.get("/employees").then((r) => setAnimateurs(r.data.filter((u) => u.role === "animateur"))).catch(() => {});
   }, []);
 
   // Redirection depuis l'Agenda général ("Voir la session") — ?stage=<id>
@@ -125,6 +125,13 @@ export default function Stages() {
   }, [items]);
 
   // Horaires par défaut propres à la formation (récup de points, CACES), sinon null.
+  // Formateurs proposés pour la session (2026-12-28) : uniquement ceux du
+  // type de la formation choisie (sans type renseigné = récupération de
+  // points, comme core/placement_rules.formateur_categories) ; ceux déjà
+  // assignés restent visibles pour pouvoir les retirer.
+  const categorieForm = formations.find((f) => f.id === form.formation_id)?.category;
+  const formateursDuType = animateurs.filter((a) => form.animateur_ids.includes(a.id)
+    || (categorieForm && a.active !== false && (a.assigned_categories?.length ? a.assigned_categories : ["PERMIS"]).includes(categorieForm)));
   const formationHours = (formationId) => HOURS_BY_CATEGORY[formations.find((f) => f.id === formationId)?.category] || null;
 
   const openCreate = (prefill = {}) => {
@@ -687,16 +694,18 @@ export default function Stages() {
               <label className="text-sm font-medium">Formateurs / animateurs assignés</label>
               <p className="text-xs text-gray-400 mb-1">Plusieurs formateurs peuvent être assignés à la même session — chacun apparaîtra avec sa propre signature sur l'attestation générée.</p>
               <div className="flex flex-wrap gap-2 border border-gray-200 rounded-md p-2" data-testid="stage-animateurs">
-                {animateurs.map((a) => {
+                {formateursDuType.map((a) => {
                   const checked = form.animateur_ids.includes(a.id);
                   return (
                     <label key={a.id} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-md border cursor-pointer ${checked ? "border-[#d4af37] bg-[#d4af37]/10" : "border-gray-200"}`}>
                       <input type="checkbox" checked={checked} onChange={() => toggleAnimateur(a.id)} className="hidden" />
-                      {a.name} ({a.role})
+                      {a.name}{a.titre ? ` (${a.titre})` : ""}
                     </label>
                   );
                 })}
-                {!animateurs.length && <span className="text-xs text-gray-400">Aucun formateur — créez-en un depuis la page Formateurs.</span>}
+                {!formateursDuType.length && <span className="text-xs text-gray-400">{form.formation_id
+                  ? "Aucun formateur pour ce type de formation — renseignez son type sur la page Formateurs."
+                  : "Choisissez d'abord la formation."}</span>}
               </div>
             </div>
             <div className="sm:col-span-2">
@@ -730,7 +739,7 @@ export default function Stages() {
                         <SelectTrigger className="w-40"><SelectValue placeholder="Formateur" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="none">Sans formateur</SelectItem>
-                          {animateurs.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+                          {formateursDuType.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
                         </SelectContent>
                       </Select>
                       <button type="button" onClick={() => removeModuleRow(idx)} className="text-gray-300 hover:text-red-600"><Trash size={14} /></button>

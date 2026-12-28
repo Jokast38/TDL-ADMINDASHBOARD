@@ -1,7 +1,9 @@
 import base64
 import io
 import re
+import uuid
 import zipfile
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
@@ -18,6 +20,7 @@ from core.stage_recup_points import cas_stage_label
 from services.staff_notify import notify_new_contact
 from services import identity_extraction
 from routers.stages import _stage_days, _stage_animateur_ids
+from core.placement_rules import place_for
 
 router = APIRouter(prefix="/dossiers", tags=["attestations"])
 
@@ -64,6 +67,11 @@ async def _find_completed_stage(dossier: dict) -> dict | None:
     ).to_list(200)
     stage_ids = list({e["stage_id"] for e in emargements})
     if not stage_ids:
+        # Émargement sur papier (2026-12-28) : pas de signature en ligne, on
+        # prend la session de l'inscription.
+        insc = await db.inscriptions.find_one({"id": dossier["inscription_id"]}, {"_id": 0, "stage_id": 1, "stage_choisi_id": 1}) or {}
+        stage_ids = [x for x in (insc.get("stage_id"), insc.get("stage_choisi_id")) if x]
+    if not stage_ids:
         return None
     stages = await db.stages.find({"id": {"$in": stage_ids}}, {"_id": 0}).sort("date_fin", -1).to_list(50)
     today = now_iso()[:10]
@@ -77,6 +85,88 @@ async def _path_to_data_url(path: str) -> str:
     data, content_type = await get_object(path)
     b64 = base64.b64encode(data).decode("ascii")
     return f"data:{content_type or 'image/png'};base64,{b64}"
+
+
+async def _data_url_ou_rien(path: Optional[str]) -> Optional[str]:
+    if not path:
+        return None
+    try:
+        return await _path_to_data_url(path)
+    except Exception:
+        return None
+
+
+def centre_attestation(settings_doc: dict) -> dict:
+    return {
+        "nom": settings_doc.get("attestation_centre_nom") or "Top Drive Learning (TDL)",
+        "adresse": settings_doc.get("attestation_centre_adresse") or "59 avenue Joffre",
+        "ville": settings_doc.get("attestation_centre_ville") or "93800 Epinay-sur-seine",
+        "siret": settings_doc.get("attestation_centre_siret") or "90096880100010",
+        "directeur_nom": settings_doc.get("attestation_directeur_nom") or "",
+        "agrement_numero": settings_doc.get("attestation_agrement_numero") or "",
+    }
+
+
+def separer_nom(complet: Optional[str]) -> tuple:
+    """(NOM, prénom) depuis « Prénom NOM » ou « NOM Prénom » : les mots tout
+    en majuscules forment le NOM (comme NomPrenomChamps.jsx) ; sinon le
+    dernier mot est le NOM."""
+    mots = (complet or "").split()
+    if not mots:
+        return "", ""
+    maj = [m for m in mots if len(m) > 1 and m.isupper()]
+    if maj and len(maj) < len(mots):
+        return " ".join(maj), " ".join(m for m in mots if m not in maj)
+    return mots[-1], " ".join(mots[:-1])
+
+def stagiaire_attestation(dossier: dict) -> dict:
+    """NOM / prénom séparés quand le dossier les a (formulaires de l'équipe
+    depuis le 2026-12-28), sinon découpe de « Prénom NOM »."""
+    nom, prenom = dossier.get("student_nom"), dossier.get("student_prenom")
+    if not (nom and prenom):
+        nom, prenom = separer_nom(dossier.get("student_name"))
+    return {
+        "nom": nom.upper(), "prenom": prenom.upper(),
+        "adresse": dossier.get("attestation_adresse"), "ville": dossier.get("attestation_ville"),
+        "date_naissance": dossier.get("attestation_date_naissance"), "lieu_naissance": dossier.get("attestation_lieu_naissance"),
+        "numero_permis": dossier.get("attestation_numero_permis"),
+        "date_delivrance_permis": dossier.get("attestation_date_delivrance_permis"),
+        "prefecture_delivrance": dossier.get("attestation_prefecture_delivrance"),
+    }
+
+
+def _numero(u: dict) -> str:
+    return u.get("agrement_bafm_numero") or u.get("matricule") or ""
+
+
+async def intervenants_recup(stage: Optional[dict], settings_doc: dict) -> tuple:
+    """BAFM et psychologue de l'attestation = les formateurs PLACÉS sur la
+    session (2026-12-28) ; avant, le 1er formateur de la liste servait de
+    BAFM quel que soit son titre, et le psychologue venait toujours des
+    Paramètres. La place vient du titre du formateur (core/placement_rules).
+    Psychologue par défaut des Paramètres seulement si aucun n'est placé.
+    Renvoie (animateurs, signature_bafm, signature_psy)."""
+    ids = _stage_animateur_ids(stage) if stage else []
+    docs = await db.users.find({"id": {"$in": ids}}, {"_id": 0}).to_list(20) if ids else []
+    docs.sort(key=lambda u: ids.index(u["id"]) if u.get("id") in ids else 99)
+    bafms = [u for u in docs if place_for(u.get("titre"), "PERMIS") == "BAFM"]
+    psys = [u for u in docs if place_for(u.get("titre"), "PERMIS") == "PSY"]
+    if len(bafms) > 1 or len(psys) > 1:
+        # Plusieurs BAFM ou psychologues placés : chacun avec sa signature.
+        liste = []
+        for u in bafms + psys:
+            liste.append({"nom": u.get("name", ""), "titre": "Psychologue" if u in psys else "BAFM",
+                          "numero": _numero(u), "signature_data_url": await _data_url_ou_rien(u.get("signature_path"))})
+        return {"formateurs_list": liste}, None, None
+    bafm, psy = (bafms or [None])[0], (psys or [None])[0]
+    animateurs = {
+        "bafm_nom": (bafm or {}).get("name", ""), "bafm_numero": _numero(bafm or {}),
+        "psychologue_nom": psy.get("name", "") if psy else (settings_doc.get("attestation_psychologue_nom") or ""),
+        "psychologue_numero": _numero(psy) if psy else (settings_doc.get("attestation_psychologue_numero") or ""),
+    }
+    sig_bafm = await _data_url_ou_rien((bafm or {}).get("signature_path"))
+    sig_psy = await _data_url_ou_rien(psy.get("signature_path") if psy else settings_doc.get("attestation_psychologue_signature_path"))
+    return animateurs, sig_bafm, sig_psy
 
 
 @router.get("/{dossier_id}/attestation")
@@ -201,70 +291,10 @@ async def sign_attestation(dossier_id: str, payload: AttestationSignIn, user: di
         raise HTTPException(status_code=400, detail="Aucun stage terminé trouvé")
 
     settings_doc = await db.settings.find_one({"id": "global"}, {"_id": 0}) or {}
-    centre = {
-        "nom": settings_doc.get("attestation_centre_nom") or "Top Drive Learning (TDL)",
-        "adresse": settings_doc.get("attestation_centre_adresse") or "59 avenue Joffre",
-        "ville": settings_doc.get("attestation_centre_ville") or "93800 Epinay-sur-seine",
-        "siret": settings_doc.get("attestation_centre_siret") or "90096880100010",
-        "directeur_nom": settings_doc.get("attestation_directeur_nom") or "",
-        "agrement_numero": settings_doc.get("attestation_agrement_numero") or "",
-    }
-    animateur_ids = _stage_animateur_ids(stage)
-    animateur_docs = await db.users.find({"id": {"$in": animateur_ids}}, {"_id": 0}).to_list(20) if animateur_ids else []
-    animateur = animateur_docs[0] if animateur_docs else None
-    animateurs = {
-        "bafm_nom": (animateur or {}).get("name", ""), "bafm_numero": (animateur or {}).get("agrement_bafm_numero", ""),
-        "psychologue_nom": settings_doc.get("attestation_psychologue_nom") or "",
-        "psychologue_numero": settings_doc.get("attestation_psychologue_numero") or "",
-    }
-
-    cachet_data_url = None
-    if settings_doc.get("attestation_cachet_path"):
-        try:
-            cachet_data_url = await _path_to_data_url(settings_doc["attestation_cachet_path"])
-        except Exception:
-            cachet_data_url = None
-    formateur_signature_data_url = None
-    if animateur and animateur.get("signature_path"):
-        try:
-            formateur_signature_data_url = await _path_to_data_url(animateur["signature_path"])
-        except Exception:
-            formateur_signature_data_url = None
-
-    # Plusieurs formateurs assignés à cette session (voir Stages.jsx) : chacun
-    # est dessiné avec son propre intitulé + signature sur le PDF (voir
-    # generate_stage_recup_points_attestation) plutôt que le seul BAFM.
-    if len(animateur_docs) > 1:
-        formateurs_list = []
-        for a in animateur_docs:
-            sig_url = None
-            if a.get("signature_path"):
-                try:
-                    sig_url = await _path_to_data_url(a["signature_path"])
-                except Exception:
-                    sig_url = None
-            formateurs_list.append({
-                "nom": a.get("name", ""), "titre": a.get("titre") or "Formateur",
-                "numero": a.get("agrement_bafm_numero") or "", "signature_data_url": sig_url,
-            })
-        animateurs["formateurs_list"] = formateurs_list
-
-    psychologue_signature_data_url = None
-    if settings_doc.get("attestation_psychologue_signature_path"):
-        try:
-            psychologue_signature_data_url = await _path_to_data_url(settings_doc["attestation_psychologue_signature_path"])
-        except Exception:
-            psychologue_signature_data_url = None
-
-    stagiaire = {
-        "nom": (dossier.get("student_name") or "").split(" ")[-1].upper() if dossier.get("student_name") else "",
-        "prenom": " ".join((dossier.get("student_name") or "").split(" ")[:-1]).upper() if dossier.get("student_name") else "",
-        "adresse": dossier.get("attestation_adresse"), "ville": dossier.get("attestation_ville"),
-        "date_naissance": dossier.get("attestation_date_naissance"), "lieu_naissance": dossier.get("attestation_lieu_naissance"),
-        "numero_permis": dossier.get("attestation_numero_permis"),
-        "date_delivrance_permis": dossier.get("attestation_date_delivrance_permis"),
-        "prefecture_delivrance": dossier.get("attestation_prefecture_delivrance"),
-    }
+    centre = centre_attestation(settings_doc)
+    animateurs, formateur_signature_data_url, psychologue_signature_data_url = await intervenants_recup(stage, settings_doc)
+    cachet_data_url = await _data_url_ou_rien(settings_doc.get("attestation_cachet_path"))
+    stagiaire = stagiaire_attestation(dossier)
     today = now_iso()[:10]
     pdf_bytes = generate_stage_recup_points_attestation(
         stagiaire, _stage_days(stage), f"{stage.get('lieu_adresse', '')} {stage.get('lieu_ville', '')}".strip(),
@@ -277,7 +307,9 @@ async def sign_attestation(dossier_id: str, payload: AttestationSignIn, user: di
         lieu_signature=stage.get("lieu_ville") or centre["ville"],
         date_signature=today,
     )
-    path = f"{APP_NAME}/attestations_recup/{dossier_id}.pdf"
+    # Nouveau chemin à chaque génération (cache du stockage, voir
+    # routers/caces.py _store_dossier_photo).
+    path = f"{APP_NAME}/attestations_recup/{dossier_id}_{uuid.uuid4().hex[:8]}.pdf"
     result = await put_object(path, pdf_bytes, "application/pdf")
 
     await db.dossiers.update_one(

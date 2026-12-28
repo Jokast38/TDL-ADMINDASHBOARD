@@ -153,6 +153,14 @@ def _draw_data_url_image_top(c, data_url: Optional[str], x, top_y, max_width, ma
         pass
 
 
+def _date_fr(v) -> str:
+    """AAAA-MM-JJ (ou ISO complet) -> JJ/MM/AAAA ; autre texte inchangé."""
+    t = str(v or "").strip()
+    if len(t) >= 10 and t[4] == "-" and t[7] == "-":
+        return f"{t[8:10]}/{t[5:7]}/{t[:4]}"
+    return t
+
+
 def generate_stage_recup_points_attestation(
     stagiaire: dict, stage_dates: list, lieu: str,
     centre: dict, animateurs: dict,
@@ -240,18 +248,26 @@ def generate_stage_recup_points_attestation(
     # Identité du stagiaire (deux colonnes)
     y -= 0.6 * cm
     left_x, right_x = margin, 11 * cm
+    # Champ vide : ligne à compléter à la main (2026-12-28 : « None » était
+    # imprimé) ; dates au format JJ/MM/AAAA.
+    def _val(k, date=False):
+        v = stagiaire.get(k)
+        if v is None or not str(v).strip() or str(v).strip() == "None":
+            return "____________________"
+        return _date_fr(v) if date else str(v)
+
     left_lines = [
-        f"Nom : {stagiaire.get('nom', '—')}",
-        f"Prénom : {stagiaire.get('prenom', '—')}",
-        f"Adresse : {stagiaire.get('adresse', '—')}",
-        f"Ville : {stagiaire.get('ville', '—')}",
-        f"Date de naissance : {stagiaire.get('date_naissance', '—')}",
-        f"Lieu de naissance : {stagiaire.get('lieu_naissance', '—')}",
+        f"Nom : {_val('nom')}",
+        f"Prénom : {_val('prenom')}",
+        f"Adresse : {_val('adresse')}",
+        f"Ville : {_val('ville')}",
+        f"Date de naissance : {_val('date_naissance', True)}",
+        f"Lieu de naissance : {_val('lieu_naissance')}",
     ]
     right_lines = [
-        f"Numéro de permis : {stagiaire.get('numero_permis', '—')}",
-        f"Date délivrance permis : {stagiaire.get('date_delivrance_permis', '—')}",
-        f"Préfecture de délivrance : {stagiaire.get('prefecture_delivrance', '—')}",
+        f"Numéro de permis : {_val('numero_permis')}",
+        f"Date délivrance permis : {_val('date_delivrance_permis', True)}",
+        f"Préfecture de délivrance : {_val('prefecture_delivrance')}",
     ]
     identity_top = y
     for i, line in enumerate(left_lines):
@@ -261,7 +277,7 @@ def generate_stage_recup_points_attestation(
     y = identity_top - max(len(left_lines), len(right_lines)) * 0.5 * cm - 0.7 * cm
 
     # Paragraphe dates + lieu du stage
-    dates_str = " et ".join(stage_dates) if stage_dates else "—"
+    dates_str = " et ".join(_date_fr(d) for d in stage_dates) if stage_dates else "—"
     stage_para = f"a suivi le stage de formation spécifique correspondant au cas visé ci-dessous, qui s'est déroulé les {dates_str} à l'adresse suivante : {lieu}"
     for line in _wrap(stage_para, "Helvetica", 10.5, w - 2 * margin):
         c.drawString(margin, y, line)
@@ -278,7 +294,7 @@ def generate_stage_recup_points_attestation(
     # Lieu et date de signature
     y -= 1.6 * cm
     c.setFont("Helvetica", 10.5)
-    c.drawString(margin, y, f"À {lieu_signature or centre.get('ville', '')}, le {date_signature or ''}")
+    c.drawString(margin, y, f"À {lieu_signature or centre.get('ville', '')}, le {_date_fr(date_signature) if date_signature else ''}")
 
     # Bloc signatures (3 colonnes) — layout calculé du HAUT vers le bas pour
     # chaque colonne (voir _sig_column ci-dessous) : l'image de signature est

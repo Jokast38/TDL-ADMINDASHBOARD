@@ -263,7 +263,9 @@ async def _formateurs_options(stage: dict) -> dict:
     formation = await db.formations.find_one({"id": stage.get("formation_id")}, {"_id": 0, "category": 1}) or {}
     category = formation.get("category")
     users = await db.users.find(
-        {"role": {"$in": ["animateur", "admin"]}, "active": {"$ne": False}},
+        # Formateurs seulement (2026-12-28) : les admins et autres employés
+        # n'ont rien à faire dans la liste des formateurs d'une session.
+        {"role": "animateur", "active": {"$ne": False}},
         {"_id": 0, "id": 1, "name": 1, "titre": 1, "role": 1, "assigned_categories": 1},
     ).sort("name", 1).to_list(500)
     # Sessions qui chevauchent celle-ci : un formateur déjà placé dessus est
@@ -280,7 +282,7 @@ async def _formateurs_options(stage: dict) -> dict:
     formateurs = [{
         "id": u["id"], "name": u.get("name", ""), "titre": u.get("titre") or "", "role": u.get("role"),
         "place": place_for(u.get("titre"), category),
-        "meme_type": u.get("role") == "admin" or category in formateur_categories(u),
+        "meme_type": category in formateur_categories(u),
         "deja_place": busy.get(u["id"]),
     } for u in users]
     return {"category": category, "places": list(places_of_category(category)),

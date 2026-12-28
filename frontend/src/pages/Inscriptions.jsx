@@ -237,6 +237,11 @@ export default function Inscriptions() {
   const [monthFilter, setMonthFilter] = useState("all"); // all | "YYYY-MM" (mois de la session de formation)
   const [lieuFilter, setLieuFilter] = useState("all"); // all | lieu_ville exact
   const [cpfFilter, setCpfFilter] = useState("all"); // all | une valeur de CPF_OPTIONS
+  // 2026-12-28 : par défaut la liste ne montre plus les dossiers terminés
+  // (payés ET inscription finalisée) — vue « Terminées » ou « Toutes » pour les revoir.
+  const [vueFilter, setVueFilter] = useState("a_traiter"); // a_traiter | terminees | all
+  const [cmaFilter, setCmaFilter] = useState("all"); // all | une valeur de CMA_OPTIONS | vide
+  const [agentFilter, setAgentFilter] = useState("all"); // all | processed_by_name | aucun
   // Période sur la date d'inscription (2026-12-07) — sert aussi à l'export CSV.
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -543,12 +548,21 @@ export default function Inscriptions() {
     return Array.from(set).sort();
   }, [items]);
 
+  const nbTerminees = useMemo(() => items.filter((i) => PAYMENT_PAID_LIKE.includes(i.payment_status) && i.contact_status === "finalisee").length, [items]);
+  const agentOptions = useMemo(() => Array.from(new Set(items.map((i) => i.processed_by_name).filter(Boolean))).sort(), [items]);
+
   const filtered = useMemo(() => items.filter((i) => {
     const matchesQuery = (i.student_name + i.student_email + (i.student_phone || "") + i.formation_title).toLowerCase().includes(q.toLowerCase());
     const matchesPayment =
       paymentFilter === "all" ? true :
       paymentFilter === "paid" ? PAYMENT_PAID_LIKE.includes(i.payment_status) :
-      !PAYMENT_PAID_LIKE.includes(i.payment_status);
+      paymentFilter === "unpaid" ? !PAYMENT_PAID_LIKE.includes(i.payment_status) :
+      paymentFilter === "paid_sans_cpf" ? i.payment_status === "paid" :
+      i.payment_status === paymentFilter;
+    const termine = PAYMENT_PAID_LIKE.includes(i.payment_status) && i.contact_status === "finalisee";
+    const matchesVue = vueFilter === "all" ? true : vueFilter === "terminees" ? termine : !termine;
+    const matchesCma = cmaFilter === "all" ? true : cmaFilter === "vide" ? !i.cma : i.cma === cmaFilter;
+    const matchesAgent = agentFilter === "all" ? true : agentFilter === "aucun" ? !i.processed_by_name : i.processed_by_name === agentFilter;
     const isTraite = i.contact_status === "finalisee" || (!!i.dossier_status && i.dossier_status !== "nouveau");
     const matchesTraitement =
       traitementFilter === "all" ? true :
@@ -565,10 +579,10 @@ export default function Inscriptions() {
     const matchesLieu = lieuFilter === "all" ? true : i.lieu_ville === lieuFilter;
     const matchesCpf = cpfFilter === "all" ? true : i.cpf === cpfFilter;
     const matchesDate = dansPeriode(i.created_at, dateFrom, dateTo);
-    return matchesQuery && matchesPayment && matchesTraitement && matchesStatus && matchesContact && matchesFormation && matchesOrigin && matchesMonth && matchesLieu && matchesCpf && matchesDate;
-  }), [items, q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, cpfFilter, dateFrom, dateTo]);
+    return matchesQuery && matchesPayment && matchesVue && matchesCma && matchesAgent && matchesTraitement && matchesStatus && matchesContact && matchesFormation && matchesOrigin && matchesMonth && matchesLieu && matchesCpf && matchesDate;
+  }), [items, q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, cpfFilter, dateFrom, dateTo, vueFilter, cmaFilter, agentFilter]);
 
-  useEffect(() => { setPage(1); }, [q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, cpfFilter, dateFrom, dateTo]);
+  useEffect(() => { setPage(1); }, [vueFilter, cmaFilter, agentFilter, q, paymentFilter, traitementFilter, statusFilter, contactFilter, formationFilter, originFilter, monthFilter, lieuFilter, cpfFilter, dateFrom, dateTo]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -779,12 +793,39 @@ export default function Inscriptions() {
             className="pl-9" data-testid="search-input"
           />
         </div>
+        <Select value={vueFilter} onValueChange={setVueFilter}>
+          <SelectTrigger className="w-52" data-testid="filter-vue"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="a_traiter">À traiter (hors payées + finalisées)</SelectItem>
+            <SelectItem value="terminees">Terminées (payées + finalisées)</SelectItem>
+            <SelectItem value="all">Toutes les inscriptions</SelectItem>
+          </SelectContent>
+        </Select>
         <Select value={paymentFilter} onValueChange={setPaymentFilter}>
-          <SelectTrigger className="w-40" data-testid="filter-payment"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-48" data-testid="filter-payment"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Paiement : tous</SelectItem>
-            <SelectItem value="paid">Payées</SelectItem>
+            <SelectItem value="paid">Payées (CPF ou non)</SelectItem>
+            <SelectItem value="paid_sans_cpf">Payé sans CPF</SelectItem>
+            <SelectItem value="cpf_valide">CPF validé</SelectItem>
+            <SelectItem value="cpf_attente">CPF en attente</SelectItem>
             <SelectItem value="unpaid">Non payées</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={cmaFilter} onValueChange={setCmaFilter}>
+          <SelectTrigger className="w-44" data-testid="filter-cma"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">CMA : tous</SelectItem>
+            {CMA_OPTIONS.map((c) => <SelectItem key={c} value={c}>CMA : {c}</SelectItem>)}
+            <SelectItem value="vide">CMA : non renseigné</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={agentFilter} onValueChange={setAgentFilter}>
+          <SelectTrigger className="w-44" data-testid="filter-agent"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Traité par : tous</SelectItem>
+            {agentOptions.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+            <SelectItem value="aucun">Traité par : personne</SelectItem>
           </SelectContent>
         </Select>
         <Select value={traitementFilter} onValueChange={setTraitementFilter}>
@@ -857,6 +898,12 @@ export default function Inscriptions() {
         {(dateFrom || dateTo) && <Button variant="ghost" size="sm" onClick={() => { setDateFrom(""); setDateTo(""); }}>Toutes les dates</Button>}
       </div>
 
+      {vueFilter === "a_traiter" && nbTerminees > 0 && (
+        <p className="text-xs text-gray-500" data-testid="inscriptions-terminees-masquees">
+          {nbTerminees} inscription(s) payée(s) et finalisée(s) masquée(s) —{" "}
+          <button type="button" className="underline" onClick={() => setVueFilter("terminees")}>les voir</button>
+        </p>
+      )}
       {byAgent.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap" data-testid="inscriptions-by-agent">
           <span className="text-xs text-gray-400">Inscriptions traitées par agent :</span>

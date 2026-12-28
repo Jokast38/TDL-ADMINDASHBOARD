@@ -13,6 +13,7 @@ from core.utils import now_iso
 from core.config import APP_NAME, ROLES_DOCS_VIEW
 from models.document import GeneratedDocIn
 from services.pdf import render_html_pdf, overlay_signature_on_pdf, generate_stage_recup_points_attestation
+from core.stage_recup_points import cas_stage_label
 from services.email import send_email
 from services import devis_formation as devis
 
@@ -165,70 +166,20 @@ async def _generate_stage_recup_copy(dossier: dict) -> bytes:
     stage, signatures déjà enregistrées le cas échéant) — réutilise la même
     fonction de rendu que le flux officiel (routers/stage_attestations.py)
     pour ne jamais désynchroniser la mise en page."""
-    from routers.stage_attestations import _find_completed_stage, _path_to_data_url
-    from routers.stages import _stage_animateur_ids, _stage_days
+    from routers.stage_attestations import (_find_completed_stage, _data_url_ou_rien, centre_attestation,
+                                            intervenants_recup, stagiaire_attestation)
+    from routers.stages import _stage_days
 
     stage = await _find_completed_stage(dossier)
     settings_doc = await db.settings.find_one({"id": "global"}, {"_id": 0}) or {}
-    centre = {
-        "nom": settings_doc.get("attestation_centre_nom") or "Top Drive Learning (TDL)",
-        "adresse": settings_doc.get("attestation_centre_adresse") or "59 avenue Joffre",
-        "ville": settings_doc.get("attestation_centre_ville") or "93800 Epinay-sur-seine",
-        "siret": settings_doc.get("attestation_centre_siret") or "90096880100010",
-        "directeur_nom": settings_doc.get("attestation_directeur_nom") or "",
-        "agrement_numero": settings_doc.get("attestation_agrement_numero") or "",
-    }
-    animateur_ids = _stage_animateur_ids(stage) if stage else []
-    animateur_docs = await db.users.find({"id": {"$in": animateur_ids}}, {"_id": 0}).to_list(20) if animateur_ids else []
-    animateur = animateur_docs[0] if animateur_docs else None
-    animateurs = {
-        "bafm_nom": (animateur or {}).get("name", ""), "bafm_numero": (animateur or {}).get("agrement_bafm_numero", ""),
-        "psychologue_nom": settings_doc.get("attestation_psychologue_nom") or "",
-        "psychologue_numero": settings_doc.get("attestation_psychologue_numero") or "",
-    }
-    if len(animateur_docs) > 1:
-        formateurs_list = []
-        for a in animateur_docs:
-            sig_url = None
-            if a.get("signature_path"):
-                try:
-                    sig_url = await _path_to_data_url(a["signature_path"])
-                except Exception:
-                    sig_url = None
-            formateurs_list.append({
-                "nom": a.get("name", ""), "titre": a.get("titre") or "Formateur",
-                "numero": a.get("agrement_bafm_numero") or "", "signature_data_url": sig_url,
-            })
-        animateurs["formateurs_list"] = formateurs_list
-
-    async def _safe_data_url(path):
-        if not path:
-            return None
-        try:
-            return await _path_to_data_url(path)
-        except Exception:
-            return None
-
-    cachet_data_url = await _safe_data_url(settings_doc.get("attestation_cachet_path"))
-    formateur_signature_data_url = await _safe_data_url((animateur or {}).get("signature_path"))
-    psychologue_signature_data_url = await _safe_data_url(settings_doc.get("attestation_psychologue_signature_path"))
+    centre = centre_attestation(settings_doc)
+    # BAFM et psychologue placés sur la session (2026-12-28), comme l'attestation signée.
+    animateurs, formateur_signature_data_url, psychologue_signature_data_url = await intervenants_recup(stage, settings_doc)
+    cachet_data_url = await _data_url_ou_rien(settings_doc.get("attestation_cachet_path"))
+    # Signature de l'élève : fusionnée dans le PDF signé, pas récupérable seule
+    # — la copie signée se télécharge depuis le dossier.
     student_signature_data_url = None
-    if dossier.get("attestation_pdf_path"):
-        # Déjà signée par l'élève : on ne peut pas récupérer sa signature
-        # isolément (elle est fusionnée dans le PDF final), on régénère donc
-        # sans elle — l'agent doit utiliser le téléchargement officiel
-        # (page Apprenants) pour obtenir la copie réellement signée.
-        pass
-
-    stagiaire = {
-        "nom": (dossier.get("student_name") or "").split(" ")[-1].upper() if dossier.get("student_name") else "",
-        "prenom": " ".join((dossier.get("student_name") or "").split(" ")[:-1]).upper() if dossier.get("student_name") else "",
-        "adresse": dossier.get("attestation_adresse"), "ville": dossier.get("attestation_ville"),
-        "date_naissance": dossier.get("attestation_date_naissance"), "lieu_naissance": dossier.get("attestation_lieu_naissance"),
-        "numero_permis": dossier.get("attestation_numero_permis"),
-        "date_delivrance_permis": dossier.get("attestation_date_delivrance_permis"),
-        "prefecture_delivrance": dossier.get("attestation_prefecture_delivrance"),
-    }
+    stagiaire = stagiaire_attestation(dossier)
     today = now_iso()[:10]
     return generate_stage_recup_points_attestation(
         stagiaire, _stage_days(stage) if stage else [], f"{stage.get('lieu_adresse', '')} {stage.get('lieu_ville', '')}".strip() if stage else "",
@@ -237,6 +188,7 @@ async def _generate_stage_recup_copy(dossier: dict) -> bytes:
         formateur_signature_data_url=formateur_signature_data_url,
         psychologue_signature_data_url=psychologue_signature_data_url,
         cachet_data_url=cachet_data_url,
+        cas_stage_label=cas_stage_label(dossier.get("cas_stage")),
         lieu_signature=(stage.get("lieu_ville") if stage else None) or centre["ville"],
         date_signature=today,
     )

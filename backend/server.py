@@ -26,7 +26,7 @@ from routers import (
     mailbox, meta_leads, flash_offer, ocr_test, meta_lead_import,
     call_center, cosmosia_import, custom_payments, meta_crm_test, stats,
     pricing, caces, caces_exam, caces_sessions, caces_attestations, caces_cartes, formateur_planning, email_debit, sms_campaigns,
-    elearning, demandes_pages, emargement_reouvertures, caces_theorie_en_ligne,
+    elearning, demandes_pages, emargement_reouvertures, caces_theorie_en_ligne, dossier_attestations,
 )
 from routers.lead_automations import run_due_automations
 from services.staff_notify import (
@@ -136,6 +136,7 @@ app.include_router(stats.router,          prefix=_PREFIX)
 app.include_router(exams.router,          prefix=_PREFIX)
 app.include_router(appointments.router,   prefix=_PREFIX)
 app.include_router(stage_attestations.router, prefix=_PREFIX)
+app.include_router(dossier_attestations.router, prefix=_PREFIX)
 app.include_router(modules.router,         prefix=_PREFIX)
 app.include_router(satisfaction.router,    prefix=_PREFIX)
 app.include_router(french_tests.router,    prefix=_PREFIX)
