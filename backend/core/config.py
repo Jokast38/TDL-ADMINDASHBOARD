@@ -177,6 +177,8 @@ ROLES_SESSIONS_CONTROL = ("admin", "responsable_admission", "agent_admin", "agen
 # Corriger les formateurs placés sur une session (2026-11-12) : toute l'équipe
 # admin, employés compris ; la modification complète reste aux admins.
 ROLES_FORMATEURS_EDIT = (*ROLES_SESSIONS_CONTROL, "employe")
+# Suppression d'une session (2026-12-28) : la responsable d'admission gère les formations.
+ROLES_SESSIONS_DELETE = ("admin", "responsable_admission")
 ROLES_LEADS = ("admin", "employe", "responsable_admission", "agent_admin", "commercial", "responsable_commercial", "agent_telephonique")
 # Espace dédié aux agents téléphoniques (Bouchra/Lydia/Lina...) — centre
 # d'appel kanban, demande de documents, RDV. Rôle restreint : voir

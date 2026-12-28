@@ -12,7 +12,7 @@ from core.security import get_current_user, require_role
 from core.storage import get_object
 from core.utils import now_iso, format_date_long_fr
 from core.caces_access import admin_caces_sur, caces_formation_ids, est_admin_caces
-from core.config import ROLES_ALL_STAFF, ROLES_SESSIONS_CONTROL, ROLES_FORMATEURS_EDIT, PUBLIC_FRONTEND_URL
+from core.config import ROLES_ALL_STAFF, ROLES_SESSIONS_CONTROL, ROLES_SESSIONS_DELETE, ROLES_FORMATEURS_EDIT, PUBLIC_FRONTEND_URL
 from core.placement_rules import formateur_categories, place_for, places_of_category
 from core.stage_hours import DEFAULT_HOURS, default_hours
 from core.session_access import access_status, paris_now
@@ -613,12 +613,36 @@ async def update_stage(sid: str, payload: StageUpdate, user: dict = Depends(requ
 
 
 @router.delete("/{sid}")
-async def delete_stage(sid: str, user: dict = Depends(require_role("admin"))):
+async def delete_stage(sid: str, user: dict = Depends(require_role(*ROLES_SESSIONS_DELETE))):
+    """Suppression d'une session (2026-12-28 : ouverte à la responsable
+    d'admission, qui gère les formations). Refusée tant qu'il reste des
+    inscrits actifs ; la session et ses émargements sont archivés (copie
+    complète dans `caces_suppressions`, type « session ») et l'action est
+    journalisée chez son auteur."""
+    from core.caces_access import est_session_caces
+    from core.caces_corbeille import archiver
     existing = await db.stages.find_one({"id": sid}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=404, detail="Stage introuvable")
+    inscrits = await db.inscriptions.count_documents({
+        "$or": [{"stage_id": sid}, {"stage_choisi_id": sid}], "status": "active",
+    })
+    if inscrits:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Impossible de supprimer : {inscrits} inscrit(s) encore sur cette session. "
+                   "Déplace-les ou annule leur inscription d'abord.",
+        )
+    emargements = await db.emargements.find({"stage_id": sid}, {"_id": 0}).to_list(5000)
+    archive_id = await archiver(user, "session", {"stage": existing, "emargements": emargements}, existing)
     await db.stages.delete_one({"id": sid})
     await db.emargements.delete_many({"stage_id": sid})
+    meta = {"title": existing.get("formation_titre"), "note": existing.get("date_debut"), "archive_id": archive_id}
+    if await est_session_caces(existing):
+        from routers.caces_exam import journal_caces
+        await journal_caces(user, "session_supprimee", existing, archive_id=archive_id)
+    else:
+        await log_action(user, "session_supprimee", "stage", sid, meta)
     return {"ok": True}
 
 

@@ -572,7 +572,7 @@ export default function Stages() {
         animateurs={animateurs}
         onEdit={openEdit}
         onToggleLock={toggleLock}
-        onDelete={remove}
+        onDelete={["admin", "responsable_admission"].includes(user?.role) ? remove : null}
         onDuplicate={duplicateStage}
         onDownloadAnts={downloadStageAntsBundle}
         onStageUpdated={(updated) => { setDrawerStage((cur) => ({ ...cur, ...updated })); load(); }}

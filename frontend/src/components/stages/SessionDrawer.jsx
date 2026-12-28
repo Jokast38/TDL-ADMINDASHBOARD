@@ -130,7 +130,9 @@ export default function SessionDrawer({ stage, onClose, animateurs, onEdit, onTo
                 <FolderOpen size={13} className="mr-1" /> Dossier ANTS
               </Button>
             )}
-            <AlertDialog open={deleting} onOpenChange={setDeleting}>
+            {/* Suppression : admin et responsable d'admission seulement (2026-12-28),
+                sinon onDelete est null et le bouton n'apparaît pas. */}
+            {onDelete && <AlertDialog open={deleting} onOpenChange={setDeleting}>
               <AlertDialogTrigger asChild>
                 <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" data-testid="stage-drawer-delete">
                   <Trash size={13} className="mr-1" /> Supprimer
@@ -140,7 +142,8 @@ export default function SessionDrawer({ stage, onClose, animateurs, onEdit, onTo
                 <AlertDialogHeader>
                   <AlertDialogTitle>Supprimer cette session ?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Cette action est irréversible et supprimera aussi les émargements liés à cette session.
+                    La session et ses émargements disparaîtront du planning (une copie est archivée).
+                    Impossible s'il reste des inscrits : déplace-les ou annule leur inscription d'abord.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -148,7 +151,7 @@ export default function SessionDrawer({ stage, onClose, animateurs, onEdit, onTo
                   <AlertDialogAction onClick={() => onDelete(s.id)} className="bg-red-600 hover:bg-red-700">Supprimer</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
-            </AlertDialog>
+            </AlertDialog>}
           </div>
 
           </div>
