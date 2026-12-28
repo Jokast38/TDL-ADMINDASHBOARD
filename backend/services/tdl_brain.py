@@ -43,6 +43,7 @@ async def _call(method: str, path: str, **kwargs) -> Any:
 
 async def list_apprenants(
     email: Optional[str] = None,
+    q: Optional[str] = None,
     pending: Optional[bool] = None,
     uber_ineligible: Optional[bool] = None,
     tier: Optional[str] = None,
@@ -53,6 +54,10 @@ async def list_apprenants(
     params: Dict[str, Any] = {"limit": limit, "offset": offset}
     if email:
         params["email"] = email
+    # Recherche partielle nom / prénom / email / téléphone (28/12/2026), voir
+    # searchWords dans app/api/v1/apprenants/route.ts côté TDL Brain.
+    if q and q.strip():
+        params["q"] = q.strip()[:100]
     if pending is not None:
         params["pending"] = "true" if pending else "false"
     if uber_ineligible is not None:

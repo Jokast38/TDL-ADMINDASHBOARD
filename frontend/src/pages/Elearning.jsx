@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { api } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -65,6 +65,19 @@ function matchesActivity(a, filter) {
     return Date.now() - ref > UBER_INACTIVITY_DAYS * 24 * 3600 * 1000;
   }
   return true;
+}
+
+// Recherche (28/12/2026) : même test que TDL Brain (chaque mot dans l'email, le prénom,
+// le nom ou le téléphone), rejoué sur la page reçue, sans tenir compte des accents ni
+// des espaces du téléphone - utile tant que TDL Brain n'est pas déployé avec q.
+const sansAccents = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function matchesSearch(a, query) {
+  const words = sansAccents(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const phone = String(a.phone || "").replace(/[\s.-]/g, "");
+  const champs = [a.email, a.firstName, a.lastName].map(sansAccents);
+  return words.every((w) => champs.some((c) => c.includes(w)) || phone.includes(w)
+    || (/^0\d{3,}$/.test(w) && phone.includes(w.slice(1))));
 }
 
 // Examen blanc (14/12/2026) : état d'accès + notes, renvoyés par l'activité TDL Brain.
@@ -377,6 +390,15 @@ export default function Elearning() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  // Recherche (28/12/2026) : une requête par lettre tapée, et une réponse lente pouvait
+  // écraser la bonne. On attend 350 ms après la dernière frappe et on ignore les
+  // réponses d'une recherche dépassée.
+  const [searchQuery, setSearchQuery] = useState("");
+  const requestSeq = useRef(0);
+  useEffect(() => {
+    const t = setTimeout(() => setSearchQuery(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
   const [activityFilter, setActivityFilter] = useState("all");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -396,6 +418,7 @@ export default function Elearning() {
   const [notesFor, setNotesFor] = useState(null);
 
   const load = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setLoading(true);
     setConfigError(null);
     try {
@@ -407,18 +430,22 @@ export default function Elearning() {
       if (tab === "pending") params.pending = true;
       if (tab === "uber_ineligible") params.uber_ineligible = true;
       if (tab === "uber") params.tier = "uber";
-      if (search.trim()) params.email = search.trim();
+      // Nom, prénom, morceau d'email ou téléphone (TDL Brain : paramètre q). Avant,
+      // seul l'email exact et complet trouvait l'apprenant.
+      if (searchQuery) params.q = searchQuery;
       const { data } = await api.get("/elearning/apprenants", { params });
+      if (seq !== requestSeq.current) return;
       setItems(data.apprenants || []);
       setTotal(data.total || 0);
     } catch (e) {
+      if (seq !== requestSeq.current) return;
       const detail = e.response?.data?.detail;
       if (e.response?.status === 400) setConfigError(detail || "Intégration TDL Brain non configurée");
       else toast.error(detail || "Erreur lors du chargement");
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
-  }, [tab, search, activityFilter]);
+  }, [tab, searchQuery, activityFilter]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -426,7 +453,7 @@ export default function Elearning() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
   };
 
-  const sortedItems = items.filter((a) => matchesActivity(a, activityFilter)).sort((a, b) => {
+  const sortedItems = items.filter((a) => matchesActivity(a, activityFilter) && matchesSearch(a, searchQuery)).sort((a, b) => {
     const accessor = SORT_ACCESSORS[sort.key];
     if (!accessor) return 0;
     const av = accessor(a);
@@ -678,7 +705,7 @@ export default function Elearning() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-sm">
           <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-          <Input className="pl-9" placeholder="Rechercher par email..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="pl-9" placeholder="Rechercher par nom, prénom, email ou téléphone..." value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Select value={activityFilter} onValueChange={setActivityFilter}>
           <SelectTrigger className="w-[260px]" data-testid="elearning-activity-filter"><SelectValue /></SelectTrigger>

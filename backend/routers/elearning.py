@@ -26,6 +26,7 @@ _ACTIVITY_FILTERS = ("never", "connected", "inactive")
 @router.get("/apprenants")
 async def list_apprenants(
     email: str = None,
+    q: str = None,
     pending: bool = None,
     uber_ineligible: bool = None,
     tier: str = None,
@@ -38,7 +39,7 @@ async def list_apprenants(
         raise HTTPException(status_code=400, detail="activity doit être never, connected ou inactive")
     try:
         return await tdl_brain.list_apprenants(
-            email=email, pending=pending, uber_ineligible=uber_ineligible, tier=tier, limit=limit, offset=offset,
+            email=email, q=q, pending=pending, uber_ineligible=uber_ineligible, tier=tier, limit=limit, offset=offset,
             activity=activity,
         )
     except tdl_brain.TdlBrainNotConfigured as e:
