@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import NomPrenomChamps, { NOM_PRENOM_VIDE, erreurNomPrenom, formaterNom, formaterPrenom, nomComplet, separerNom } from "@/components/NomPrenomChamps";
 import MetaFormAnswers from "@/components/MetaFormAnswers";
 import SessionInscrit from "@/components/SessionInscrit";
 import ScheduleCallbackDialog from "@/components/ScheduleCallbackDialog";
@@ -630,7 +631,7 @@ function LeadsList() {
   const [formations, setFormations] = useState([]);
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [enrollLead, setEnrollLead] = useState(null);
-  const [enrollForm, setEnrollForm] = useState({ formation_id: "", name: "", email: "", phone: "", notes: "" });
+  const [enrollForm, setEnrollForm] = useState({ formation_id: "", ...NOM_PRENOM_VIDE, email: "", phone: "", notes: "" });
   const [enrolling, setEnrolling] = useState(false);
   const [bookTarget, setBookTarget] = useState(null);
   const [callbackTarget, setCallbackTarget] = useState(null);
@@ -922,14 +923,15 @@ function LeadsList() {
     setEnrollLead(lead);
     setEnrollForm({
       formation_id: formations[0]?.id || "",
-      name: lead.name || "", email: lead.email || "", phone: lead.phone || "", notes: "",
+      ...separerNom(lead.name, lead.prenom || lead.first_name, lead.nom || lead.last_name), email: lead.email || "", phone: lead.phone || "", notes: "",
     });
     setEnrollOpen(true);
   };
 
   const submitEnroll = async () => {
     if (!enrollForm.formation_id) return toast.error("Choisissez une formation");
-    if (!enrollForm.name.trim()) return toast.error("Le nom est requis");
+    const errNomEnroll = erreurNomPrenom(enrollForm);
+    if (errNomEnroll) return toast.error(errNomEnroll);
     if (!enrollForm.email.trim()) return toast.error("Un email est requis pour créer l'inscription");
     const errTel = erreurTelephone(enrollForm.phone);
     if (errTel) return toast.error(errTel);
@@ -937,7 +939,9 @@ function LeadsList() {
     try {
       await api.post("/inscriptions", {
         formation_id: enrollForm.formation_id,
-        student_name: enrollForm.name,
+        student_name: nomComplet(enrollForm),
+        student_nom: formaterNom(enrollForm.nom),
+        student_prenom: formaterPrenom(enrollForm.prenom),
         student_email: enrollForm.email,
         student_phone: enrollForm.phone || null,
         notes: enrollForm.notes,
@@ -2438,10 +2442,7 @@ function LeadsList() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <label className="text-sm font-medium">Nom</label>
-              <Input value={enrollForm.name} onChange={(e) => setEnrollForm({ ...enrollForm, name: e.target.value })} />
-            </div>
+            <NomPrenomChamps form={enrollForm} onChange={(v) => setEnrollForm({ ...enrollForm, ...v })} testid="lead-enroll" />
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium">Email <span className="text-red-500">*</span></label>

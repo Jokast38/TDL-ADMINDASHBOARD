@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import NomPrenomChamps, { NOM_PRENOM_VIDE, erreurNomPrenom, formaterNom, formaterPrenom, nomComplet, separerNom } from "@/components/NomPrenomChamps";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { selectableStages } from "@/lib/selectableStages";
@@ -279,7 +280,7 @@ export default function Inscriptions() {
   const [assigning, setAssigning] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [enrollCallback, setEnrollCallback] = useState(null);
-  const [enrollForm, setEnrollForm] = useState({ formation_id: "", name: "", email: "", phone: "", notes: "", caces_categories: [] });
+  const [enrollForm, setEnrollForm] = useState({ formation_id: "", ...NOM_PRENOM_VIDE, email: "", phone: "", notes: "", caces_categories: [] });
   const [enrolling, setEnrolling] = useState(false);
   const [enrollPaiement, setEnrollPaiement] = useState({ ...PAIEMENT_INITIAL, mode: "aucun" });
 
@@ -287,21 +288,22 @@ export default function Inscriptions() {
   // (Stripe) immédiat — distinct du flux "Inscrire" ci-dessus qui part d'une
   // demande de rappel existante et ne déclenche pas de paiement.
   const [walkinOpen, setWalkinOpen] = useState(false);
-  const [walkinForm, setWalkinForm] = useState({ formation_id: "", name: "", email: "", phone: "", notes: "", cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [] });
+  const [walkinForm, setWalkinForm] = useState({ formation_id: "", ...NOM_PRENOM_VIDE, email: "", phone: "", notes: "", cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [] });
   const [walkinSubmitting, setWalkinSubmitting] = useState(false);
   // Paiement à la création (2026-12-08) : encaisser, envoyer un lien au prix
   // proposé (email / SMS) ou rien — voir PaiementInscriptionChoix.jsx.
   const [walkinPaiement, setWalkinPaiement] = useState({ ...PAIEMENT_INITIAL, mode: "maintenant" });
 
   const openWalkin = () => {
-    setWalkinForm({ formation_id: formations[0]?.id || "", name: "", email: "", phone: "", notes: "", cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [], ...REINSC_VIDE });
+    setWalkinForm({ formation_id: formations[0]?.id || "", ...NOM_PRENOM_VIDE, email: "", phone: "", notes: "", cma: "", cma_dossier_number: "", cpf: "", cpf_titulaire: "", caces_categories: [], ...REINSC_VIDE });
     setWalkinPaiement({ ...PAIEMENT_INITIAL, mode: "maintenant" });
     setWalkinOpen(true);
   };
 
   const submitWalkin = async () => {
     if (!walkinForm.formation_id) return toast.error("Choisissez une formation");
-    if (!walkinForm.name.trim()) return toast.error("Le nom est requis");
+    const errNomWalkin = erreurNomPrenom(walkinForm);
+    if (errNomWalkin) return toast.error(errNomWalkin);
     if (!walkinForm.email.trim()) return toast.error("Un email est requis pour créer l'inscription");
     const errTelWalkin = erreurTelephone(walkinForm.phone);
     if (errTelWalkin) return toast.error(errTelWalkin);
@@ -318,7 +320,9 @@ export default function Inscriptions() {
     try {
       const { data } = await api.post("/inscriptions", {
         formation_id: walkinForm.formation_id,
-        student_name: walkinForm.name,
+        student_name: nomComplet(walkinForm),
+        student_nom: formaterNom(walkinForm.nom),
+        student_prenom: formaterPrenom(walkinForm.prenom),
         student_email: walkinForm.email,
         student_phone: walkinForm.phone || null,
         notes: walkinForm.notes,
@@ -439,7 +443,7 @@ export default function Inscriptions() {
     setEnrollCallback(c);
     setEnrollForm({
       formation_id: formations[0]?.id || "",
-      name: `${c.prenom || ""} ${c.nom || ""}`.trim(),
+      ...separerNom("", c.prenom, c.nom),
       email: c.email || "",
       phone: c.telephone || "",
       notes: c.message || "",
@@ -452,7 +456,8 @@ export default function Inscriptions() {
 
   const submitEnroll = async () => {
     if (!enrollForm.formation_id) return toast.error("Choisissez une formation");
-    if (!enrollForm.name.trim()) return toast.error("Le nom est requis");
+    const errNomEnroll = erreurNomPrenom(enrollForm);
+    if (errNomEnroll) return toast.error(errNomEnroll);
     if (!enrollForm.email.trim()) return toast.error("Un email est requis pour créer l'inscription");
     const errTelEnroll = erreurTelephone(enrollForm.phone);
     if (errTelEnroll) return toast.error(errTelEnroll);
@@ -469,7 +474,9 @@ export default function Inscriptions() {
     try {
       const { data } = await api.post("/inscriptions", {
         formation_id: enrollForm.formation_id,
-        student_name: enrollForm.name,
+        student_name: nomComplet(enrollForm),
+        student_nom: formaterNom(enrollForm.nom),
+        student_prenom: formaterPrenom(enrollForm.prenom),
         student_email: enrollForm.email,
         student_phone: enrollForm.phone || null,
         notes: enrollForm.notes,
@@ -1318,10 +1325,7 @@ export default function Inscriptions() {
                 <Input type="date" className="w-44" value={enrollForm.date_naissance || ""} onChange={(e) => setEnrollForm({ ...enrollForm, date_naissance: e.target.value })} data-testid="enroll-date-naissance" />
               </div>
             )}
-            <div>
-              <label className="text-sm font-medium">Nom</label>
-              <Input value={enrollForm.name} onChange={(e) => setEnrollForm({ ...enrollForm, name: e.target.value })} />
-            </div>
+            <NomPrenomChamps form={enrollForm} onChange={(v) => setEnrollForm({ ...enrollForm, ...v })} testid="enroll" />
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium">Email <span className="text-red-500">*</span></label>
@@ -1402,10 +1406,7 @@ export default function Inscriptions() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <label className="text-sm font-medium">Nom</label>
-              <Input value={walkinForm.name} onChange={(e) => setWalkinForm({ ...walkinForm, name: e.target.value })} data-testid="walkin-name" />
-            </div>
+            <NomPrenomChamps form={walkinForm} onChange={(v) => setWalkinForm({ ...walkinForm, ...v })} testid="walkin" />
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium">Email <span className="text-red-500">*</span></label>

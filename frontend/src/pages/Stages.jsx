@@ -260,7 +260,9 @@ export default function Stages() {
       toast.success(
         `${data.inscriptions_created} inscription(s) importée(s) · ${data.sessions_already_existing} session(s) existante(s) réutilisée(s)`
         + ` · ${data.sessions_created} créée(s)${data.sessions_created ? " (dates à vérifier)" : ""}`
-        + ` · ${data.inscriptions_already_existing} déjà inscrit(s), ignoré(s)${warn}`,
+        + ` · ${data.inscriptions_already_existing} déjà inscrit(s), ignoré(s)${warn}`
+        + (Object.keys(data.paiements || {}).length
+          ? ` · Paiement : ${Object.entries(data.paiements).map(([k, n]) => `${n} ${k}`).join(", ")}` : ""),
         { duration: 10000 },
       );
       load();

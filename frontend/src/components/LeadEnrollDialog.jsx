@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import NomPrenomChamps, { erreurNomPrenom, formaterNom, formaterPrenom, nomComplet, separerNom } from "@/components/NomPrenomChamps";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,7 +29,7 @@ export default function LeadEnrollDialog({ open, onOpenChange, lead, source, onE
   useEffect(() => {
     if (open && lead) {
       setForm({
-        formation_id: "", name: lead.name || "", email: lead.email || "", phone: lead.phone || "", notes: "",
+        formation_id: "", ...separerNom(lead.name, lead.prenom || lead.first_name, lead.nom || lead.last_name), email: lead.email || "", phone: lead.phone || "", notes: "",
         formule: "", cas_stage: "", caces_categories: [], date_naissance: "",
       });
     }
@@ -40,7 +41,8 @@ export default function LeadEnrollDialog({ open, onOpenChange, lead, source, onE
 
   const submit = async () => {
     if (!form.formation_id) return toast.error("Choisissez une formation");
-    if (!form.name.trim()) return toast.error("Le nom est requis");
+    const errNom = erreurNomPrenom(form);
+    if (errNom) return toast.error(errNom);
     if (!form.email.trim()) return toast.error("Un email est requis pour créer l'inscription");
     const errTel = erreurTelephone(form.phone);
     if (errTel) return toast.error(errTel);
@@ -50,7 +52,9 @@ export default function LeadEnrollDialog({ open, onOpenChange, lead, source, onE
     try {
       await api.post("/inscriptions", {
         formation_id: form.formation_id,
-        student_name: form.name.trim(),
+        student_name: nomComplet(form),
+        student_nom: formaterNom(form.nom),
+        student_prenom: formaterPrenom(form.prenom),
         student_email: form.email.trim(),
         student_phone: form.phone || null,
         notes: form.notes,
@@ -60,7 +64,7 @@ export default function LeadEnrollDialog({ open, onOpenChange, lead, source, onE
         caces_categories: caces ? form.caces_categories : undefined,
         date_naissance: form.date_naissance || undefined,
       });
-      toast.success(`${form.name.trim()} inscrit(e) — ${formation?.title || "formation"}`);
+      toast.success(`${nomComplet(form)} inscrit(e) — ${formation?.title || "formation"}`);
       try {
         await api.put(`/leads/${lead.id}`, { qualification: "inscrit" });
       } catch {
@@ -112,10 +116,7 @@ export default function LeadEnrollDialog({ open, onOpenChange, lead, source, onE
               </div>
             </>
           )}
-          <div>
-            <label className="text-sm font-medium">Nom</label>
-            <Input value={form.name || ""} onChange={(e) => set({ name: e.target.value })} />
-          </div>
+          <NomPrenomChamps form={form} onChange={set} testid="lead-dialog" />
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium">Email <span className="text-red-500">*</span></label>

@@ -107,6 +107,16 @@ async def _staff(request: Request) -> Optional[dict]:
     return u if u and u.get("role") != "etudiant" else None
 
 
+def _nom_prenom(payload) -> dict:
+    """NOM / prénom séparés quand le formulaire les fournit (2026-12-28)."""
+    out = {}
+    if (payload.student_nom or "").strip():
+        out["student_nom"] = " ".join(payload.student_nom.split()).upper()
+    if (payload.student_prenom or "").strip():
+        out["student_prenom"] = " ".join(payload.student_prenom.split())
+    return out
+
+
 @router.post("/inscriptions")
 async def create_inscription(payload: InscriptionIn, request: Request):
     return await creer_inscription(payload, request)
@@ -267,6 +277,7 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
         "formation_title": formation["title"], "category": formation["category"],
         "student_id": user_id, "student_name": payload.student_name,
         "student_email": payload.student_email.lower(), "student_phone": phone,
+        **_nom_prenom(payload),
         # `price` envoyé par la page (ex: tarif promo Meta 179€) a priorité
         # sur le prix catalogue de la formation — sinon des pages comme
         # StageRecuperationPointsLanding.jsx annonçaient/trackaient 179€ côté
@@ -338,6 +349,7 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
         "id": dossier_id, "inscription_id": insc_id, "student_id": user_id,
         "formation_id": payload.formation_id, "formation_title": formation["title"],
         "category": formation["category"], "student_name": payload.student_name,
+        **_nom_prenom(payload),
         "student_email": payload.student_email.lower(),
         "cas_stage": cas_stage_valide(payload.cas_stage),
         "status": "nouveau", "notes": "", "assigned_to": None,

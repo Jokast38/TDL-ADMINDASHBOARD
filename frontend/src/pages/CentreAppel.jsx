@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import NomPrenomChamps, { NOM_PRENOM_VIDE, erreurNomPrenom, formaterNom, formaterPrenom, nomComplet, separerNom } from "@/components/NomPrenomChamps";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
@@ -93,6 +94,7 @@ export default function CentreAppel() {
 
   const [finalizeLead, setFinalizeLead] = useState(null);
   const [finalizeFormationId, setFinalizeFormationId] = useState("");
+  const [finalizeNom, setFinalizeNom] = useState(NOM_PRENOM_VIDE);
   const [finalizing, setFinalizing] = useState(false);
 
   const [detailLead, setDetailLead] = useState(null);
@@ -245,17 +247,22 @@ export default function CentreAppel() {
   const openFinalize = (lead) => {
     setFinalizeLead(lead);
     setFinalizeFormationId("");
+    setFinalizeNom(separerNom(lead.name, lead.prenom || lead.first_name, lead.nom || lead.last_name));
   };
 
   const finalizeInscription = async () => {
     if (!finalizeFormationId) return toast.error("Choisissez une formation");
+    const errNom = erreurNomPrenom(finalizeNom);
+    if (errNom) return toast.error(errNom);
     if (!finalizeLead.email) return toast.error("Ce prospect n'a pas d'email — complétez sa fiche avant de finaliser");
     if (erreurTelephone(finalizeLead.phone)) return toast.error("Ce prospect n'a pas de numéro de téléphone valide — complétez sa fiche avant de finaliser");
     setFinalizing(true);
     try {
       await api.post("/inscriptions", {
         formation_id: finalizeFormationId,
-        student_name: finalizeLead.name,
+        student_name: nomComplet(finalizeNom),
+        student_nom: formaterNom(finalizeNom.nom),
+        student_prenom: formaterPrenom(finalizeNom.prenom),
         student_email: finalizeLead.email,
         student_phone: finalizeLead.phone,
         source: "centre_appel",
@@ -468,6 +475,7 @@ export default function CentreAppel() {
         <DialogContent data-testid="centre-appel-finalize-dialog">
           <DialogHeader><DialogTitle>Finaliser l'inscription — {finalizeLead?.name}</DialogTitle></DialogHeader>
           <p className="text-xs text-gray-500 -mt-2">{finalizeLead?.email} · {finalizeLead?.phone}</p>
+          <NomPrenomChamps form={finalizeNom} onChange={(v) => setFinalizeNom((f) => ({ ...f, ...v }))} testid="centre-appel-finalize" />
           <Select value={finalizeFormationId} onValueChange={setFinalizeFormationId}>
             <SelectTrigger data-testid="centre-appel-finalize-formation"><SelectValue placeholder="Choisir la formation" /></SelectTrigger>
             <SelectContent>

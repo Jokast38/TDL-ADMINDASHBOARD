@@ -5,6 +5,10 @@ from pydantic import BaseModel, EmailStr
 class InscriptionIn(BaseModel):
     formation_id: str
     student_name: str
+    # NOM et prénom séparés (formulaires de l'équipe, 2026-12-28) ; student_name
+    # reste « Prénom NOM » pour tous les écrans et documents existants.
+    student_nom: Optional[str] = None
+    student_prenom: Optional[str] = None
     student_email: EmailStr
     student_phone: Optional[str] = None
     notes: Optional[str] = ""

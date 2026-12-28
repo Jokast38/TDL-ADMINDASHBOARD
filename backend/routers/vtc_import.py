@@ -79,6 +79,36 @@ def _match_formation(metier: str, formations: list):
     return None, passerelle
 
 
+def _sans_accents(v) -> str:
+    import unicodedata
+    return unicodedata.normalize("NFKD", str(v or "")).encode("ascii", "ignore").decode().upper()
+
+
+# Paiement d'après les colonnes CPF et NOTES (2026-12-28) : la colonne CPF
+# seule ne suffit pas, les notes précisent souvent « RESTE CPF », « EN
+# ATTENTE DU DOCUMENT CPF » (CPF pas encore validé, même avec CPF = OUI) ou
+# « FINANCEMENT PERSO », « PAIEMENT LUI MÊME… ALMA » (payé sans CPF).
+_CPF_EN_ATTENTE = ("RESTE", "ATTENTE", "ATENTE", "EN COURS", "DEBLOQU", "POUR REGLER", "A REGLER",
+                   "VALIDER", "VALIDATION", "BLOQU", "PAS ENCORE", "MANQUE")
+_SANS_CPF = ("FINANCEMENT PERSO", "FINANCE PERSO", "AUTOFINANC", "AUTO-FINANC", "SANS CPF", "PAS DE CPF",
+             "PAIEMENT LUI MEME", "PAYE LUI MEME", "LUI-MEME", "ELLE-MEME", "ELLE MEME", "ALMA",
+             "PAIEMENT PERSO", "FONDS PROPRES", "ESPECE", "CARTE BANCAIRE", "PAR CB", "EN CB", "CHEQUE")
+
+
+def statut_paiement(cpf: Optional[str], notes: Optional[str]) -> tuple:
+    """(payment_status, explication) : « paid » = payé sans CPF,
+    « cpf_valide » = CPF validé, « cpf_attente » = CPF en attente (aussi
+    quand CPF = NON ou vide sans autre précision)."""
+    c, n = _sans_accents(cpf).strip(), _sans_accents(notes)
+    if any(k in n for k in _SANS_CPF) and not ("CPF" in n and any(k in n for k in _CPF_EN_ATTENTE)):
+        return "paid", "payé sans CPF (notes)"
+    if "CPF" in n and any(k in n for k in _CPF_EN_ATTENTE):
+        return "cpf_attente", "CPF en attente (notes)"
+    if c == "OUI":
+        return "cpf_valide", "CPF validé"
+    return "cpf_attente", "CPF en attente" + (" (colonne CPF = NON)" if c == "NON" else "")
+
+
 _CENTRE_VILLE = {
     "EPINAY-SUR-SEINE": "Épinay-sur-Seine",
     "CREIL": "Creil",
@@ -161,6 +191,7 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
     inscriptions_skipped = 0
     rows_skipped_no_email = 0
     unmatched_metiers = {}
+    paiements = {}  # explication -> nombre, pour le compte rendu
     sheets_processed = []
 
     session_cache = {}  # (year, month, centre, formation_id, creneau) -> stage id
@@ -280,7 +311,10 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
                     "created_at": now_iso(), "active": True,
                 })
 
-            cpf_ok = (get(idx_cpf) or "").upper() == "OUI"
+            paiement, paiement_raison = statut_paiement(get(idx_cpf), get(idx_notes))
+            paiements[paiement_raison] = paiements.get(paiement_raison, 0) + 1
+            cpf_ok = paiement == "cpf_valide"
+            paye = paiement in ("paid", "cpf_valide")
             note_parts = []
             if get(idx_notes):
                 note_parts.append(get(idx_notes))
@@ -288,9 +322,12 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
                 note_parts.append(f"Chargé(e) : {get(idx_resp)}")
             if get(idx_cma):
                 note_parts.append(f"CMA : {get(idx_cma)}")
+            if get(idx_cpf):
+                note_parts.append(f"CPF : {get(idx_cpf)}")
+            note_parts.append(f"Paiement à l'import : {paiement_raison}")
             note_parts.append(f"Créneau : {creneau} — importé du fichier Excel VTC_TAXI 2026 ({ws.title})")
 
-            contact_status = "finalisee" if cpf_ok else "a_contacter"
+            contact_status = "finalisee" if paye else "a_contacter"
             processed_by = _match_staff(get(idx_resp))
 
             insc_id = str(uuid.uuid4())
@@ -302,7 +339,7 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
                 # CPF = "OUI" dans le fichier -> dossier de financement CPF déjà
                 # validé (statut dédié "cpf_valide", distinct d'un règlement
                 # direct "paid") ; sinon en attente de validation CPF.
-                "payment_status": "cpf_valide" if cpf_ok else "cpf_attente",
+                "payment_status": paiement,
                 "status": "active", "contact_status": contact_status,
                 "notes": " · ".join(note_parts), "created_at": now_iso(),
                 "source": "excel_import_vtc_taxi_2026", "session": stage_id, "stage_id": stage_id,
@@ -312,16 +349,18 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
                 inscription["cma"] = get(idx_cma).upper()
             if get(idx_dossier):
                 inscription["cma_dossier_number"] = get(idx_dossier)
-            if cpf_ok:
+            if cpf_ok or paiement == "cpf_attente":
                 inscription["cpf"] = "OUI"
                 inscription["cpf_titulaire"] = name
+            if paiement == "paid":
+                inscription["financement"] = "personnel"
             if processed_by:
                 inscription["processed_by"] = processed_by
-            if cpf_ok:
+            if paye:
                 inscription["paid_at"] = now_iso()
                 inscription["amount_paid"] = formation.get("price", 0)
             await db.inscriptions.insert_one(inscription)
-            if cpf_ok:
+            if paye:
                 # Accès Brain standard dès l'import si le CPF est déjà validé
                 # (30/11/2026, voir services/elearning_access.py) - même règle
                 # que pour un paiement/CPF validé en cours d'exploitation.
@@ -365,4 +404,5 @@ async def import_vtc_taxi_excel(file: UploadFile = File(...), user: dict = Depen
         "inscriptions_already_existing": inscriptions_skipped,
         "rows_skipped_missing_email_or_metier": rows_skipped_no_email,
         "unmatched_metiers": unmatched_metiers,
+        "paiements": paiements,
     }

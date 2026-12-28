@@ -53,3 +53,20 @@ def test_session_existante_prioritaire(monkeypatch):
     assert _trouve(monkeypatch, "EPINAY-SUR-SEINE", "SOIR") == "soir-epinay"  # créneau déduit de 18:00
     assert _trouve(monkeypatch, "CREIL", "JOUR") == "jour-creil"
     assert _trouve(monkeypatch, "CREIL", "SOIR") is None  # annulée ignorée -> création
+
+
+def test_paiement_selon_cpf_et_notes():
+    """2026-12-28 : notes réelles du fichier VTC_TAXI 2026."""
+    sp = vi.statut_paiement
+    assert sp("OUI", "CMA + CPF = OK")[0] == "cpf_valide"
+    assert sp("OUI", "CPF RÉGLÉ AUPARAVANT")[0] == "cpf_valide"
+    assert sp("OUI", "FRAIS DINSCRIPTION RÉGLÉ")[0] == "cpf_valide"
+    assert sp("OUI", "RESTE CPF")[0] == "cpf_attente"
+    assert sp("OUI", "EN ATTENTE DU DOCUMENT CPF")[0] == "cpf_attente"
+    assert sp("OUI", "PASSE DEMAIN (VENDREDI) POUR REGLER CPF")[0] == "cpf_attente"
+    assert sp("OUI", "LETTRE ENVOYER AU CPF DES QUE SA SE DEBLOQUE IL VALIDE AVEC LE CPF")[0] == "cpf_attente"
+    assert sp("", "EN ATENTE DE REGLEMENT CMA ET VALIDATION CPF")[0] == "cpf_attente"
+    assert sp("OUI", "FORMULE 1490€ VTC FINANCEMENT PERSO / LE PAIEMENT EN 4 FOIS A ÉTÉ LANCER")[0] == "paid"
+    assert sp("OUI", "PAIEMENT LUI MEME EN PLUISIEUR FOIS REGLER AVEC ALMA")[0] == "paid"
+    assert sp("NON", None) == ("cpf_attente", "CPF en attente (colonne CPF = NON)")
+    assert sp(None, "")[0] == "cpf_attente"
