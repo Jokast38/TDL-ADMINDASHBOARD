@@ -505,6 +505,28 @@ const TEMPLATES = {
 };
 
 // ─── Formulaire vide ──────────────────────────────────────────────────────────
+const RDV_TYPES = { physique: "au centre", appel: "appel", visio: "visio" };
+const RDV_STATUTS = { fait: "fait", absent: "absent", annule: "annulé" };
+
+// « RDV mar. 30/12 à 11:00 · au centre · avec Bouchra » sous les notes.
+function ApercuRdv({ rdv, testid }) {
+  const d = rdv.scheduled_at ? new Date(rdv.scheduled_at) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  const jour = d.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" });
+  const heure = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+  const passe = rdv.status !== "planifie" || d < new Date();
+  const details = [RDV_TYPES[rdv.kind] || rdv.kind, rdv.location, rdv.commercial_name && `avec ${rdv.commercial_name}`,
+    RDV_STATUTS[rdv.status]].filter(Boolean).join(" · ");
+  return (
+    <span className={`inline-flex items-center gap-1 w-fit font-medium ${passe ? "text-gray-400" : "text-indigo-700"}`}
+      title={`Rendez-vous le ${jour} à ${heure}${details ? ` — ${details}` : ""}${rdv.formation_titre ? ` (${rdv.formation_titre})` : ""}`}
+      data-testid={testid}>
+      <CalendarPlus size={11} /> RDV {jour} à {heure}
+      {details && <span className="font-normal text-gray-500 truncate max-w-[140px]"> · {details}</span>}
+    </span>
+  );
+}
+
 const emptyLead = { name: "", email: "", phone: "", interest: "", notes: "", tags: [] };
 
 // ─── Composant principal ──────────────────────────────────────────────────────
@@ -2267,6 +2289,8 @@ function LeadsList() {
                           <NotePencil size={11} /> {l.notes_updated_at ? formatDateTimeFR(l.notes_updated_at) : "note"}
                         </span>
                       )}
+                      {/* Aperçu du rendez-vous quand la qualification est « RDV pris » (2026-12-28). */}
+                      {l.rdv && (l.qualification === "rdv_pris" || l.statut === "rendez_vous") && <ApercuRdv rdv={l.rdv} testid={`lead-rdv-${l.id}`} />}
                     </div>
                   </td>
                   <td className="py-3 px-4 text-xs text-gray-500 whitespace-nowrap">

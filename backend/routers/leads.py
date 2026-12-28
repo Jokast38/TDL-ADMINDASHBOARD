@@ -700,6 +700,33 @@ async def _avec_suivi(items: list) -> None:
     for i in items:
         i["suivi"] = resume.get(i["id"])
     await ajouter_sessions(items)
+    await _avec_rdv(items, alias)
+
+
+async def _avec_rdv(items: list, alias: dict) -> None:
+    """Aperçu du rendez-vous sous les notes quand la qualification est
+    « RDV pris » (demande du 2026-12-28) : le prochain RDV planifié, sinon le
+    dernier (fait, absent…) ; les RDV annulés sont ignorés."""
+    from core.utils import now_iso
+    cibles = {i["id"] for i in items if i.get("qualification") == "rdv_pris" or i.get("statut") == "rendez_vous"}
+    if not cibles:
+        return
+    ids = list(cibles) + [old for old, new in alias.items() if new in cibles]
+    rdvs = await db.call_appointments.find(
+        {"lead_id": {"$in": ids}, "status": {"$ne": "annule"}},
+        {"_id": 0, "lead_id": 1, "scheduled_at": 1, "commercial_name": 1, "kind": 1, "location": 1, "status": 1, "formation_titre": 1},
+    ).to_list(2000)
+    maintenant = now_iso()
+    par_lead: dict = {}
+    for r in rdvs:
+        par_lead.setdefault(alias.get(r["lead_id"], r["lead_id"]), []).append(r)
+    for i in items:
+        liste = par_lead.get(i["id"])
+        if i["id"] not in cibles or not liste:
+            continue
+        a_venir = sorted((r for r in liste if r.get("status") == "planifie" and (r.get("scheduled_at") or "") >= maintenant[:16]),
+                         key=lambda r: r.get("scheduled_at") or "")
+        i["rdv"] = a_venir[0] if a_venir else max(liste, key=lambda r: r.get("scheduled_at") or "")
 
 
 # Suivi précis et classement de l'équipe (demande du 2026-11-24), onglet
