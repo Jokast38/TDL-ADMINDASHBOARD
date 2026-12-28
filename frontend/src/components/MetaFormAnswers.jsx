@@ -8,6 +8,12 @@ import { ListChecks } from "@phosphor-icons/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { cacesLeadScore } from "@/lib/cacesLeadScore";
+import { useAuth } from "@/contexts/AuthContext";
+
+// Score masqué pour certains comptes (28/12/2026) : Oualid n'appelait plus que les
+// prospects à 100 % et laissait les autres. Il ne voit que les réponses au formulaire,
+// sans le score ni la couleur. Compte « TDL FORMATION Oualid » (commercial).
+const SANS_SCORE_CACES = new Set(["387057cf-cdc7-4a27-af5a-640b7ac91706"]);
 
 const clean = (s) => String(s ?? "")
   .replace(/_/g, " ")
@@ -81,9 +87,10 @@ function CacesScoreBadge({ score, answers, onClick }) {
 
 export default function MetaFormAnswers({ lead, compact = false }) {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth() || {};
   const answers = metaFormAnswers(lead);
   if (!answers.length) return compact ? <span className="text-gray-300 text-xs">—</span> : null;
-  const score = cacesLeadScore(lead);
+  const score = SANS_SCORE_CACES.has(user?.id) ? null : cacesLeadScore(lead);
   if (!compact) {
     return (
       <div className="space-y-2">
