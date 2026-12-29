@@ -49,3 +49,12 @@ def test_statut_cma_manuel_invalide_refuse():
     with pytest.raises(HTTPException) as e:
         asyncio.run(elearning.update_apprenant("abc", ElearningUpdateIn(cma_registration_status="oui"), user={}))
     assert e.value.status_code == 400
+
+
+def test_statistiques_transmises(monkeypatch):
+    appels = _capture(monkeypatch, {"stats": {"total": 3}})
+    res = asyncio.run(elearning.apprenants_stats(tier="uber", user={}))
+    assert res["stats"]["total"] == 3
+    assert appels[0][:3] == ("GET", "/api/v1/apprenants/stats", {"tier": "uber"})
+    with pytest.raises(HTTPException):
+        asyncio.run(elearning.apprenants_stats(tier="autre", user={}))

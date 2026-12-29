@@ -79,6 +79,15 @@ async def list_apprenants(
     return await _call("GET", "/api/v1/apprenants", params=params)
 
 
+# Chiffres du bandeau de la page E-learning (29/12/2026) - voir
+# app/api/v1/apprenants/stats côté TDL Brain.
+async def get_apprenants_stats(tier: Optional[str] = None) -> Dict[str, Any]:
+    params: Dict[str, Any] = {}
+    if tier:
+        params["tier"] = tier
+    return await _call("GET", "/api/v1/apprenants/stats", params=params)
+
+
 async def get_apprenant(apprenant_id: str) -> Dict[str, Any]:
     data = await _call("GET", f"/api/v1/apprenants/{apprenant_id}")
     return data["apprenant"]

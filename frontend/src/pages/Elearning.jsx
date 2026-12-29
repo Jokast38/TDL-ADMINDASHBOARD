@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateTimeFR } from "@/lib/dateFormat";
 import PhotoCapture from "@/components/PhotoCapture";
-import { GraduationCap, MagnifyingGlass, CheckCircle, Lock, LockOpen, Phone, EnvelopeSimple, ClockCounterClockwise, Files } from "@phosphor-icons/react";
+import { GraduationCap, MagnifyingGlass, CheckCircle, Lock, LockOpen, Phone, EnvelopeSimple, ClockCounterClockwise, Files, ArrowClockwise } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 // Page E-learning (26/11/2026) : gère les comptes e-learning VTC via l'API publique TDL
@@ -408,6 +408,118 @@ function CallNotesDialog({ apprenant, open, onOpenChange, onAddNote }) {
   );
 }
 
+// Bandeau de chiffres (29/12/2026, « voir le nombre d'inscrits et des statistiques en
+// haut ») - voir app/api/v1/apprenants/stats côté TDL Brain. Un clic sur une case
+// applique le filtre correspondant au tableau.
+function StatCard({ label, value, hint, tone = "zinc", active, onClick }) {
+  const tones = {
+    zinc: "text-zinc-900", amber: "text-amber-600", green: "text-green-700",
+    blue: "text-blue-700", red: "text-red-600", orange: "text-orange-600",
+  };
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!onClick}
+      className={`text-left rounded-lg border bg-white px-3 py-2 transition-colors ${
+        onClick ? "hover:border-amber-400 hover:bg-amber-50/40 cursor-pointer" : "cursor-default"
+      } ${active ? "border-amber-500 ring-1 ring-amber-300" : "border-zinc-200"}`}
+    >
+      <div className="text-[11px] uppercase tracking-wide text-zinc-500">{label}</div>
+      <div className={`text-2xl font-semibold leading-tight ${tones[tone]}`}>{value ?? "—"}</div>
+      {hint && <div className="text-[11px] text-zinc-400">{hint}</div>}
+    </button>
+  );
+}
+
+const pct = (n, total) => (total ? `${Math.round((n / total) * 100)} %` : "");
+
+function StatsBar({ stats, loading, tab, activityFilter, cmaFilter, dossierFilter, onFilter }) {
+  if (!stats) {
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="h-[74px] rounded-lg border border-zinc-200 bg-zinc-50 animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+  const t = stats.total;
+  return (
+    <div className={`grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 transition-opacity ${loading ? "opacity-70" : ""}`}>
+      <StatCard
+        label={tab === "uber" ? "Comptes Uber" : "Inscrits"}
+        value={t}
+        hint={`+${stats.nouveaux7j} en 7 j · +${stats.nouveaux30j} en 30 j`}
+        onClick={() => onFilter({ activity: "all", cma: "all", dossier: "all" })}
+      />
+      <StatCard
+        label="Par niveau"
+        value={tab === "uber" ? stats.niveaux.uber : stats.niveaux.premium + stats.niveaux.standard + stats.niveaux.uber}
+        hint={tab === "uber" ? "accès complet" : `Premium ${stats.niveaux.premium} · Standard ${stats.niveaux.standard} · Uber ${stats.niveaux.uber}`}
+      />
+      <StatCard
+        label="Actifs 7 jours"
+        value={stats.connexion.actifs7j}
+        hint={pct(stats.connexion.actifs7j, t)}
+        tone="green"
+        active={activityFilter === "connected"}
+        onClick={() => onFilter({ activity: activityFilter === "connected" ? "all" : "connected" })}
+      />
+      <StatCard
+        label="Jamais connectés"
+        value={stats.connexion.jamais}
+        hint={pct(stats.connexion.jamais, t)}
+        tone="red"
+        active={activityFilter === "never"}
+        onClick={() => onFilter({ activity: activityFilter === "never" ? "all" : "never" })}
+      />
+      <StatCard
+        label={`Inactifs ${UBER_INACTIVITY_DAYS} j+`}
+        value={stats.connexion.inactifs14j}
+        hint={pct(stats.connexion.inactifs14j, t)}
+        tone="orange"
+        active={activityFilter === "inactive"}
+        onClick={() => onFilter({ activity: activityFilter === "inactive" ? "all" : "inactive" })}
+      />
+      <StatCard
+        label="Dossier complet"
+        value={stats.dossier.complet}
+        hint={`${stats.dossier.a_completer} à compléter · ${stats.dossier.aucun} sans dossier`}
+        tone="green"
+        active={dossierFilter === "complet"}
+        onClick={() => onFilter({ dossier: dossierFilter === "complet" ? "all" : "complet" })}
+      />
+      <StatCard
+        label="CMA validée"
+        value={stats.cma.valide}
+        hint={`${stats.examensAVenir} examen(s) à venir`}
+        tone="green"
+        active={cmaFilter === "valide"}
+        onClick={() => onFilter({ cma: cmaFilter === "valide" ? "all" : "valide" })}
+      />
+      <StatCard
+        label="CMA en cours"
+        value={stats.cma.en_cours}
+        hint={`examen blanc validé : ${stats.examenBlancValide}`}
+        tone="blue"
+        active={cmaFilter === "en_cours"}
+        onClick={() => onFilter({ cma: cmaFilter === "en_cours" ? "all" : "en_cours" })}
+      />
+    </div>
+  );
+}
+
+// « Afficher plus » seulement quand la liste est paginée (les onglets Uber et les vues
+// filtrées chargent déjà jusqu'à 1000 comptes d'un coup).
+function isPaginatedView(tab, activityFilter, cmaFilter, dossierFilter) {
+  return tab !== "uber" && activityFilter === "all" && cmaFilter === "all" && dossierFilter === "all";
+}
+
+// Rafraîchissement automatique discret du tableau et des chiffres (29/12/2026).
+const AUTO_REFRESH_MS = 90 * 1000;
+const PAGE_SIZE = 100;
+
 export default function Elearning() {
   const [tab, setTab] = useState("pending"); // pending | uber | all
   const [items, setItems] = useState([]);
@@ -446,17 +558,44 @@ export default function Elearning() {
   const [unlockingExamBlanc, setUnlockingExamBlanc] = useState(false);
   // Page d'appel des comptes Uber (17/12/2026) : notes horodatées.
   const [notesFor, setNotesFor] = useState(null);
+  // Fluidité (29/12/2026) : le tableau reste affiché pendant une actualisation, chaque
+  // vue déjà ouverte est servie tout de suite depuis le cache puis remise à jour en
+  // arrière-plan, et une modification met la ligne à jour sans tout recharger.
+  const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  const cacheRef = useRef(new Map());
+  const viewKeyRef = useRef("");
+  const statsSeq = useRef(0);
+  useEffect(() => { setPageSize(PAGE_SIZE); }, [tab, searchQuery, activityFilter, cmaFilter, dossierFilter]);
 
-  const load = useCallback(async () => {
+  // Chiffres de tous les comptes, ou des seuls comptes Uber dans l'onglet Uber.
+  const statsTier = tab === "uber" ? "uber" : "";
+  const loadStats = useCallback(async () => {
+    const seq = ++statsSeq.current;
+    setStatsLoading(true);
+    try {
+      const { data } = await api.get("/elearning/apprenants-stats", { params: statsTier ? { tier: statsTier } : {} });
+      if (seq === statsSeq.current) setStats(data?.stats || null);
+    } catch {
+      // bandeau facultatif : TDL Brain pas encore déployé ou indisponible
+    } finally {
+      if (seq === statsSeq.current) setStatsLoading(false);
+    }
+  }, [statsTier]);
+
+  useEffect(() => { loadStats(); }, [loadStats]);
+
+  const load = useCallback(async ({ silent = false } = {}) => {
     const seq = ++requestSeq.current;
-    setLoading(true);
     setConfigError(null);
     try {
       // Onglet Uber (01/12/2026, demandé pour le suivi des agents d'appel) : limite
       // relevée côté API (jusqu'à 1000) pour voir tous les comptes Uber d'un coup -
       // lecture seule, aucune écriture sur ces comptes ni sur le Google Sheet Uber.
       const filtered = activityFilter !== "all" || cmaFilter !== "all" || dossierFilter !== "all";
-      const params = { limit: tab === "uber" || filtered ? 1000 : 100 };
+      const params = { limit: tab === "uber" || filtered ? 1000 : pageSize };
       if (activityFilter !== "all") params.activity = activityFilter;
       if (cmaFilter !== "all") params.cma = cmaFilter;
       if (dossierFilter !== "all") params.dossier = dossierFilter;
@@ -466,21 +605,84 @@ export default function Elearning() {
       // Nom, prénom, morceau d'email ou téléphone (TDL Brain : paramètre q). Avant,
       // seul l'email exact et complet trouvait l'apprenant.
       if (searchQuery) params.q = searchQuery;
+      const key = JSON.stringify(params);
+      // Même vue sans la limite : « Afficher plus » garde les lignes déjà affichées.
+      const viewKey = JSON.stringify({ ...params, limit: undefined });
+      const cached = cacheRef.current.get(key);
+      const otherView = viewKeyRef.current !== viewKey;
+      viewKeyRef.current = viewKey;
+      if (!silent && cached) {
+        setItems(cached.items);
+        setTotal(cached.total);
+      } else if (!silent && otherView) {
+        // Vue jamais chargée : pas de lignes d'un autre onglet pendant l'attente.
+        setItems([]);
+      }
+      setLoading(true);
       const { data } = await api.get("/elearning/apprenants", { params });
       if (seq !== requestSeq.current) return;
-      setItems(data.apprenants || []);
-      setTotal(data.total || 0);
+      const next = { items: data.apprenants || [], total: data.total || 0 };
+      cacheRef.current.set(key, next);
+      setItems(next.items);
+      setTotal(next.total);
+      setLastUpdated(new Date());
     } catch (e) {
       if (seq !== requestSeq.current) return;
       const detail = e.response?.data?.detail;
       if (e.response?.status === 400) setConfigError(detail || "Intégration TDL Brain non configurée");
-      else toast.error(detail || "Erreur lors du chargement");
+      else if (!silent) toast.error(detail || "Erreur lors du chargement");
     } finally {
       if (seq === requestSeq.current) setLoading(false);
     }
-  }, [tab, searchQuery, activityFilter, cmaFilter, dossierFilter]);
+  }, [tab, searchQuery, activityFilter, cmaFilter, dossierFilter, pageSize]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Après une modification : la ligne est mise à jour tout de suite avec la réponse,
+  // puis tableau et chiffres sont relus discrètement (regroupé si plusieurs clics).
+  const mergeItem = useCallback((id, patch) => {
+    if (!patch) return;
+    setItems((prev) => prev.map((a) => (a.id === id
+      ? { ...a, ...patch, suivi: { ...(a.suivi || {}), ...(patch.suivi || {}) } }
+      : a)));
+  }, []);
+  const refreshTimer = useRef(null);
+  const refreshSoon = useCallback(() => {
+    cacheRef.current.clear();
+    clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => { load({ silent: true }); loadStats(); }, 400);
+  }, [load, loadStats]);
+  useEffect(() => () => clearTimeout(refreshTimer.current), []);
+
+  const refreshNow = () => {
+    cacheRef.current.clear();
+    load({ silent: true });
+    loadStats();
+  };
+
+  // Actualisation automatique toutes les 90 s quand l'onglet du navigateur est visible et
+  // qu'aucune fenêtre n'est ouverte, et au retour sur l'onglet.
+  const dialogOpen = !!(activityFor || docsFor || notesFor || open);
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== "visible" || dialogOpen) return;
+      load({ silent: true });
+      loadStats();
+    };
+    const id = setInterval(tick, AUTO_REFRESH_MS);
+    const onVisible = () => { if (document.visibilityState === "visible") tick(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVisible); };
+  }, [load, loadStats, dialogOpen]);
+
+  const applyFilters = ({ activity, cma, dossier }) => {
+    // Les chiffres portent sur tous les comptes : depuis « En attente » ou « Non
+    // éligibles », un clic ouvre la liste complète filtrée.
+    if (tab === "pending" || tab === "uber_ineligible") setTab("all");
+    if (activity !== undefined) setActivityFilter(activity);
+    if (cma !== undefined) setCmaFilter(cma);
+    if (dossier !== undefined) setDossierFilter(dossier);
+  };
 
   const toggleSort = (key) => {
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
@@ -503,7 +705,7 @@ export default function Elearning() {
       toast.success(data.matched ? "Apprenant déjà existant - fiche retrouvée" : "Apprenant inscrit");
       setOpen(false);
       setForm(emptyForm);
-      load();
+      refreshSoon();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur lors de l'inscription");
     } finally {
@@ -513,9 +715,11 @@ export default function Elearning() {
 
   const activate = async (apprenant, tier) => {
     try {
-      await api.patch(`/elearning/apprenants/${apprenant.id}`, { elearning_tier: tier, active: true });
+      const { data } = await api.patch(`/elearning/apprenants/${apprenant.id}`, { elearning_tier: tier, active: true });
       toast.success(`${apprenant.email} activé (${TIER_LABEL[tier]})`);
-      load();
+      if (tab === "pending") setItems((prev) => prev.filter((a) => a.id !== apprenant.id));
+      else mergeItem(apprenant.id, data);
+      refreshSoon();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
     }
@@ -523,9 +727,10 @@ export default function Elearning() {
 
   const changeTier = async (apprenant, tier) => {
     try {
-      await api.patch(`/elearning/apprenants/${apprenant.id}`, { elearning_tier: tier });
+      const { data } = await api.patch(`/elearning/apprenants/${apprenant.id}`, { elearning_tier: tier });
       toast.success(`Niveau changé en ${TIER_LABEL[tier]}`);
-      load();
+      mergeItem(apprenant.id, data);
+      refreshSoon();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
     }
@@ -534,9 +739,11 @@ export default function Elearning() {
   const resolveUberIneligible = async (apprenant, resolution) => {
     const labels = { tarif_non_partenaire: "tarif non-partenaire proposé", offre_presentiel: "offre en présentiel proposée", perdu: "candidat perdu", autre: "autre" };
     try {
-      await api.patch(`/elearning/apprenants/${apprenant.id}`, { uber_ineligible_resolution: resolution });
+      const { data } = await api.patch(`/elearning/apprenants/${apprenant.id}`, { uber_ineligible_resolution: resolution });
       toast.success(`${apprenant.email} : ${labels[resolution]}`);
-      load();
+      if (tab === "uber_ineligible") setItems((prev) => prev.filter((a) => a.id !== apprenant.id));
+      else mergeItem(apprenant.id, data);
+      refreshSoon();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
     }
@@ -546,9 +753,10 @@ export default function Elearning() {
     const closing = !apprenant.suivi?.accessClosedAt;
     if (closing && !window.confirm(`Fermer l'accès e-learning de ${apprenant.email} ?`)) return;
     try {
-      await api.patch(`/elearning/apprenants/${apprenant.id}`, { active: !closing });
+      const { data } = await api.patch(`/elearning/apprenants/${apprenant.id}`, { active: !closing });
       toast.success(closing ? "Accès fermé" : "Accès réouvert");
-      load();
+      mergeItem(apprenant.id, data);
+      refreshSoon();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
     }
@@ -558,7 +766,8 @@ export default function Elearning() {
     try {
       await api.patch(`/elearning/apprenants/${apprenant.id}/cma-dossier`, { status });
       toast.success(`Dossier CMA de ${apprenant.email} : ${CMA_STATUS_LABEL[status]}`);
-      load();
+      mergeItem(apprenant.id, { suivi: { cmaDossierStatus: status } });
+      refreshSoon();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur (aucun dossier CMA pour cet apprenant ?)");
     }
@@ -572,6 +781,7 @@ export default function Elearning() {
       setItems((prev) => prev.map((a) => (a.id === apprenant.id
         ? { ...a, cmaRegistrationStatus: data?.cmaRegistrationStatus ?? null, cmaRegistrationManual: !!data?.cmaRegistrationManual }
         : a)));
+      refreshSoon();
       toast.success(value === "auto" ? "Inscription CMA : calcul automatique" : `Inscription CMA : ${CMA_REGISTRATION_LABEL[value]}`);
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
@@ -662,9 +872,10 @@ export default function Elearning() {
   // qualification d'appel et notes horodatées - voir backend/routers/elearning.py.
   const changeExamDate = async (apprenant, value) => {
     try {
-      await api.patch(`/elearning/apprenants/${apprenant.id}`, { theory_exam_date: value || "" });
+      const { data } = await api.patch(`/elearning/apprenants/${apprenant.id}`, { theory_exam_date: value || "" });
       toast.success(value ? `Date d'examen mise à jour (${value})` : "Date d'examen retirée");
-      load();
+      mergeItem(apprenant.id, data);
+      refreshSoon();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
     }
@@ -672,8 +883,9 @@ export default function Elearning() {
 
   const changeCmaDepartment = async (apprenant, value) => {
     try {
-      await api.patch(`/elearning/apprenants/${apprenant.id}`, { cma_department: value });
-      load();
+      const { data } = await api.patch(`/elearning/apprenants/${apprenant.id}`, { cma_department: value });
+      mergeItem(apprenant.id, data);
+      refreshSoon();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
     }
@@ -681,9 +893,10 @@ export default function Elearning() {
 
   const changeCallQualification = async (apprenant, value) => {
     try {
-      await api.patch(`/elearning/apprenants/${apprenant.id}`, { call_qualification: value });
+      const { data } = await api.patch(`/elearning/apprenants/${apprenant.id}`, { call_qualification: value });
       toast.success(`Qualification : ${CALL_QUALIFICATION_LABEL[value]}`);
-      load();
+      mergeItem(apprenant.id, data);
+      refreshSoon();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur");
     }
@@ -722,6 +935,14 @@ export default function Elearning() {
           <GraduationCap size={28} className="text-amber-600" />
           <h1 className="text-xl font-semibold">E-learning VTC/Taxi</h1>
           <Badge variant="outline">{total} compte(s)</Badge>
+          <Button size="sm" variant="ghost" onClick={refreshNow} disabled={loading} title="Actualiser le tableau et les chiffres">
+            <ArrowClockwise size={15} className={loading || statsLoading ? "animate-spin" : ""} />
+          </Button>
+          {lastUpdated && (
+            <span className="text-xs text-zinc-400">
+              à jour à {lastUpdated.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          )}
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -759,6 +980,18 @@ export default function Elearning() {
           <TabsTrigger value="difficulte">Candidats en difficulté</TabsTrigger>
         </TabsList>
       </Tabs>
+
+      {tab !== "difficulte" && (
+        <StatsBar
+          stats={stats}
+          loading={statsLoading}
+          tab={tab}
+          activityFilter={activityFilter}
+          cmaFilter={cmaFilter}
+          dossierFilter={dossierFilter}
+          onFilter={applyFilters}
+        />
+      )}
 
       {tab === "difficulte" && <FollowupsPanel />}
 
@@ -830,8 +1063,8 @@ export default function Elearning() {
               <th className="text-left p-3">Actions</th>
             </tr>
           </thead>
-          <tbody>
-            {loading && (
+          <tbody className={`transition-opacity ${loading && items.length > 0 ? "opacity-60" : ""}`}>
+            {loading && items.length === 0 && (
               <tr><td colSpan={tab === "uber" ? 14 : 10} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
             )}
             {!loading && sortedItems.length === 0 && (
@@ -1022,6 +1255,16 @@ export default function Elearning() {
             ))}
           </tbody>
         </table>
+        {/* « Tous les comptes » : 100 lignes d'abord, le reste à la demande (le tri des
+            colonnes ne porte que sur les lignes chargées). */}
+        {items.length < total && isPaginatedView(tab, activityFilter, cmaFilter, dossierFilter) && (
+          <div className="flex items-center justify-between gap-2 border-t p-3 text-xs text-zinc-500">
+            <span>{items.length} affichés sur {total}</span>
+            <Button size="sm" variant="outline" disabled={loading || pageSize >= 1000} onClick={() => setPageSize((n) => Math.min(1000, n + 200))}>
+              {loading ? "Chargement..." : "Afficher plus"}
+            </Button>
+          </div>
+        )}
       </Card>
       </>
       )}

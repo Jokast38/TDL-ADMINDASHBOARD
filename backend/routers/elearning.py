@@ -57,6 +57,20 @@ async def list_apprenants(
         raise HTTPException(status_code=502, detail=str(e))
 
 
+# Statistiques en haut de la page E-learning (29/12/2026). Déclarée avant
+# /apprenants/{apprenant_id} pour ne pas être prise pour un id.
+@router.get("/apprenants-stats")
+async def apprenants_stats(tier: str = None, user: dict = Depends(require_role(*_ROLES))):
+    if tier and tier not in ("premium", "standard", "uber"):
+        raise HTTPException(status_code=400, detail="tier invalide")
+    try:
+        return await tdl_brain.get_apprenants_stats(tier=tier)
+    except tdl_brain.TdlBrainNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except tdl_brain.TdlBrainError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
 @router.get("/apprenants/{apprenant_id}")
 async def get_apprenant(apprenant_id: str, user: dict = Depends(require_role(*_ROLES))):
     try:
