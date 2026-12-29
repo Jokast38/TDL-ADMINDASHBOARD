@@ -30,6 +30,9 @@ export default function EmargementPanel({ stage, todayOnly = false, today = null
   const [signOpen, setSignOpen] = useState(false);
   const [signTarget, setSignTarget] = useState(null);
   const [presence, setPresence] = useState(true);
+  // Validation en cours (2026-12-29, remontée d'Anas) : rien n'empêchait un
+  // second appui pendant l'envoi, et la fenêtre restait ouverte sans message.
+  const [submitting, setSubmitting] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [requestingSignatures, setRequestingSignatures] = useState(false);
   const padRef = useRef(null);
@@ -83,22 +86,29 @@ export default function EmargementPanel({ stage, todayOnly = false, today = null
   const openSign = (ins) => { setSignTarget(ins); setPresence(true); setSignOpen(true); };
 
   const submitSign = async () => {
+    if (submitting) return;
     let dataUrl = "";
     if (presence) {
       if (padRef.current?.isEmpty()) return toast.error("Veuillez signer dans la zone");
       dataUrl = padRef.current.getCanvas().toDataURL("image/png");
     }
+    const cible = signTarget;
+    setSubmitting(true);
     try {
       await api.post("/emargements", {
-        stage_id: stage.id, inscription_id: signTarget.id, student_id: signTarget.student_id,
-        student_name: signTarget.student_name, signature_data_url: dataUrl, present: presence,
+        stage_id: stage.id, inscription_id: cible.id, student_id: cible.student_id,
+        student_name: cible.student_name, signature_data_url: dataUrl, present: presence,
         session_date: sessionDate, periode,
       });
-      toast.success(presence ? "Émargement signé · attestation (bêta) générée" : "Absence enregistrée");
+      // La ligne passe tout de suite en « signé », sans attendre le rechargement.
+      setInscrits((list) => list.map((i) => (i.id === cible.id ? { ...i, emarge: true, present: presence } : i)));
       setSignOpen(false);
+      toast.success(presence ? `Signature de ${cible.student_name} enregistrée` : `Absence de ${cible.student_name} enregistrée`);
       refresh(sessionDate, periode);
     } catch (e) {
       handleError(e, "Émargement non enregistré");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -217,7 +227,7 @@ export default function EmargementPanel({ stage, todayOnly = false, today = null
         </div>
       </div>
 
-      <Dialog open={signOpen} onOpenChange={setSignOpen}>
+      <Dialog open={signOpen} onOpenChange={(o) => { if (!submitting) setSignOpen(o); }}>
         <DialogContent className="max-w-lg" data-testid="signature-dialog">
           {signTarget && (
             <>
@@ -253,9 +263,9 @@ export default function EmargementPanel({ stage, todayOnly = false, today = null
                   </div>
                 )}
                 <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
-                  <Button variant="outline" onClick={() => setSignOpen(false)}>Annuler</Button>
-                  <Button onClick={submitSign} className="bg-[#d4af37] text-black hover:bg-[#b8941f]" data-testid="submit-sign">
-                    Valider l'émargement
+                  <Button variant="outline" onClick={() => setSignOpen(false)} disabled={submitting}>Annuler</Button>
+                  <Button onClick={submitSign} disabled={submitting} className="bg-[#d4af37] text-black hover:bg-[#b8941f]" data-testid="submit-sign">
+                    {submitting ? "Enregistrement..." : "Valider l'émargement"}
                   </Button>
                 </div>
               </div>

@@ -21,6 +21,7 @@ from routers.stages import _stage_days, _stage_animateur_ids, require_formateur_
 from core.stage_recup_points import CAS_STAGE_CHOICES
 
 router = APIRouter(tags=["emargements"])
+_TACHES_MAIL: set = set()  # garde une référence aux envois de mail en tâche de fond
 
 # 4 signatures par jour (remplace l'ancien matin/après-midi/journée à 2-3
 # créneaux) — "journee" reste accepté en LECTURE seule pour les émargements
@@ -78,10 +79,23 @@ async def _finalize_emargement(stage: dict, payload: EmargementIn, signed_by_ani
         # personne est tracée, mais l'attestation reste au nom du formateur.
         em_doc["signed_by_staff"] = signed_by_staff["id"]
         em_doc["signed_by_staff_name"] = signed_by_staff.get("name")
-    await db.emargements.update_one(
-        {"stage_id": payload.stage_id, "inscription_id": payload.inscription_id, "session_date": payload.session_date, "periode": periode},
-        {"$set": em_doc}, upsert=True
-    )
+    # Signature manuscrite gardée en image (2026-12-29, demande d'Anas) : la
+    # feuille d'émargement affiche la vraie signature sur la ligne, plus
+    # seulement « Signé ». Nouveau chemin à chaque signature (cache CDN).
+    if payload.present:
+        signature_path = await _stocker_signature(payload, periode)
+        if signature_path:
+            em_doc["signature_path"] = signature_path
+    filtre = {"stage_id": payload.stage_id, "inscription_id": payload.inscription_id,
+              "session_date": payload.session_date, "periode": periode}
+    try:
+        await db.emargements.update_one(filtre, {"$set": em_doc}, upsert=True)
+    except Exception:
+        # Deux validations quasi simultanées (double appui sur « Valider ») :
+        # la première a créé la ligne, la seconde la met à jour au lieu
+        # d'échouer sur l'index unique.
+        em_doc.pop("id", None)
+        await db.emargements.update_one(filtre, {"$set": em_doc})
 
     settings_doc = await db.settings.find_one({"id": "global"}, {"_id": 0}) or {}
     pdf_bytes = await asyncio.to_thread(
@@ -103,22 +117,47 @@ async def _finalize_emargement(stage: dict, payload: EmargementIn, signed_by_ani
     await db.generated_docs.insert_one(doc_meta)
 
     if student.get("email"):
-        try:
-            await send_email(
-                student["email"],
-                f"Votre attestation de présence — {formation.get('title', '')}",
-                render_branded_email(
-                    f"Bonjour {student.get('name', '')},\n\n"
-                    f"Votre présence à la session du {format_date_long_fr(payload.session_date)} a été enregistrée.\n\n"
-                    "Vous trouverez votre attestation signée dans votre espace TDL Formation."
-                ),
-            )
-        except Exception:
-            pass
+        # En tâche de fond (2026-12-29) : l'envoi du mail retardait la réponse
+        # de plusieurs secondes, la fenêtre de signature restait ouverte et le
+        # formateur revalidait.
+        tache = asyncio.create_task(_mail_presence(student, formation, payload.session_date))
+        _TACHES_MAIL.add(tache)
+        tache.add_done_callback(_TACHES_MAIL.discard)
 
     doc_meta.pop("_id", None)
     em_doc.pop("_id", None)
     return em_doc, doc_meta
+
+
+async def _stocker_signature(payload: EmargementIn, periode: str) -> Optional[str]:
+    data_url = payload.signature_data_url or ""
+    if not data_url.startswith("data:image") or "," not in data_url:
+        return None
+    try:
+        entete, b64 = data_url.split(",", 1)
+        content_type = entete[5:].split(";")[0] or "image/png"
+        ext = "jpg" if "jpeg" in content_type else "png"
+        path = (f"{APP_NAME}/emargement_signatures/{payload.stage_id}/{payload.session_date}/{periode}/"
+                f"{payload.inscription_id}_{uuid.uuid4().hex[:8]}.{ext}")
+        result = await put_object(path, base64.b64decode(b64), content_type)
+        return result["path"]
+    except Exception:
+        return None
+
+
+async def _mail_presence(student: dict, formation: dict, session_date: str) -> None:
+    try:
+        await send_email(
+            student["email"],
+            f"Votre attestation de présence — {formation.get('title', '')}",
+            render_branded_email(
+                f"Bonjour {student.get('name', '')},\n\n"
+                f"Votre présence à la session du {format_date_long_fr(session_date)} a été enregistrée.\n\n"
+                "Vous trouverez votre attestation signée dans votre espace TDL Formation."
+            ),
+        )
+    except Exception:
+        pass
 
 
 async def _notify_if_all_signed(stage: dict, session_date: str, periode: str):
@@ -372,6 +411,13 @@ async def generate_emargement_sheet_pdf(sid: str, session_date: Optional[str] = 
     for ins in inscrits:
         em = await db.emargements.find_one({"stage_id": sid, "inscription_id": ins["id"], "session_date": session_date, "periode": periode_filter}, {"_id": 0})
         signed = "✓ Signé" if em and em.get("present") else ("Absent" if em else "—")
+        # Signature manuscrite sur la ligne (2026-12-29). Les émargements
+        # d'avant cette date n'ont pas l'image : « ✓ Signé » reste affiché.
+        if em and em.get("present") and em.get("signature_path"):
+            try:
+                signed = f'<img src="{await _path_to_data_url(em["signature_path"])}" style="height:34px;" />'
+            except Exception:
+                pass
         # Cas de stage (récupération de points — voir
         # core/stage_recup_points.py) noté en chiffre sur la liste
         # d'émargement globale, à la demande de l'équipe (2026-11-02) :
