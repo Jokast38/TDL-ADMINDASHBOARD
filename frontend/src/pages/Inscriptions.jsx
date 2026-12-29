@@ -560,7 +560,10 @@ export default function Inscriptions() {
       paymentFilter === "paid_sans_cpf" ? i.payment_status === "paid" :
       i.payment_status === paymentFilter;
     const termine = PAYMENT_PAID_LIKE.includes(i.payment_status) && i.contact_status === "finalisee";
-    const matchesVue = vueFilter === "all" ? true : vueFilter === "terminees" ? termine : !termine;
+    // Une recherche (nom, email, téléphone) trouve aussi les inscriptions payées et
+    // finalisées (29/12/2026 : Anaïs ne retrouvait pas un apprenant qu'elle venait de
+    // réinscrire, masqué par la vue « à traiter »).
+    const matchesVue = vueFilter === "all" || (vueFilter === "a_traiter" && q.trim()) ? true : vueFilter === "terminees" ? termine : !termine;
     const matchesCma = cmaFilter === "all" ? true : cmaFilter === "vide" ? !i.cma : i.cma === cmaFilter;
     const matchesAgent = agentFilter === "all" ? true : agentFilter === "aucun" ? !i.processed_by_name : i.processed_by_name === agentFilter;
     const isTraite = i.contact_status === "finalisee" || (!!i.dossier_status && i.dossier_status !== "nouveau");
@@ -898,7 +901,7 @@ export default function Inscriptions() {
         {(dateFrom || dateTo) && <Button variant="ghost" size="sm" onClick={() => { setDateFrom(""); setDateTo(""); }}>Toutes les dates</Button>}
       </div>
 
-      {vueFilter === "a_traiter" && nbTerminees > 0 && (
+      {vueFilter === "a_traiter" && nbTerminees > 0 && !q.trim() && (
         <p className="text-xs text-gray-500" data-testid="inscriptions-terminees-masquees">
           {nbTerminees} inscription(s) payée(s) et finalisée(s) masquée(s) —{" "}
           <button type="button" className="underline" onClick={() => setVueFilter("terminees")}>les voir</button>
