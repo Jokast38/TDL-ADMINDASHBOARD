@@ -108,3 +108,47 @@ def test_regles(env):
     # Recherche des inscriptions à payer : seulement les non payées.
     found = run(cpr.inscriptions_a_payer(None, "JEAN@x.fr", None, AGENT))
     assert [i["id"] for i in found] == ["i1"]
+
+
+def test_lien_paye_sans_inscription_cree_ou_relie_l_inscription(env, monkeypatch):
+    """2026-12-29 (Kaoutar MOURADI) : un lien payé sans inscription reliée ne
+    laissait personne dans Inscriptions. Maintenant : inscription non payée
+    de la même formation reliée, sinon créée au nom de l'agent."""
+    from routers import inscriptions as ins
+    db, _envois, payees, _stripe = env
+    db.formations.docs.append({"id": "f-recup", "title": "Récupération points de permis", "category": "PERMIS"})
+    db.users.docs.append(dict(AGENT))
+    creees = []
+
+    async def fake_creer(payload, request, *, naissance_facultative=False, agent=None):
+        assert request is None and naissance_facultative and agent["id"] == AGENT["id"]
+        iid = f"new{len(creees)}"
+        creees.append(payload)
+        db.inscriptions.docs.append({"id": iid, "student_email": payload.student_email, "formation_id": payload.formation_id,
+                                     "payment_status": "pending", "status": "active", "created_at": "2026-12-29"})
+        return {"inscription": {"id": iid}}
+    monkeypatch.setattr(ins, "creer_inscription", fake_creer)
+
+    # 1. Personne inconnue : l'inscription est créée (formation + session du lien) puis payée.
+    doc = run(cpr.create_custom_payment(CustomPaymentIn(
+        title="Récupération points de permis", price=160, recipient_name="MOURADI Kaoutar", recipient_email="k@x.fr",
+        recipient_phone="0763642156", formation_id="f-recup", stage_id="s1"), AGENT))
+    assert run(pay.mark_custom_payment_paid(doc["id"], 16000, "pi_1")) is True
+    assert len(creees) == 1 and creees[0].stage_id == "s1" and creees[0].source == "lien_paiement" and creees[0].price == 160
+    assert payees[-1] == ("new0", 160.0)
+    cp = next(c for c in db.custom_payments.docs if c["id"] == doc["id"])
+    assert cp["inscription_id"] == "new0" and cp["inscription_creee_auto"] is True
+
+    # 2. Inscription non payée de la même formation : reliée, pas de doublon.
+    db.inscriptions.docs.append({"id": "i-ex", "student_email": "paul@x.fr", "formation_id": "f-recup",
+                                 "payment_status": "pending", "status": "active", "created_at": "2026-12-28"})
+    doc2 = run(cpr.create_custom_payment(CustomPaymentIn(
+        title="Récupération points de permis", price=160, recipient_email="paul@x.fr", envoyer=False), AGENT))
+    run(pay.mark_custom_payment_paid(doc2["id"], 16000, "pi_2"))
+    assert len(creees) == 1 and payees[-1] == ("i-ex", 160.0)
+
+    # 3. « Aucune (paiement hors inscription) » choisi exprès : rien n'est créé.
+    doc3 = run(cpr.create_custom_payment(CustomPaymentIn(
+        title="Récupération points de permis", price=20, recipient_email="z@x.fr", envoyer=False, hors_inscription=True), AGENT))
+    run(pay.mark_custom_payment_paid(doc3["id"], 2000, "pi_3"))
+    assert len(creees) == 1 and payees[-1] == ("i-ex", 160.0)

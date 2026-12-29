@@ -1,4 +1,5 @@
 import logging
+import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -184,9 +185,19 @@ async def mark_custom_payment_paid(custom_payment_id: str, amount_total=None, pa
     res = await db.custom_payments.update_one({"id": custom_payment_id, "status": {"$ne": "paid"}}, {"$set": upd})
     if not getattr(res, "modified_count", 0):
         return False
-    cp = await db.custom_payments.find_one({"id": custom_payment_id}, {"_id": 0, "lead_id": 1, "recipient_email": 1, "recipient_phone": 1, "inscription_id": 1})
+    cp = await db.custom_payments.find_one({"id": custom_payment_id}, {"_id": 0, "stripe_url": 0})
     if cp:
         await sync_lead_payment(lead_id=cp.get("lead_id"), email=cp.get("recipient_email"), phone=cp.get("recipient_phone"))
+    # Lien payé sans inscription reliée (2026-12-29, cas de Kaoutar MOURADI) :
+    # la personne n'apparaissait pas dans Inscriptions. On relie son
+    # inscription non payée de la même formation, sinon on la crée.
+    if cp and not cp.get("inscription_id") and not cp.get("hors_inscription"):
+        try:
+            iid = await inscription_pour_lien(cp)
+            if iid:
+                cp["inscription_id"] = iid
+        except Exception as e:
+            log.error(f"mark_custom_payment_paid : inscription non créée pour le lien {custom_payment_id} — {e}")
     # Lien relié à une inscription (2026-12-22) : elle passe en « Payé » comme
     # après un paiement Stripe du site (reçu, convocation, prospect « Inscrit »).
     if cp and cp.get("inscription_id"):
@@ -198,6 +209,67 @@ async def mark_custom_payment_paid(custom_payment_id: str, amount_total=None, pa
             except Exception as e:
                 log.error(f"mark_custom_payment_paid : inscription {cp['inscription_id']} non passée en payé — {e}")
     return True
+
+
+async def _formation_du_lien(cp: dict) -> Optional[dict]:
+    """Formation choisie sur la page (formation_id), ou à défaut celle dont
+    le titre est exactement l'intitulé du lien (liens créés avant le 29/12)."""
+    if cp.get("formation_id"):
+        return await db.formations.find_one({"id": cp["formation_id"]}, {"_id": 0})
+    titre = (cp.get("title") or "").strip()
+    if not titre:
+        return None
+    trouvees = await db.formations.find({"title": {"$regex": f"^{re.escape(titre)}$", "$options": "i"}}, {"_id": 0}).to_list(5)
+    return trouvees[0] if len(trouvees) == 1 else None
+
+
+async def inscription_pour_lien(cp: dict) -> Optional[str]:
+    """Inscription réglée par un lien personnalisé qui n'en avait pas : celle
+    de la même personne (email, sinon téléphone) pour la même formation si
+    elle existe — de préférence sur la session choisie —, sinon une nouvelle
+    inscription créée au nom de l'agent qui a fait le lien (formation et
+    session choisies sur la page). Renvoie son id et la relie au lien ; None
+    si la formation ou l'email manque (intitulé libre, lien copié sans email)."""
+    formation = await _formation_du_lien(cp)
+    email = (cp.get("recipient_email") or "").strip().lower()
+    if not formation or not email:
+        return None
+    candidates = await db.inscriptions.find(
+        {"student_email": email, "formation_id": formation["id"], "status": {"$ne": "annulee"}},
+        {"_id": 0, "id": 1, "payment_status": 1, "stage_id": 1, "stage_choisi_id": 1, "created_at": 1},
+    ).sort("created_at", -1).to_list(20)
+    stage_id = cp.get("stage_id")
+    non_payees = [c for c in candidates if c.get("payment_status") not in ("paid", "cpf_valide")]
+    meme_session = [c for c in non_payees if stage_id and stage_id in (c.get("stage_id"), c.get("stage_choisi_id"))]
+    choisie = (meme_session or non_payees or [None])[0]
+    if choisie:
+        iid = choisie["id"]
+        if stage_id and not (choisie.get("stage_id") or choisie.get("stage_choisi_id")):
+            st = await db.stages.find_one({"id": stage_id}, {"_id": 0, "formation_titre": 1, "formation_id": 1})
+            if st and st.get("formation_id") == formation["id"]:
+                await db.inscriptions.update_one({"id": iid}, {"$set": {"stage_choisi_id": stage_id, "stage_choisi_titre": st.get("formation_titre"), "updated_at": now_iso()}})
+    else:
+        from models.inscription import InscriptionIn
+        from routers.inscriptions import creer_inscription
+        agent = await db.users.find_one({"id": cp.get("created_by")}, {"_id": 0, "password_hash": 0, "totp_secret": 0, "totp_pending_secret": 0}) if cp.get("created_by") else None
+        # Toujours un agent : l'inscription est faite par l'équipe (pas d'alerte « site public »).
+        agent = agent or {"id": cp.get("created_by") or "lien_paiement", "name": "Lien de paiement", "role": "admin"}
+        nom = (cp.get("recipient_name") or "").strip() or email.split("@")[0]
+        base = dict(formation_id=formation["id"], student_name=nom, student_email=email, student_phone=cp.get("recipient_phone"),
+                    source="lien_paiement", price=cp.get("price"), session=cp.get("session_label") or "",
+                    notes=f"Inscription créée au paiement du lien « {cp.get('title') or ''} » ({cp.get('price') or 0:.2f} €)")
+        try:
+            res = await creer_inscription(InscriptionIn(**base, stage_id=stage_id), None, naissance_facultative=True, agent=agent)
+        except HTTPException as e:
+            if not stage_id:
+                raise
+            # Session complète ou déjà prise : inscription sans session, l'équipe la place.
+            log.warning(f"inscription_pour_lien : session {stage_id} refusée ({e.detail}) — inscription sans session")
+            res = await creer_inscription(InscriptionIn(**base), None, naissance_facultative=True, agent=agent)
+        iid = res["inscription"]["id"]
+    await db.custom_payments.update_one({"id": cp["id"]}, {"$set": {"inscription_id": iid, "inscription_creee_auto": not choisie}})
+    await db.inscriptions.update_one({"id": iid}, {"$set": {"custom_payment_id": cp["id"]}})
+    return iid
 
 
 async def sync_custom_payment(cp: dict) -> Optional[str]:

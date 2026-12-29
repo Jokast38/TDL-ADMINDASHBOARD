@@ -32,3 +32,9 @@ class CustomPaymentIn(BaseModel):
     # Inscription réglée par ce lien : passe en « Payé » (reçu, convocation,
     # prospect « Inscrit ») dès que Stripe confirme le paiement.
     inscription_id: Optional[str] = None
+    # Formation et session choisies sur la page (2026-12-29) : un lien payé
+    # sans inscription reliée crée l'inscription (routers/payments.py).
+    formation_id: Optional[str] = None
+    stage_id: Optional[str] = None
+    # « Aucune (paiement hors inscription) » choisi exprès : rien n'est créé.
+    hors_inscription: bool = False

@@ -131,10 +131,18 @@ async def formation_reinscription_cma(user=Depends(get_current_user)):
     return await reinscription_cma.formation_reinscription()
 
 
-async def creer_inscription(payload: InscriptionIn, request: Request, *, naissance_facultative: bool = False):
+async def creer_inscription(payload: InscriptionIn, request: Optional[Request], *, naissance_facultative: bool = False,
+                            agent: Optional[dict] = None):
     """Création d'une inscription. `naissance_facultative` : demandes des pages
     formations (routers/demandes_pages.py), qui ne demandent pas la date de
-    naissance CACES — le dossier la réclame ensuite."""
+    naissance CACES — le dossier la réclame ensuite. `agent` : membre de
+    l'équipe à l'origine de l'inscription quand elle est créée hors requête
+    (lien de paiement payé, routers/payments.py) — `request` est alors None
+    et `agent` obligatoire."""
+    async def _staff_actif():
+        if agent:
+            return agent
+        return await _staff(request)
     formation = await db.formations.find_one({"id": payload.formation_id}, {"_id": 0})
     if not formation:
         raise HTTPException(status_code=404, detail="Formation introuvable")
@@ -143,7 +151,7 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
     # variable obligatoire, examen et épreuve repassés dans le titre.
     reinscription = None
     if formation.get("reinscription_cma"):
-        if not await _staff(request):
+        if not await _staff_actif():
             raise HTTPException(status_code=403, detail="Réinscription réservée à l'équipe")
         try:
             reinscription = reinscription_cma.valider(payload.reinscription_examen, payload.reinscription_epreuve)
@@ -233,13 +241,13 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
             raise HTTPException(status_code=409, detail="Cette session est complète.")
 
     naissance = _date_naissance(payload.date_naissance)
-    if formation.get("category") == "CACES" and not naissance and not naissance_facultative and not await _staff(request):
+    if formation.get("category") == "CACES" and not naissance and not naissance_facultative and not await _staff_actif():
         raise HTTPException(status_code=400, detail="La date de naissance est obligatoire pour une formation CACES")
 
     user = await db.users.find_one({"email": payload.student_email.lower()})
     # Téléphone obligatoire (2026-12-09). Un agent qui inscrit un apprenant déjà
     # connu sans le ressaisir reprend celui de sa fiche.
-    if not (payload.student_phone or "").strip() and (user or {}).get("phone") and await _staff(request):
+    if not (payload.student_phone or "").strip() and (user or {}).get("phone") and await _staff_actif():
         phone = telephone_obligatoire(user["phone"])
     else:
         phone = telephone_obligatoire(payload.student_phone)
@@ -267,7 +275,7 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
     # pour le formulaire du site — on le détecte pour savoir QUI a fait
     # l'inscription (colonne "Traité par" + bilan d'activité par employé),
     # sans jamais exiger d'authentification pour un visiteur du site public.
-    acting_staff = await get_optional_user(request)
+    acting_staff = agent or await get_optional_user(request)
     if acting_staff and acting_staff.get("role") == "etudiant":
         acting_staff = None
 
@@ -392,8 +400,9 @@ async def creer_inscription(payload: InscriptionIn, request: Request, *, naissan
             email=payload.student_email, phone=phone,
             custom_data={"content_name": payload.source or "inscription_formation", "value": formation.get("price", 0), "currency": "EUR"},
             event_source_url=payload.landing_url,
-            client_ip_address=(request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else None),
-            client_user_agent=request.headers.get("user-agent"),
+            client_ip_address=None if request is None else (
+                (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else None)),
+            client_user_agent=None if request is None else request.headers.get("user-agent"),
             fbc=payload.fbc, fbp=payload.fbp, external_id=insc_id,
         )
     except Exception:

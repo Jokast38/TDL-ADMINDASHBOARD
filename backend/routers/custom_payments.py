@@ -105,6 +105,8 @@ async def create_custom_payment(payload: CustomPaymentIn, user: dict = Depends(r
         "recipient_name": payload.recipient_name, "recipient_email": payload.recipient_email,
         "recipient_phone": payload.recipient_phone,
         "session_label": payload.session_label, "lead_id": payload.lead_id,
+        "formation_id": payload.formation_id or (inscription or {}).get("formation_id"),
+        "stage_id": payload.stage_id, "hors_inscription": payload.hors_inscription,
         "envoi": "plateforme" if payload.envoyer else "manuel",
         "inscription_id": payload.inscription_id,
         "inscription_label": (f"{inscription.get('student_name') or ''} — {inscription.get('formation_title') or ''}".strip(" —")

@@ -233,6 +233,10 @@ export default function CustomPayment() {
         recipient_phone: recipientPhone.trim() || null,
         session_label: session ? fmtSessionLabel(session) : null,
         envoyer: envoi === "plateforme", inscription_id: inscriptionId || null,
+        // Sans inscription reliée, le paiement crée l'inscription (2026-12-29).
+        formation_id: titleMode === "formation" ? formationId || null : null,
+        stage_id: titleMode === "formation" && session ? session.id : null,
+        hors_inscription: inscriptions.length > 0 && !inscriptionId,
       });
       setLienCree(data);
       if (envoi === "manuel") {
@@ -378,6 +382,12 @@ export default function CustomPayment() {
             </Select>
             <p className="text-xs text-gray-400 mt-1">Dès que Stripe confirme le paiement, l'inscription passe en « Payé » (reçu, convocation, prospect « Inscrit »).</p>
           </div>
+        )}
+        {!inscriptions.length && titleMode === "formation" && formationId && (
+          <p className="text-xs text-gray-500" data-testid="custom-payment-inscription-auto">
+            Aucune inscription trouvée pour cette personne : dès le paiement, elle est inscrite à cette formation
+            {sessionId ? " et à la session choisie" : ""} (confirmation, reçu, convocation). Il faut son email.
+          </p>
         )}
 
         <div>
