@@ -27,6 +27,9 @@ class ElearningUpdateIn(BaseModel):
     theory_exam_date: Optional[str] = None
     cma_department: Optional[str] = None
     call_qualification: Optional[str] = None
+    # Statut d'inscription CMA choisi par le staff (29/12/2026) : "en_cours" | "valide" |
+    # "auto" (retour au calcul automatique) - voir TDL Brain lib/cmaRegistration.ts.
+    cma_registration_status: Optional[str] = None
 
 
 class ElearningNoteIn(BaseModel):

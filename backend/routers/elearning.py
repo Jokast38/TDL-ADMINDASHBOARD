@@ -21,6 +21,9 @@ router = APIRouter(prefix="/elearning", tags=["elearning"])
 _ROLES = ("admin", "employe", "responsable_admission", "agent_admin")
 # Filtre par activité (14/12/2026) : jamais connectés / déjà connectés / inactifs 14 j.
 _ACTIVITY_FILTERS = ("never", "connected", "inactive")
+# Filtres inscription CMA et dossier CMA (29/12/2026).
+_CMA_FILTERS = ("valide", "en_cours", "aucun")
+_DOSSIER_FILTERS = ("complet", "a_completer", "aucun")
 
 
 @router.get("/apprenants")
@@ -31,16 +34,22 @@ async def list_apprenants(
     uber_ineligible: bool = None,
     tier: str = None,
     activity: str = None,
+    cma: str = None,
+    dossier: str = None,
     limit: int = 50,
     offset: int = 0,
     user: dict = Depends(require_role(*_ROLES)),
 ):
     if activity and activity not in _ACTIVITY_FILTERS:
         raise HTTPException(status_code=400, detail="activity doit être never, connected ou inactive")
+    if cma and cma not in _CMA_FILTERS:
+        raise HTTPException(status_code=400, detail="cma doit être valide, en_cours ou aucun")
+    if dossier and dossier not in _DOSSIER_FILTERS:
+        raise HTTPException(status_code=400, detail="dossier doit être complet, a_completer ou aucun")
     try:
         return await tdl_brain.list_apprenants(
             email=email, q=q, pending=pending, uber_ineligible=uber_ineligible, tier=tier, limit=limit, offset=offset,
-            activity=activity,
+            activity=activity, cma=cma, dossier=dossier,
         )
     except tdl_brain.TdlBrainNotConfigured as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -84,6 +93,8 @@ async def update_apprenant(apprenant_id: str, payload: ElearningUpdateIn, user: 
         "tarif_non_partenaire", "offre_presentiel", "perdu", "autre",
     ):
         raise HTTPException(status_code=400, detail="uber_ineligible_resolution invalide")
+    if payload.cma_registration_status and payload.cma_registration_status not in ("en_cours", "valide", "auto"):
+        raise HTTPException(status_code=400, detail="cma_registration_status invalide (en_cours, valide ou auto)")
     try:
         return await tdl_brain.update_apprenant(
             apprenant_id,
@@ -95,6 +106,7 @@ async def update_apprenant(apprenant_id: str, payload: ElearningUpdateIn, user: 
             theory_exam_date=payload.theory_exam_date,
             cma_department=payload.cma_department,
             call_qualification=payload.call_qualification,
+            cma_registration_status=payload.cma_registration_status,
         )
     except tdl_brain.TdlBrainNotConfigured as e:
         raise HTTPException(status_code=400, detail=str(e))

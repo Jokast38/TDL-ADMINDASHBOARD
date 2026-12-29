@@ -50,6 +50,8 @@ async def list_apprenants(
     limit: int = 50,
     offset: int = 0,
     activity: Optional[str] = None,
+    cma: Optional[str] = None,
+    dossier: Optional[str] = None,
 ) -> Dict[str, Any]:
     params: Dict[str, Any] = {"limit": limit, "offset": offset}
     if email:
@@ -68,6 +70,12 @@ async def list_apprenants(
     # app/api/v1/apprenants/route.ts ACTIVITY_FILTERS.
     if activity:
         params["activity"] = activity
+    # valide | en_cours | aucun et complet | a_completer | aucun (29/12/2026), filtrés côté
+    # TDL Brain, voir CMA_FILTERS / DOSSIER_FILTERS dans app/api/v1/apprenants/route.ts.
+    if cma:
+        params["cma"] = cma
+    if dossier:
+        params["dossier"] = dossier
     return await _call("GET", "/api/v1/apprenants", params=params)
 
 
@@ -109,6 +117,7 @@ async def update_apprenant(
     theory_exam_date: Optional[str] = None,
     cma_department: Optional[str] = None,
     call_qualification: Optional[str] = None,
+    cma_registration_status: Optional[str] = None,
 ) -> Dict[str, Any]:
     payload: Dict[str, Any] = {}
     if elearning_tier:
@@ -131,6 +140,8 @@ async def update_apprenant(
         payload["cmaDepartment"] = cma_department
     if call_qualification is not None:
         payload["callQualification"] = call_qualification
+    if cma_registration_status:
+        payload["cmaRegistrationStatus"] = cma_registration_status
     data = await _call("PATCH", f"/api/v1/apprenants/{apprenant_id}", json=payload)
     return data["apprenant"]
 

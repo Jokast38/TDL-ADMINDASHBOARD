@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateTimeFR } from "@/lib/dateFormat";
 import PhotoCapture from "@/components/PhotoCapture";
-import { GraduationCap, MagnifyingGlass, CheckCircle, Lock, LockOpen, Phone, EnvelopeSimple, ClockCounterClockwise } from "@phosphor-icons/react";
+import { GraduationCap, MagnifyingGlass, CheckCircle, Lock, LockOpen, Phone, EnvelopeSimple, ClockCounterClockwise, Files } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 // Page E-learning (26/11/2026) : gère les comptes e-learning VTC via l'API publique TDL
@@ -203,6 +203,30 @@ const CALL_QUALIFICATION_BADGE = {
 // "valide" = déjà inscrit à sa date d'examen théorique (voir TDL Brain
 // lib/examEnrollment.ts). null = aucun des deux.
 const CMA_REGISTRATION_LABEL = { en_cours: "En cours", valide: "Validé" };
+// Filtres inscription CMA / dossier CMA (29/12/2026) - filtrés côté TDL Brain (paramètres
+// cma et dossier), et rejoués ici sur la page reçue.
+const CMA_FILTERS = [
+  { value: "all", label: "Inscription CMA : toutes" },
+  { value: "valide", label: "CMA validée" },
+  { value: "en_cours", label: "CMA en cours" },
+  { value: "aucun", label: "CMA ni en cours ni validée" },
+];
+const DOSSIER_FILTERS = [
+  { value: "all", label: "Dossier CMA : tous" },
+  { value: "complet", label: "Dossier complet" },
+  { value: "a_completer", label: "Dossier à compléter" },
+  { value: "aucun", label: "Aucun dossier" },
+];
+function matchesCma(a, filter) {
+  if (filter === "all") return true;
+  const st = a.cmaRegistrationStatus || null;
+  return filter === "aucun" ? st === null : st === filter;
+}
+function matchesDossier(a, filter) {
+  if (filter === "all") return true;
+  const st = a.suivi?.cmaDossierStatus || null;
+  return filter === "aucun" ? st === null : st === filter;
+}
 const CMA_REGISTRATION_BADGE = {
   en_cours: "bg-blue-100 text-blue-700 hover:bg-blue-100",
   valide: "bg-green-100 text-green-700 hover:bg-green-100",
@@ -400,6 +424,12 @@ export default function Elearning() {
     return () => clearTimeout(t);
   }, [search]);
   const [activityFilter, setActivityFilter] = useState("all");
+  const [cmaFilter, setCmaFilter] = useState("all");
+  const [dossierFilter, setDossierFilter] = useState("all");
+  // Documents déposés par le candidat dans son espace e-learning (29/12/2026).
+  const [docsFor, setDocsFor] = useState(null);
+  const [docsDossier, setDocsDossier] = useState(null);
+  const [docsLoading, setDocsLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -425,8 +455,11 @@ export default function Elearning() {
       // Onglet Uber (01/12/2026, demandé pour le suivi des agents d'appel) : limite
       // relevée côté API (jusqu'à 1000) pour voir tous les comptes Uber d'un coup -
       // lecture seule, aucune écriture sur ces comptes ni sur le Google Sheet Uber.
-      const params = { limit: tab === "uber" || activityFilter !== "all" ? 1000 : 100 };
+      const filtered = activityFilter !== "all" || cmaFilter !== "all" || dossierFilter !== "all";
+      const params = { limit: tab === "uber" || filtered ? 1000 : 100 };
       if (activityFilter !== "all") params.activity = activityFilter;
+      if (cmaFilter !== "all") params.cma = cmaFilter;
+      if (dossierFilter !== "all") params.dossier = dossierFilter;
       if (tab === "pending") params.pending = true;
       if (tab === "uber_ineligible") params.uber_ineligible = true;
       if (tab === "uber") params.tier = "uber";
@@ -445,7 +478,7 @@ export default function Elearning() {
     } finally {
       if (seq === requestSeq.current) setLoading(false);
     }
-  }, [tab, searchQuery, activityFilter]);
+  }, [tab, searchQuery, activityFilter, cmaFilter, dossierFilter]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -453,7 +486,7 @@ export default function Elearning() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
   };
 
-  const sortedItems = items.filter((a) => matchesActivity(a, activityFilter) && matchesSearch(a, searchQuery)).sort((a, b) => {
+  const sortedItems = items.filter((a) => matchesActivity(a, activityFilter) && matchesCma(a, cmaFilter) && matchesDossier(a, dossierFilter) && matchesSearch(a, searchQuery)).sort((a, b) => {
     const accessor = SORT_ACCESSORS[sort.key];
     if (!accessor) return 0;
     const av = accessor(a);
@@ -528,6 +561,35 @@ export default function Elearning() {
       load();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Erreur (aucun dossier CMA pour cet apprenant ?)");
+    }
+  };
+
+  // Inscription CMA modifiable à la main (29/12/2026) : "auto" = revenir au calcul
+  // automatique (examen blanc final validé / inscrit par le cycle mensuel).
+  const changeCmaRegistration = async (apprenant, value) => {
+    try {
+      const { data } = await api.patch(`/elearning/apprenants/${apprenant.id}`, { cma_registration_status: value });
+      setItems((prev) => prev.map((a) => (a.id === apprenant.id
+        ? { ...a, cmaRegistrationStatus: data?.cmaRegistrationStatus ?? null, cmaRegistrationManual: !!data?.cmaRegistrationManual }
+        : a)));
+      toast.success(value === "auto" ? "Inscription CMA : calcul automatique" : `Inscription CMA : ${CMA_REGISTRATION_LABEL[value]}`);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur");
+    }
+  };
+
+  const openDocuments = async (apprenant) => {
+    setDocsFor(apprenant);
+    setDocsDossier(null);
+    setDocsLoading(true);
+    try {
+      // Liens signés valables 5 min côté TDL Brain : rechargés à chaque ouverture.
+      const { data } = await api.get(`/elearning/apprenants/${apprenant.id}/cma-dossier`);
+      setDocsDossier(data?.dossier || null);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erreur lors du chargement des documents");
+    } finally {
+      setDocsLoading(false);
     }
   };
 
@@ -713,7 +775,19 @@ export default function Elearning() {
             {ACTIVITY_FILTERS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
           </SelectContent>
         </Select>
-        {activityFilter !== "all" && !loading && (
+        <Select value={cmaFilter} onValueChange={setCmaFilter}>
+          <SelectTrigger className="w-[220px]" data-testid="elearning-cma-filter"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {CMA_FILTERS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={dossierFilter} onValueChange={setDossierFilter}>
+          <SelectTrigger className="w-[200px]" data-testid="elearning-dossier-filter"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {DOSSIER_FILTERS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {(activityFilter !== "all" || cmaFilter !== "all" || dossierFilter !== "all") && !loading && (
           <span className="text-xs text-zinc-500">{sortedItems.length} compte(s) dans ce filtre</span>
         )}
       </div>
@@ -743,10 +817,10 @@ export default function Elearning() {
                 Niveau {sort.key === "elearningTier" && (sort.dir === "asc" ? "↑" : "↓")}
               </th>
               <th className="text-left p-3">Dossier CMA</th>
+              <th className="text-left p-3">Inscription CMA</th>
               {tab === "uber" && (
                 <>
                   <th className="text-left p-3">Qualification</th>
-                  <th className="text-left p-3">Inscription CMA</th>
                   <th className="text-left p-3">Département CMA</th>
                   <th className="text-left p-3">Date d'examen</th>
                   <th className="text-left p-3">Notes</th>
@@ -758,10 +832,10 @@ export default function Elearning() {
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={tab === "uber" ? 14 : 9} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
+              <tr><td colSpan={tab === "uber" ? 14 : 10} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
             )}
             {!loading && sortedItems.length === 0 && (
-              <tr><td colSpan={tab === "uber" ? 14 : 9} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
+              <tr><td colSpan={tab === "uber" ? 14 : 10} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
             )}
             {sortedItems.map((a) => (
               <tr
@@ -826,6 +900,27 @@ export default function Elearning() {
                     <span className="text-xs text-zinc-400">Aucun dossier</span>
                   )}
                 </td>
+                <td className="p-3">
+                  <Select value={a.cmaRegistrationStatus || undefined} onValueChange={(v) => changeCmaRegistration(a, v)}>
+                    <SelectTrigger className="h-8 w-[130px] inline-flex" title={a.cmaRegistrationManual ? "Statut choisi à la main" : "Statut calculé automatiquement"}>
+                      <SelectValue placeholder="—">
+                        {a.cmaRegistrationStatus && (
+                          <Badge className={CMA_REGISTRATION_BADGE[a.cmaRegistrationStatus]}>
+                            {CMA_REGISTRATION_LABEL[a.cmaRegistrationStatus]}
+                          </Badge>
+                        )}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="en_cours">En cours</SelectItem>
+                      <SelectItem value="valide">Validé</SelectItem>
+                      <SelectItem value="auto">Calcul automatique</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {!a.cmaRegistrationManual && a.cmaRegistrationStatus && (
+                    <div className="text-[10px] text-zinc-400 mt-0.5">auto</div>
+                  )}
+                </td>
                 {tab === "uber" && (
                   <>
                     <td className="p-3">
@@ -845,15 +940,6 @@ export default function Elearning() {
                           ))}
                         </SelectContent>
                       </Select>
-                    </td>
-                    <td className="p-3">
-                      {a.cmaRegistrationStatus ? (
-                        <Badge className={CMA_REGISTRATION_BADGE[a.cmaRegistrationStatus]}>
-                          {CMA_REGISTRATION_LABEL[a.cmaRegistrationStatus]}
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-zinc-400">—</span>
-                      )}
                     </td>
                     <td className="p-3">
                       <Input
@@ -928,6 +1014,9 @@ export default function Elearning() {
                       </Button>
                     </>
                   )}
+                  <Button size="sm" variant="ghost" onClick={() => openDocuments(a)} title="Documents envoyés par le candidat">
+                    <Files size={14} />
+                  </Button>
                 </td>
               </tr>
             ))}
@@ -936,6 +1025,50 @@ export default function Elearning() {
       </Card>
       </>
       )}
+
+      <Dialog open={!!docsFor} onOpenChange={(v) => !v && setDocsFor(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Documents de {docsFor ? ([docsFor.firstName, docsFor.lastName].filter(Boolean).join(" ") || docsFor.email) : ""}</DialogTitle>
+          </DialogHeader>
+          {docsLoading && <p className="text-sm text-zinc-400">Chargement...</p>}
+          {!docsLoading && !docsDossier && (
+            <p className="text-sm text-zinc-500">Aucun dossier CMA : le candidat n'a encore rien déposé depuis son espace e-learning.</p>
+          )}
+          {!docsLoading && docsDossier && (
+            <div className="space-y-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className={CMA_STATUS_BADGE[docsDossier.status] || ""}>{CMA_STATUS_LABEL[docsDossier.status] || docsDossier.status}</Badge>
+                {docsDossier.updatedAt && <span className="text-xs text-zinc-400">Mis à jour le {formatDateTimeFR(docsDossier.updatedAt)}</span>}
+              </div>
+              <ul className="space-y-1.5">
+                {[
+                  { label: "Permis de conduire", url: docsDossier.drivingLicenseUrl },
+                  { label: "Pièce d'identité", url: docsDossier.identityDocumentUrl },
+                  { label: "Justificatif de domicile (- 3 mois)", url: docsDossier.addressProofUrl },
+                  { label: "Signature manuscrite", url: docsDossier.signatureUrl },
+                  { label: "Photo d'identité", url: docsDossier.photoUrl },
+                ].map((doc) => (
+                  <li key={doc.label} className="flex items-center justify-between gap-2 border-b border-zinc-100 pb-1 last:border-0">
+                    <span className={doc.url ? "text-zinc-700" : "text-zinc-400"}>{doc.label}</span>
+                    {doc.url ? (
+                      <a href={doc.url} target="_blank" rel="noreferrer" className="text-amber-600 hover:underline">Ouvrir</a>
+                    ) : (
+                      <span className="text-xs text-zinc-400">non déposé</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="text-xs text-zinc-500 space-y-0.5">
+                <div>N° de permis : {docsDossier.drivingLicenseNumber || "—"}</div>
+                <div>Compte CPF : {docsDossier.hasCpfAccount == null ? "—" : docsDossier.hasCpfAccount ? "oui" : "non"}</div>
+                <div>Identité numérique : {docsDossier.hasIdentiteNumerique == null ? "—" : docsDossier.hasIdentiteNumerique ? "oui" : "non"}</div>
+              </div>
+              <p className="text-[11px] text-zinc-400">Les liens expirent au bout de 5 minutes : rouvrez cette fenêtre si un lien ne marche plus.</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!activityFor} onOpenChange={(v) => !v && setActivityFor(null)}>
         <DialogContent className="max-w-lg">
