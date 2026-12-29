@@ -10,7 +10,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CheckCircle, UserMinus, XCircle, Phone, MapPin, NotePencil, Plus, ArrowsClockwise } from "@phosphor-icons/react";
+import { CheckCircle, UserMinus, XCircle, Phone, MapPin, NotePencil, Plus, ArrowsClockwise, DownloadSimple } from "@phosphor-icons/react";
+import { telechargerCsv } from "@/lib/exportCsv";
 import BookAppointmentDialog from "@/components/BookAppointmentDialog";
 import SessionInscrit from "@/components/SessionInscrit";
 import { formatDateFR, formatDateTimeFR } from "@/lib/dateFormat";
@@ -188,6 +189,40 @@ export default function RendezVous() {
   const effacerFiltres = () => { setTypeFilter("all"); setQualifFilter("all"); setPlaceParFilter("all"); setCategorie("all"); setAssignee("all"); };
   const aRenseigner = items.filter((a) => a.statut_suivi === "retour_a_renseigner").length;
 
+  // Export CSV (2026-12-29) : les rendez-vous affichés, avec la période, la
+  // personne et tous les filtres en cours (vue Équipe ou Mes rendez-vous).
+  const exporterCsv = () => {
+    const lignes = items.map((a) => {
+      const notes = a.notes_history || [];
+      return {
+        "Lead": a.lead_name || "",
+        "Téléphone": a.lead_phone || "",
+        "Email": a.lead_email || "",
+        "Type": a.kind === "physique" ? "Physique" : "Téléphonique",
+        "Lieu": a.kind === "physique" ? a.location || "" : "",
+        "Formation": a.formation_interessee || "",
+        "Catégorie": data.categorie_labels?.[a.categorie] || a.categorie || "",
+        "Date": a.date_paris || "",
+        "Heure": a.heure_paris || "",
+        "Assigné à": a.commercial_name || "",
+        "Placé par": a.place_par_name || "",
+        "Placé le": a.place_le || "",
+        "Statut": statutAffiche(a, data.statuts).label || "",
+        "Résultat saisi par": a.resultat_by_name || "",
+        "Replanifications": a.nb_replanifications || 0,
+        "Qualification": qualifOptions[a.lead_qualification || "a_contacter"] || a.lead_qualification || "",
+        "Qualifié par": a.qualification_rdv?.by_name || "",
+        "Commentaire du RDV": a.notes || "",
+        "Dernière note": notes.length ? `${notes[notes.length - 1].by_name || ""} : ${notes[notes.length - 1].text || ""}` : "",
+        "Nb notes": notes.length,
+      };
+    });
+    const qui = vue === "moi" ? "mes-rendez-vous" : assignee === "all" ? "rendez-vous-equipe"
+      : `rendez-vous-${(assignees.find((u) => u.id === assignee)?.name || "personne").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    telechargerCsv(`${qui}_${dateFrom}${vue === "equipe" && dateTo !== dateFrom ? `_au_${dateTo}` : ""}`, lignes);
+    toast.success(`${lignes.length} rendez-vous exporté${lignes.length > 1 ? "s" : ""}`);
+  };
+
   return (
     <div className="space-y-6" data-testid="rendez-vous-page">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -267,6 +302,9 @@ export default function RendezVous() {
         </Select>
         {filtresActifs && <Button variant="ghost" size="sm" onClick={effacerFiltres} data-testid="rdv-effacer-filtres">Effacer les filtres</Button>}
         {dateFrom !== today() && <Button variant="ghost" size="sm" onClick={() => { setDateFrom(today()); setDateTo(today()); }}>Aujourd'hui</Button>}
+        <Button variant="outline" size="sm" className="h-9 ml-auto" onClick={exporterCsv} disabled={!items.length} data-testid="rdv-export-csv">
+          <DownloadSimple size={15} className="mr-1" /> Exporter en CSV ({items.length})
+        </Button>
       </div>
 
       {aRenseigner > 0 && (
