@@ -869,10 +869,11 @@ def _papers_pdf(copies: List[dict], stage: dict, corrige: bool) -> bytes:
 
 
 def copie_corrigee_pdf(copie: dict, stage: dict) -> bytes:
-    res = copie.get("resultat") or {}
-    doc = r489.render(copie["grille"], "copie", _entete(copie, stage), reponses_bank=_bank_answers(copie["questions"]),
-                      reponses_candidat=res.get("reponses") or {}, resultat=res)
-    return r489.pdf_bytes(doc)
+    """Copie corrigée sur la feuille de réponses du candidat (demande des
+    formateurs du 2026-12-29, exigence d'audit) : réponses du candidat, point
+    1 / 0 à chaque question, total par thème et note / 100. Remplace l'ancienne
+    grille avec les questions annotées (r489.render mode « copie »)."""
+    return pdfs.feuilles_reponses_pdf([copie], stage, corrigee=True)
 
 
 @router.post("/sessions/{sid}/theorie/generer")

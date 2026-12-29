@@ -122,3 +122,21 @@ def test_feuille_reponses_vierge_numerotee_comme_le_questionnaire():
     texte = doc[0].get_text()
     assert "Candidat A" in texte and "Question 50" in texte and texte.count("VRAI") == 101 and texte.count("FAUX") == 101  # 100 lignes + la consigne
     assert "Candidat B" in doc[1].get_text()
+
+
+def test_copie_corrigee_sur_feuille_de_reponses_avec_points():
+    """Copie corrigée (formateurs, 2026-12-29, audit) : la feuille de réponses
+    avec la case 1 / 0 remplie, le total par thème et la note / 100."""
+    import pymupdf as fitz
+    from routers.caces_exam import copie_corrigee_pdf
+    from services import caces_r489_pdf
+    qs = caces_r489_pdf.official_questions("2")
+    rep = {caces_r489_pdf.qkey(q): bool(q["reponse"]) for q in qs}
+    k0, k60 = caces_r489_pdf.qkey(qs[0]), caces_r489_pdf.qkey(qs[60])
+    rep[k0], rep[k60] = not rep[k0], None
+    copie = {"student_name": "Candidat A", "numero_copie": 1, "grille": "2", "date": "2026-12-29", "questions": qs,
+             "resultat": {"reponses": rep, "rattrapages": [61], "passed": True, "pct": 99.0, "testeur_name": "Anas"}}
+    texte = fitz.open(stream=copie_corrigee_pdf(copie, {}))[0].get_text()
+    assert "COPIE CORRIG" in texte and "Candidat A" in texte and "Question 50" in texte
+    assert "14 / 15 POINTS" in texte and "50 / 50 POINTS" in texte and "99 / 100" in texte
+    assert "1*" in texte and "FAVORABLE" in texte

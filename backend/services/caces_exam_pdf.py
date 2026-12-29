@@ -197,22 +197,45 @@ def corriges_pdf(copies: List[dict], stage: dict) -> bytes:
 
 
 def _sections_reponses(questions: List[dict]) -> List[tuple]:
-    """[(titre, points, [numéros])] dans la numérotation du questionnaire :
-    par thème (numéros de la grille officielle) quand les questions en ont
-    un, sinon 1..N dans l'ordre de la copie."""
+    """[(titre, points, [numéros], [index dans la copie])] dans la
+    numérotation du questionnaire : par thème (numéros de la grille
+    officielle) quand les questions en ont un, sinon 1..N dans l'ordre de la
+    copie."""
     if questions and all(q.get("theme_num") and q.get("numero") for q in questions):
         sections: List[list] = []
-        for q in questions:
+        for i, q in enumerate(questions):
             t = int(q["theme_num"])
             if not sections or sections[-1][0] != t:
-                sections.append([t, []])
+                sections.append([t, [], []])
             sections[-1][1].append(int(q["numero"]))
+            sections[-1][2].append(i)
         bareme = {i: b for i, (_, _, b) in enumerate(THEMES_THEORIE, start=1)}
-        return [(f"THÈME {t} :", f"{bareme.get(t, len(nums))} POINTS", nums) for t, nums in sections]
-    return [("QUESTIONS :", f"{len(questions)} POINTS", list(range(1, len(questions) + 1)))]
+        return [(f"THÈME {t} :", f"{bareme.get(t, len(nums))} POINTS", nums, idx) for t, nums, idx in sections]
+    n = len(questions)
+    return [("QUESTIONS :", f"{n} POINTS", list(range(1, n + 1)), list(range(n)))]
 
 
-def feuilles_reponses_pdf(copies: List[dict], stage: dict) -> bytes:
+def _correction_copie(copie: dict) -> Optional[dict]:
+    """Copie corrigée case par case : pour chaque question (index dans la
+    copie) la réponse du candidat, la bonne réponse et le point (1 / 0) —
+    une question accordée en rattrapage vaut 1. None si pas de correction."""
+    from services.caces_r489_pdf import qkey
+    res = copie.get("resultat") or {}
+    reponses = res.get("reponses")
+    if not reponses:
+        return None
+    rattrapages = {int(r) for r in res.get("rattrapages") or []}
+    lignes = []
+    for i, q in enumerate(copie["questions"]):
+        rep = reponses.get(qkey(q))
+        juste = bool(q.get("reponse"))
+        ok = rep is not None and bool(rep) == juste
+        lignes.append({"rep": rep, "juste": juste, "point": 1 if ok or (i + 1) in rattrapages else 0,
+                       "rattrapage": not ok and (i + 1) in rattrapages})
+    return {"lignes": lignes, "resultat": res}
+
+
+def feuilles_reponses_pdf(copies: List[dict], stage: dict, corrigee: bool = False) -> bytes:
     """Feuille d'examen du candidat (demandes du 2026-11-25), sur le modèle
     de la fiche officielle « R.489 RÉPONSES - V1 - 12/2024 » : deux colonnes
     (thèmes 1 à 3 à gauche, thème 4 à droite), une ligne « Question NN » avec
@@ -220,7 +243,11 @@ def feuilles_reponses_pdf(copies: List[dict], stage: dict) -> bytes:
     fait une croix ou hachure la case de sa réponse ; une 3e case vide sert
     au correcteur (1 si bonne réponse, 0 sinon). Titre sans numéro de grille :
     la même feuille sert pour toutes les grilles. Une page par copie,
-    numérotée comme son questionnaire."""
+    numérotée comme son questionnaire.
+    `corrigee` (demande des formateurs du 2026-12-29, exigence d'audit) :
+    copie corrigée sur cette même feuille — croix du candidat en bleu, bonne
+    réponse entourée en vert quand il s'est trompé, case 1 / 0 remplie à
+    chaque question, total par thème et note / 100."""
     from reportlab.pdfgen import canvas as rl_canvas
     from services.caces_r489_pdf import grilles as r489_grilles
 
@@ -238,8 +265,19 @@ def feuilles_reponses_pdf(copies: List[dict], stage: dict) -> bytes:
     c.setTitle("Feuilles d'examen CACES R.489")
     c.setAuthor("TDL Formation")
 
-    def ligne(x, y, label, header=False, points=""):
-        """Une ligne de la fiche ; `y` = haut de la ligne."""
+    bleu, vert, rouge = colors.HexColor("#0d40bf"), colors.HexColor("#0d8c33"), colors.HexColor("#cc1a1a")
+
+    def croix(cx, cy, d=3.6):
+        c.setStrokeColor(bleu)
+        c.setLineWidth(1.3)
+        c.line(cx - d, cy - d, cx + d, cy + d)
+        c.line(cx - d, cy + d, cx + d, cy - d)
+        c.setStrokeColor(colors.black)
+        c.setLineWidth(0.6)
+
+    def ligne(x, y, label, header=False, points="", corr=None):
+        """Une ligne de la fiche ; `y` = haut de la ligne ; `corr` = correction
+        de la question (copie corrigée)."""
         bas = y - row_h
         c.setLineWidth(0.6)
         if header:
@@ -261,14 +299,30 @@ def feuilles_reponses_pdf(copies: List[dict], stage: dict) -> bytes:
             c.rect(cx, bas, case_w, row_h, stroke=1, fill=0)
             c.setFont("Helvetica", 7.5)
             c.drawCentredString(cx + case_w / 2, bas + 3.6, txt)
-        # Case vide de correction, séparée des réponses par un trait épais.
+        # Case de correction, séparée des réponses par un trait épais.
         c.rect(x + rep_w, bas, note_w, row_h, stroke=1, fill=0)
         c.setLineWidth(1.4)
         c.line(x + rep_w, bas, x + rep_w, y)
         c.setLineWidth(0.6)
+        if corr:
+            centre = {True: x + rep_w - 1.5 * case_w, False: x + rep_w - 0.5 * case_w}
+            if corr["rep"] is not None:
+                croix(centre[bool(corr["rep"])], bas + row_h / 2)
+            if corr["point"] == 0 or corr["rattrapage"]:
+                c.setStrokeColor(vert)
+                c.setLineWidth(0.9)
+                c.ellipse(centre[corr["juste"]] - case_w / 2 + 3, bas + 1, centre[corr["juste"]] + case_w / 2 - 3, bas + row_h - 1)
+                c.setStrokeColor(colors.black)
+                c.setLineWidth(0.6)
+            c.setFillColor(vert if corr["point"] else rouge)
+            c.setFont("Helvetica-Bold", 8)
+            c.drawCentredString(x + rep_w + note_w / 2, bas + 3.4, f"{corr['point']}{'*' if corr['rattrapage'] else ''}")
+            c.setFillColor(colors.black)
 
     for copie in copies:
         vierge = copie.get("vierge")
+        corr = _correction_copie(copie) if corrigee else None
+        lignes = corr["lignes"] if corr else None
         # En-tête comme la fiche officielle, plus l'identité du candidat.
         if _LOGO.exists():
             try:
@@ -278,7 +332,8 @@ def feuilles_reponses_pdf(copies: List[dict], stage: dict) -> bytes:
         c.setFont("Helvetica", 8)
         c.drawString(marge + 36, H - 26, version)
         c.setFont("Helvetica-Bold", 11)
-        c.drawCentredString(W / 2 + 20, H - 28, "EPREUVE THEORIQUE CACES® R.489")  # valable pour toutes les grilles
+        c.drawCentredString(W / 2 + 20, H - 28, "EPREUVE THEORIQUE CACES® R.489"  # valable pour toutes les grilles
+                            + (" - COPIE CORRIGÉE" if corr else ""))
         champs = [("Candidat :", "" if vierge else copie.get("student_name") or "", 210),
                   ("Date :", "" if vierge or not copie.get("date") else _date(copie.get("date")), 130),
                   ("Copie n° :", "" if vierge else str(copie.get("numero_copie") or ""), 50)]
@@ -297,27 +352,35 @@ def feuilles_reponses_pdf(copies: List[dict], stage: dict) -> bytes:
             x += lw + larg
         c.setFont("Helvetica", 7)
         c.setFillColor(colors.HexColor("#444444"))
-        c.drawString(marge, H - 62, "Pour chaque question, faites une croix ou hachurez UNE SEULE case : VRAI ou FAUX. "
-                                    "Réponse double ou absente = 0. Dernière case (1 / 0) réservée au correcteur.")
+        if corr:
+            testeur = corr["resultat"].get("testeur_name") or ""
+            c.drawString(marge, H - 62, "Croix bleue = réponse du candidat ; cercle vert = bonne réponse attendue ; "
+                                        "1 / 0 = point attribué (1* = accordé par le testeur)."
+                                        + (f"  Corrigée par : {testeur}" if testeur else ""))
+        else:
+            c.drawString(marge, H - 62, "Pour chaque question, faites une croix ou hachurez UNE SEULE case : VRAI ou FAUX. "
+                                        "Réponse double ou absente = 0. Dernière case (1 / 0) réservée au correcteur.")
         c.setFillColor(colors.black)
 
         # Deux colonnes : une section entière par colonne quand elle tient,
         # sinon elle continue en haut de la colonne suivante.
         haut, bas_min = H - 72, 70
         col, y = 0, haut
-        for titre, points, nums in _sections_reponses(copie["questions"]):
+        for titre, points, nums, idxs in _sections_reponses(copie["questions"]):
+            if lignes:
+                points = f"{sum(lignes[i]['point'] for i in idxs)} / {points}"
             if col == 0 and y != haut and y - row_h * (len(nums) + 1) < bas_min:
                 col, y = 1, haut
             ligne(marge + col * (col_w + gouttiere), y, titre, header=True, points=points)
             y -= row_h
-            for n in nums:
+            for n, i in zip(nums, idxs):
                 if y - row_h < bas_min:
                     if col == 1:
                         break
                     col, y = 1, haut
                     ligne(marge + col * (col_w + gouttiere), y, titre.rstrip(" :") + " (suite) :", header=True, points=points)
                     y -= row_h
-                ligne(marge + col * (col_w + gouttiere), y, f"Question {n:02d}")
+                ligne(marge + col * (col_w + gouttiere), y, f"Question {n:02d}", corr=lignes[i] if lignes else None)
                 y -= row_h
 
         # Signature et note en bas de page.
@@ -326,7 +389,19 @@ def feuilles_reponses_pdf(copies: List[dict], stage: dict) -> bytes:
         c.rect(W / 2 + 4, 22, W / 2 - marge - 4, 42)
         c.setFont("Helvetica-Bold", 8)
         c.drawString(marge + 4, 55, "Signature du candidat :")
-        c.drawString(W / 2 + 8, 55, f"Note (réservé au testeur) :        / {len(copie['questions'])}")
+        if corr:
+            res = corr["resultat"]
+            total = sum(l["point"] for l in lignes)
+            c.drawString(W / 2 + 8, 55, f"Note (réservé au testeur) :  {total} / {len(copie['questions'])}")
+            c.setFillColor(colors.HexColor("#0d8c33") if res.get("passed") else colors.HexColor("#cc1a1a"))
+            c.setFont("Helvetica-Bold", 10)
+            c.drawString(W / 2 + 8, 38, "FAVORABLE" if res.get("passed") else "DÉFAVORABLE")
+            c.setFillColor(colors.black)
+            c.setFont("Helvetica", 7)
+            if res.get("pct") is not None:
+                c.drawString(W / 2 + 8, 27, f"{res['pct']} % - réussite : 70 % et la moyenne dans chaque thème")
+        else:
+            c.drawString(W / 2 + 8, 55, f"Note (réservé au testeur) :        / {len(copie['questions'])}")
         c.setFont("Helvetica", 6.5)
         c.setFillColor(colors.HexColor("#666666"))
         c.drawString(marge, 10, "TDL Formation - CACES® R.489 - feuille d'examen du candidat")
