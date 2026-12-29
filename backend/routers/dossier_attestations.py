@@ -23,12 +23,6 @@ from core.storage import get_object
 router = APIRouter(prefix="/dossiers", tags=["attestations"])
 
 _TITRES_DOCS = {"attestation": "Attestation de fin de formation", "attestation_presence": "Attestation de présence"}
-_CHAMPS_IDENTITE = {
-    "attestation_adresse": "adresse", "attestation_ville": "ville", "attestation_date_naissance": "date de naissance",
-    "attestation_lieu_naissance": "lieu de naissance", "attestation_numero_permis": "n° de permis",
-    "attestation_date_delivrance_permis": "date de délivrance du permis",
-    "attestation_prefecture_delivrance": "préfecture de délivrance",
-}
 _PERIODES = {"matin": "matin", "midi": "midi", "apres_midi": "après-midi", "fin_apres_midi": "fin d'après-midi"}
 
 
@@ -47,19 +41,25 @@ def _jour(iso: str) -> str:
 
 
 async def _liste(d: dict) -> List[dict]:
-    from routers.stage_attestations import ATTESTATION_CATEGORY, _find_completed_stage
+    from routers.stage_attestations import (ATTESTATION_CATEGORY, CHAMPS_IDENTITE, stage_du_dossier,
+                                            stagiaire_attestation_complet, cas_du_dossier)
     out = []
     if d.get("category") == ATTESTATION_CATEGORY:
         if d.get("attestation_pdf_path"):
             out.append({"cle": "recup_signee", "titre": "Attestation de stage — signée par le stagiaire",
                         "date": d.get("attestation_signed_at"), "signee": True})
         else:
-            stage = await _find_completed_stage(d)
-            manque = [lib for k, lib in _CHAMPS_IDENTITE.items() if not d.get(k)]
+            # Aperçu dès qu'une session est affectée (2026-12-29), avec ce
+            # qui manque encore : identité (fiche, pièces, inscription) et cas.
+            stage = await stage_du_dossier(d)
+            stagiaire = await stagiaire_attestation_complet(d)
+            manque = [lib for k, lib in CHAMPS_IDENTITE.items() if not stagiaire.get(k)]
+            if not await cas_du_dossier(d):
+                manque.append("cas de stage")
             out.append({
                 "cle": "recup_a_signer", "titre": "Attestation de stage — à faire signer",
                 "date": None, "signee": False, "disponible": bool(stage),
-                "raison": None if stage else "Stage pas encore terminé (ou aucune session affectée)",
+                "raison": None if stage else "Aucune session affectée",
                 "manque": manque,
             })
     if d.get("inscription_id"):
@@ -96,9 +96,9 @@ async def attestation_pdf(did: str, cle: str, telecharger: bool = False, user: d
         fichier = f"attestation_stage_signee_{nom}.pdf"
     elif cle == "recup_a_signer":
         from routers.generated_docs import _generate_stage_recup_copy
-        from routers.stage_attestations import _find_completed_stage
-        if not await _find_completed_stage(d):
-            raise HTTPException(status_code=400, detail="Stage pas encore terminé (ou aucune session affectée)")
+        from routers.stage_attestations import stage_du_dossier
+        if not await stage_du_dossier(d):
+            raise HTTPException(status_code=400, detail="Aucune session affectée")
         data = await _generate_stage_recup_copy(d)
         fichier = f"attestation_stage_a_signer_{nom}.pdf"
     elif cle.startswith("doc:"):

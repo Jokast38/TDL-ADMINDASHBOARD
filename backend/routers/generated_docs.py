@@ -166,11 +166,14 @@ async def _generate_stage_recup_copy(dossier: dict) -> bytes:
     stage, signatures déjà enregistrées le cas échéant) — réutilise la même
     fonction de rendu que le flux officiel (routers/stage_attestations.py)
     pour ne jamais désynchroniser la mise en page."""
-    from routers.stage_attestations import (_find_completed_stage, _data_url_ou_rien, centre_attestation,
-                                            intervenants_recup, stagiaire_attestation)
+    from routers.stage_attestations import (stage_du_dossier, _data_url_ou_rien, centre_attestation, intervenants_recup,
+                                            stagiaire_attestation_complet, adresse_stage, ville_signature,
+                                            cas_du_dossier, libelle_cas)
     from routers.stages import _stage_days
 
-    stage = await _find_completed_stage(dossier)
+    # Session terminée, sinon celle de l'inscription (2026-12-29 : pour une
+    # session à venir, dates, adresse, BAFM et psychologue restaient vides).
+    stage = await stage_du_dossier(dossier)
     settings_doc = await db.settings.find_one({"id": "global"}, {"_id": 0}) or {}
     centre = centre_attestation(settings_doc)
     # BAFM et psychologue placés sur la session (2026-12-28), comme l'attestation signée.
@@ -178,18 +181,17 @@ async def _generate_stage_recup_copy(dossier: dict) -> bytes:
     cachet_data_url = await _data_url_ou_rien(settings_doc.get("attestation_cachet_path"))
     # Signature de l'élève : fusionnée dans le PDF signé, pas récupérable seule
     # — la copie signée se télécharge depuis le dossier.
-    student_signature_data_url = None
-    stagiaire = stagiaire_attestation(dossier)
+    stagiaire = await stagiaire_attestation_complet(dossier)
     today = now_iso()[:10]
     return generate_stage_recup_points_attestation(
-        stagiaire, _stage_days(stage) if stage else [], f"{stage.get('lieu_adresse', '')} {stage.get('lieu_ville', '')}".strip() if stage else "",
+        stagiaire, _stage_days(stage) if stage else [], adresse_stage(stage),
         centre, animateurs,
-        student_signature_data_url=student_signature_data_url,
+        student_signature_data_url=None,
         formateur_signature_data_url=formateur_signature_data_url,
         psychologue_signature_data_url=psychologue_signature_data_url,
         cachet_data_url=cachet_data_url,
-        cas_stage_label=cas_stage_label(dossier.get("cas_stage")),
-        lieu_signature=(stage.get("lieu_ville") if stage else None) or centre["ville"],
+        cas_stage_label=libelle_cas(await cas_du_dossier(dossier)),
+        lieu_signature=ville_signature(stage, centre),
         date_signature=today,
     )
 

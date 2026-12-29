@@ -153,6 +153,33 @@ def _draw_data_url_image_top(c, data_url: Optional[str], x, top_y, max_width, ma
         pass
 
 
+def _rogner_marges(data_url: Optional[str]) -> Optional[str]:
+    """Retire les marges blanches ou transparentes autour d'une image scannée
+    (2026-12-29 : le cachet du directeur avait un grand vide en haut et à
+    gauche, il paraissait trop bas et décalé vers la droite)."""
+    if not data_url or not data_url.startswith("data:image"):
+        return data_url
+    import io as _io
+    import base64 as _b64
+    try:
+        from PIL import Image, ImageChops
+        im = Image.open(_io.BytesIO(_b64.b64decode(data_url.split(",", 1)[1]))).convert("RGBA")
+        fond = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        aplat = Image.alpha_composite(fond, im).convert("L")
+        # Pixels nettement plus foncés que le blanc = encre du tampon.
+        masque = aplat.point(lambda v: 255 if v < 235 else 0)
+        bbox = masque.getbbox()
+        if not bbox:
+            return data_url
+        pad = 4
+        bbox = (max(bbox[0] - pad, 0), max(bbox[1] - pad, 0), min(bbox[2] + pad, im.width), min(bbox[3] + pad, im.height))
+        out = _io.BytesIO()
+        im.crop(bbox).save(out, "PNG")
+        return "data:image/png;base64," + _b64.b64encode(out.getvalue()).decode("ascii")
+    except Exception:
+        return data_url
+
+
 def _date_fr(v) -> str:
     """AAAA-MM-JJ (ou ISO complet) -> JJ/MM/AAAA ; autre texte inchangé."""
     t = str(v or "").strip()
@@ -277,8 +304,17 @@ def generate_stage_recup_points_attestation(
     y = identity_top - max(len(left_lines), len(right_lines)) * 0.5 * cm - 0.7 * cm
 
     # Paragraphe dates + lieu du stage
-    dates_str = " et ".join(_date_fr(d) for d in stage_dates) if stage_dates else "—"
-    stage_para = f"a suivi le stage de formation spécifique correspondant au cas visé ci-dessous, qui s'est déroulé les {dates_str} à l'adresse suivante : {lieu}"
+    # « du <début> au <fin> à <centre> » (2026-12-29, demande de l'équipe) ;
+    # sans session, des lignes à compléter au lieu de « les — à l'adresse : ».
+    jours = sorted(d for d in (stage_dates or []) if d)
+    if not jours:
+        periode = "du ____________ au ____________"
+    elif len(jours) == 1:
+        periode = f"le {_date_fr(jours[0])}"
+    else:
+        periode = f"du {_date_fr(jours[0])} au {_date_fr(jours[-1])}"
+    stage_para = (f"a suivi le stage de formation spécifique correspondant au cas visé ci-dessous, "
+                  f"qui s'est déroulé {periode} à {lieu or '________________________________'}")
     for line in _wrap(stage_para, "Helvetica", 10.5, w - 2 * margin):
         c.drawString(margin, y, line)
         y -= 0.5 * cm
@@ -332,9 +368,11 @@ def generate_stage_recup_points_attestation(
     # Cachet du centre agrandi (demande explicite) et décalé vers la marge de
     # gauche (img_dx négatif) — largeur plafonnée pour rester sous la colonne
     # Animateurs (qui démarre à col2_center - 1.6cm, soit environ 9.4cm).
+    # Cachet rogné de ses marges, posé juste sous le nom et aligné sur la
+    # marge gauche (2026-12-29, il était trop bas et trop à droite).
     _sig_column(
         col1, text_top, [(centre.get("directeur_nom", ""), "Helvetica", 9.5)],
-        cachet_data_url, 7.5 * cm, 5.8 * cm, img_dx=-1 * cm,
+        _rogner_marges(cachet_data_url), 5.6 * cm, 3.2 * cm, min_gap=0.15 * cm,
     )
 
     # Colonne animateurs — un ou plusieurs formateurs (dont, le cas échéant,

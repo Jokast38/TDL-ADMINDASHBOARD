@@ -135,6 +135,97 @@ def stagiaire_attestation(dossier: dict) -> dict:
     }
 
 
+# Adresse imprimée sur l'attestation selon le centre de la session
+# (2026-12-29) : avant, « lieu_adresse lieu_ville » de la session, vide quand
+# aucune session n'était trouvée.
+ADRESSE_EPINAY = "TOP DRIVE LEARNING, 59 Avenue Joffre, 93800 Épinay-sur-Seine"
+ADRESSE_CREIL = "TOP DRIVE LEARNING, 27 Place Saint-Médard, 60100 Creil"
+
+
+def adresse_stage(stage: Optional[dict]) -> str:
+    if not stage:
+        return ""
+    ville = f"{stage.get('lieu_ville') or ''} {stage.get('lieu_adresse') or ''}".lower()
+    return ADRESSE_CREIL if "creil" in ville else ADRESSE_EPINAY
+
+
+def ville_signature(stage: Optional[dict], centre: dict) -> str:
+    if stage and "creil" in f"{stage.get('lieu_ville') or ''}".lower():
+        return "Creil"
+    if stage:
+        return "Épinay-sur-Seine"
+    return centre["ville"]
+
+
+async def stage_du_dossier(dossier: dict) -> Optional[dict]:
+    """Session de l'attestation pour l'aperçu et la copie (2026-12-29) : le
+    stage terminé s'il y en a un, sinon la session à venir ou en cours de
+    l'inscription. L'attestation officielle signée par le stagiaire, elle,
+    exige toujours un stage terminé (_find_completed_stage)."""
+    fait = await _find_completed_stage(dossier)
+    if fait or not dossier.get("inscription_id"):
+        return fait
+    insc = await db.inscriptions.find_one({"id": dossier["inscription_id"]}, {"_id": 0, "stage_id": 1, "stage_choisi_id": 1}) or {}
+    ids = [x for x in (insc.get("stage_id"), insc.get("stage_choisi_id")) if x]
+    for sid in ids:
+        s = await db.stages.find_one({"id": sid}, {"_id": 0})
+        if s and s.get("statut") != "annule":
+            return s
+    return None
+
+
+async def _inscription(dossier: dict) -> dict:
+    if not dossier.get("inscription_id"):
+        return {}
+    return await db.inscriptions.find_one({"id": dossier["inscription_id"]}, {"_id": 0}) or {}
+
+
+async def stagiaire_attestation_complet(dossier: dict) -> dict:
+    """Identité de l'attestation (2026-12-29) : la fiche remplie par le
+    stagiaire en priorité, sinon ce qui est déjà connu — profil alimenté par
+    les pièces déposées (permis, pièce d'identité, justificatif de domicile,
+    voir services/identity_extraction.py), puis l'inscription."""
+    s = stagiaire_attestation(dossier)
+    profil = await identity_extraction.get_profile_defaults(dossier["student_id"]) if dossier.get("student_id") else {}
+    insc = await _inscription(dossier)
+    ville_profil = " ".join(x for x in (profil.get("code_postal"), profil.get("ville")) if x)
+    replis = {
+        "adresse": profil.get("adresse") or insc.get("adresse"),
+        "ville": ville_profil or insc.get("ville"),
+        "date_naissance": profil.get("date_naissance") or insc.get("date_naissance"),
+        "lieu_naissance": profil.get("lieu_naissance") or insc.get("lieu_naissance"),
+        "numero_permis": profil.get("numero_permis") or insc.get("numero_permis"),
+        "date_delivrance_permis": profil.get("date_delivrance_permis"),
+        "prefecture_delivrance": profil.get("prefecture_delivrance"),
+    }
+    for k, v in replis.items():
+        if not s.get(k) and v:
+            s[k] = v
+    return s
+
+
+CHAMPS_IDENTITE = {
+    "adresse": "adresse", "ville": "ville", "date_naissance": "date de naissance",
+    "lieu_naissance": "lieu de naissance", "numero_permis": "n° de permis",
+    "date_delivrance_permis": "date de délivrance du permis", "prefecture_delivrance": "préfecture de délivrance",
+}
+
+
+async def cas_du_dossier(dossier: dict) -> Optional[str]:
+    """Cas de stage choisi : sur le dossier, sinon sur l'inscription."""
+    from core.stage_recup_points import cas_stage_valide
+    cas = dossier.get("cas_stage") or (await _inscription(dossier)).get("cas_stage")
+    return cas if cas and cas_stage_valide(cas) else None
+
+
+def libelle_cas(cas: Optional[str]) -> str:
+    """Plus de « Cas n°1 » imprimé par défaut (2026-12-29) : sans cas choisi,
+    la ligne reste à compléter, et l'aperçu du dossier le signale."""
+    if not cas:
+        return "Cas n° ___ : à préciser (cas de stage non renseigné sur l'inscription)"
+    return cas_stage_label(cas)
+
+
 def _numero(u: dict) -> str:
     return u.get("agrement_bafm_numero") or u.get("matricule") or ""
 
@@ -294,17 +385,17 @@ async def sign_attestation(dossier_id: str, payload: AttestationSignIn, user: di
     centre = centre_attestation(settings_doc)
     animateurs, formateur_signature_data_url, psychologue_signature_data_url = await intervenants_recup(stage, settings_doc)
     cachet_data_url = await _data_url_ou_rien(settings_doc.get("attestation_cachet_path"))
-    stagiaire = stagiaire_attestation(dossier)
+    stagiaire = await stagiaire_attestation_complet(dossier)
     today = now_iso()[:10]
     pdf_bytes = generate_stage_recup_points_attestation(
-        stagiaire, _stage_days(stage), f"{stage.get('lieu_adresse', '')} {stage.get('lieu_ville', '')}".strip(),
+        stagiaire, _stage_days(stage), adresse_stage(stage),
         centre, animateurs,
         student_signature_data_url=payload.signature_data_url,
         formateur_signature_data_url=formateur_signature_data_url,
         psychologue_signature_data_url=psychologue_signature_data_url,
         cachet_data_url=cachet_data_url,
-        cas_stage_label=cas_stage_label(dossier.get("cas_stage")),
-        lieu_signature=stage.get("lieu_ville") or centre["ville"],
+        cas_stage_label=libelle_cas(await cas_du_dossier(dossier)),
+        lieu_signature=ville_signature(stage, centre),
         date_signature=today,
     )
     # Nouveau chemin à chaque génération (cache du stockage, voir
