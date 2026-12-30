@@ -513,7 +513,7 @@ function StatsBar({ stats, loading, tab, activityFilter, cmaFilter, dossierFilte
 // « Afficher plus » seulement quand la liste est paginée (les onglets Uber et les vues
 // filtrées chargent déjà jusqu'à 1000 comptes d'un coup).
 function isPaginatedView(tab, activityFilter, cmaFilter, dossierFilter) {
-  return tab !== "uber" && activityFilter === "all" && cmaFilter === "all" && dossierFilter === "all";
+  return tab !== "uber" && tab !== "payment_abandoned" && activityFilter === "all" && cmaFilter === "all" && dossierFilter === "all";
 }
 
 // Rafraîchissement automatique discret du tableau et des chiffres (29/12/2026).
@@ -595,12 +595,13 @@ export default function Elearning() {
       // relevée côté API (jusqu'à 1000) pour voir tous les comptes Uber d'un coup -
       // lecture seule, aucune écriture sur ces comptes ni sur le Google Sheet Uber.
       const filtered = activityFilter !== "all" || cmaFilter !== "all" || dossierFilter !== "all";
-      const params = { limit: tab === "uber" || filtered ? 1000 : pageSize };
+      const params = { limit: tab === "uber" || tab === "payment_abandoned" || filtered ? 1000 : pageSize };
       if (activityFilter !== "all") params.activity = activityFilter;
       if (cmaFilter !== "all") params.cma = cmaFilter;
       if (dossierFilter !== "all") params.dossier = dossierFilter;
       if (tab === "pending") params.pending = true;
       if (tab === "uber_ineligible") params.uber_ineligible = true;
+      if (tab === "payment_abandoned") params.payment_abandoned = true;
       if (tab === "uber") params.tier = "uber";
       // Nom, prénom, morceau d'email ou téléphone (TDL Brain : paramètre q). Avant,
       // seul l'email exact et complet trouvait l'apprenant.
@@ -678,7 +679,7 @@ export default function Elearning() {
   const applyFilters = ({ activity, cma, dossier }) => {
     // Les chiffres portent sur tous les comptes : depuis « En attente » ou « Non
     // éligibles », un clic ouvre la liste complète filtrée.
-    if (tab === "pending" || tab === "uber_ineligible") setTab("all");
+    if (tab === "pending" || tab === "uber_ineligible" || tab === "payment_abandoned") setTab("all");
     if (activity !== undefined) setActivityFilter(activity);
     if (cma !== undefined) setCmaFilter(cma);
     if (dossier !== undefined) setDossierFilter(dossier);
@@ -696,6 +697,11 @@ export default function Elearning() {
     const cmp = av > bv ? 1 : av < bv ? -1 : 0;
     return sort.dir === "asc" ? cmp : -cmp;
   });
+
+  // Colonnes d'appel (qualification, département CMA, date d'examen, notes) : utiles
+  // aussi pour la file "Paiement abandonné" (30/12/2026) - même besoin de suivi d'appel
+  // que l'onglet Uber, sur des champs déjà génériques côté TDL Brain (pas propres à Uber).
+  const showCallColumns = tab === "uber" || tab === "payment_abandoned";
 
   const register = async () => {
     if (!form.email.trim()) return toast.error("Email requis");
@@ -975,6 +981,7 @@ export default function Elearning() {
         <TabsList>
           <TabsTrigger value="pending">En attente d'activation</TabsTrigger>
           <TabsTrigger value="uber_ineligible">Non éligibles Uber - à appeler</TabsTrigger>
+          <TabsTrigger value="payment_abandoned">Paiement abandonné - à relancer</TabsTrigger>
           <TabsTrigger value="uber">Comptes Uber - appels</TabsTrigger>
           <TabsTrigger value="all">Tous les comptes</TabsTrigger>
           <TabsTrigger value="difficulte">Candidats en difficulté</TabsTrigger>
@@ -1051,7 +1058,7 @@ export default function Elearning() {
               </th>
               <th className="text-left p-3">Dossier CMA</th>
               <th className="text-left p-3">Inscription CMA</th>
-              {tab === "uber" && (
+              {showCallColumns && (
                 <>
                   <th className="text-left p-3">Qualification</th>
                   <th className="text-left p-3">Département CMA</th>
@@ -1065,16 +1072,16 @@ export default function Elearning() {
           </thead>
           <tbody className={`transition-opacity ${loading && items.length > 0 ? "opacity-60" : ""}`}>
             {loading && items.length === 0 && (
-              <tr><td colSpan={tab === "uber" ? 14 : 10} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
+              <tr><td colSpan={showCallColumns ? 14 : 10} className="p-6 text-center text-zinc-400">Chargement...</td></tr>
             )}
             {!loading && sortedItems.length === 0 && (
-              <tr><td colSpan={tab === "uber" ? 14 : 10} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
+              <tr><td colSpan={showCallColumns ? 14 : 10} className="p-6 text-center text-zinc-400">Aucun compte à afficher</td></tr>
             )}
             {sortedItems.map((a) => (
               <tr
                 key={a.id}
                 className={`border-t ${
-                  a.uberIneligible?.awaitingCall ? "bg-orange-50" : a.uberInactive ? "bg-amber-50/60" : ""
+                  a.uberIneligible?.awaitingCall ? "bg-orange-50" : a.paymentAbandoned?.flagged ? "bg-amber-50" : a.uberInactive ? "bg-amber-50/60" : ""
                 }`}
               >
                 <td className="p-3">
@@ -1154,7 +1161,7 @@ export default function Elearning() {
                     <div className="text-[10px] text-zinc-400 mt-0.5">auto</div>
                   )}
                 </td>
-                {tab === "uber" && (
+                {showCallColumns && (
                   <>
                     <td className="p-3">
                       <Select value={a.callQualification || undefined} onValueChange={(v) => changeCallQualification(a, v)}>
@@ -1204,6 +1211,8 @@ export default function Elearning() {
                 <td className="p-3">
                   {a.uberIneligible?.awaitingCall ? (
                     <span className="flex items-center gap-1 text-orange-600 text-xs font-medium"><Lock size={14} /> Non éligible Uber</span>
+                  ) : a.paymentAbandoned?.flagged ? (
+                    <span className="flex items-center gap-1 text-amber-600 text-xs font-medium"><Lock size={14} /> Paiement abandonné</span>
                   ) : a.suivi?.accessClosedAt ? (
                     <span className="flex items-center gap-1 text-red-600 text-xs"><Lock size={14} /> Fermé</span>
                   ) : (

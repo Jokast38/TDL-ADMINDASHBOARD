@@ -32,6 +32,7 @@ async def list_apprenants(
     q: str = None,
     pending: bool = None,
     uber_ineligible: bool = None,
+    payment_abandoned: bool = None,
     tier: str = None,
     activity: str = None,
     cma: str = None,
@@ -48,7 +49,8 @@ async def list_apprenants(
         raise HTTPException(status_code=400, detail="dossier doit être complet, a_completer ou aucun")
     try:
         return await tdl_brain.list_apprenants(
-            email=email, q=q, pending=pending, uber_ineligible=uber_ineligible, tier=tier, limit=limit, offset=offset,
+            email=email, q=q, pending=pending, uber_ineligible=uber_ineligible,
+            payment_abandoned=payment_abandoned, tier=tier, limit=limit, offset=offset,
             activity=activity, cma=cma, dossier=dossier,
         )
     except tdl_brain.TdlBrainNotConfigured as e:

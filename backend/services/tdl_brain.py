@@ -46,6 +46,7 @@ async def list_apprenants(
     q: Optional[str] = None,
     pending: Optional[bool] = None,
     uber_ineligible: Optional[bool] = None,
+    payment_abandoned: Optional[bool] = None,
     tier: Optional[str] = None,
     limit: int = 50,
     offset: int = 0,
@@ -64,6 +65,12 @@ async def list_apprenants(
         params["pending"] = "true" if pending else "false"
     if uber_ineligible is not None:
         params["uberIneligible"] = "true" if uber_ineligible else "false"
+    # Paiement du dossier échoué/abandonné (30/12/2026, incident candidats Uber actifs sans
+    # avoir payé) - voir app/api/v1/apprenants/route.ts côté TDL Brain (paymentAbandoned).
+    # Se résout tout seul côté TDL Brain dès que le paiement passe, pas de résolution
+    # manuelle à transmettre ici (contrairement à uber_ineligible_resolution).
+    if payment_abandoned is not None:
+        params["paymentAbandoned"] = "true" if payment_abandoned else "false"
     if tier:
         params["tier"] = tier
     # never | connected | inactive (14/12/2026) - filtré côté TDL Brain, voir
