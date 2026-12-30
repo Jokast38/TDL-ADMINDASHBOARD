@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, API } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { CheckCircle, CaretLeft, CaretRight, Timer, UserCircle } from "@phosphor-icons/react";
 import { formatDateFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
+import SignatureCandidat from "@/components/caces/SignatureCandidat";
 
 // Épreuve théorique CACES® R.489 en ligne (2026-12-22) : ouverte par le QR
 // code du testeur. Le candidat choisit son nom, répond VRAI / FAUX aux
@@ -47,6 +48,9 @@ export default function CacesTheorieEnLigne() {
   const [resultat, setResultat] = useState(null);
   const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0);
+  // Étape de signature avant l'envoi de la copie (2026-12-29, Wilfrid).
+  const [signer, setSigner] = useState(false);
+  const sigRef = useRef(null);
 
   const charger = () => api.get(`/caces/theorie-en-ligne/${token}`)
     .then((r) => setSession(r.data))
@@ -85,15 +89,22 @@ export default function CacesTheorieEnLigne() {
     if (index < examen.questions.length - 1) setTimeout(() => setIndex((i) => Math.min(i + 1, examen.questions.length - 1)), 250);
   };
 
-  const soumettre = async () => {
+  const terminer = () => {
     const manquantes = examen.questions.filter((x) => reponses[x.key] === undefined).length;
     const msg = manquantes
-      ? `Il reste ${manquantes} question(s) sans réponse : elles compteront comme fausses. Soumettre quand même ? Vous ne pourrez plus modifier vos réponses.`
-      : "Soumettre votre copie ? Vous ne pourrez plus modifier vos réponses.";
+      ? `Il reste ${manquantes} question(s) sans réponse : elles compteront comme fausses. Terminer quand même ? Vous ne pourrez plus modifier vos réponses.`
+      : "Terminer votre copie ? Vous ne pourrez plus modifier vos réponses.";
     if (!window.confirm(msg)) return;
+    setSigner(true);
+    window.scrollTo(0, 0);
+  };
+
+  const soumettre = async () => {
+    const signature = sigRef.current?.dataUrl();
+    if (!signature) return toast.error("Signez dans le cadre pour envoyer votre copie");
     setBusy(true);
     try {
-      const { data } = await api.post(`/caces/theorie-en-ligne/${token}/soumettre`, { copie_id: examen.copie_id, cle: examen.cle, reponses });
+      const { data } = await api.post(`/caces/theorie-en-ligne/${token}/soumettre`, { copie_id: examen.copie_id, cle: examen.cle, reponses, signature_data_url: signature });
       try { localStorage.removeItem(cleStockage(token, examen.copie_id)); } catch { /* rien */ }
       setResultat(data);
       window.scrollTo(0, 0);
@@ -121,6 +132,26 @@ export default function CacesTheorieEnLigne() {
           <p className="text-sm mt-2">Votre épreuve théorique est terminée et enregistrée.</p>
         </div>
         <p className="text-xs text-gray-500 text-center">Vous pouvez rendre l'appareil.</p>
+      </Cadre>
+    );
+  }
+
+  if (examen && signer) {
+    return (
+      <Cadre session={session}>
+        <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3" data-testid="theorie-signature">
+          <p className="font-medium">{examen.nom}</p>
+          <p className="text-sm text-gray-600">Signez ci-dessous avec le doigt pour valider et envoyer votre copie.</p>
+          <SignatureCandidat ref={sigRef} label="Votre signature" testid="theorie-signature-pad" />
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" disabled={busy} onClick={() => setSigner(false)}>
+              <CaretLeft size={14} className="mr-1" /> Revenir aux questions
+            </Button>
+            <Button className="flex-1 bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" disabled={busy} onClick={soumettre} data-testid="theorie-envoyer">
+              Envoyer ma copie
+            </Button>
+          </div>
+        </div>
       </Cadre>
     );
   }
@@ -168,8 +199,8 @@ export default function CacesTheorieEnLigne() {
             ))}
           </div>
         </div>
-        <Button disabled={busy} onClick={soumettre} className="w-full py-6 text-base bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="theorie-soumettre">
-          Terminer et voir mon résultat
+        <Button disabled={busy} onClick={terminer} className="w-full py-6 text-base bg-[#0a0a0a] hover:bg-[#1a1a1a] text-white" data-testid="theorie-soumettre">
+          Terminer et signer ma copie
         </Button>
       </Cadre>
     );

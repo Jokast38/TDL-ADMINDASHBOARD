@@ -11,6 +11,7 @@ export const CACES_ACTION_LABELS = {
   caces_questionnaires_generes: "Questionnaires théoriques générés",
   caces_grille_mois: "Grille du mois choisie",
   caces_copie_corrigee: "Copie théorique corrigée / rattrapage",
+  caces_copie_signee: "Copie théorique signée par le candidat",
   caces_theorie_en_ligne_ouverte: "Théorie en ligne ouverte",
   caces_theorie_en_ligne_fermee: "Théorie en ligne fermée",
   caces_theorie_en_ligne_soumise: "Théorie passée en ligne",

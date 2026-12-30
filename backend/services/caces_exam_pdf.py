@@ -389,6 +389,19 @@ def feuilles_reponses_pdf(copies: List[dict], stage: dict, corrigee: bool = Fals
         c.rect(W / 2 + 4, 22, W / 2 - marge - 4, 42)
         c.setFont("Helvetica-Bold", 8)
         c.drawString(marge + 4, 55, "Signature du candidat :")
+        sig = (copie.get("signature_candidat") or {}).get("data_url") if not vierge else None
+        if sig:
+            try:
+                import base64
+                img = ImageReader(io.BytesIO(base64.b64decode(sig.split(",", 1)[1])))
+                c.drawImage(img, marge + 100, 24, width=W / 2 - marge - 110, height=38, preserveAspectRatio=True, anchor="w", mask="auto")
+                signe = (copie["signature_candidat"].get("signe_le") or "")[:10]
+                if len(signe) == 10:
+                    c.setFont("Helvetica", 6.5)
+                    c.drawString(marge + 4, 26, f"Signé le {signe[8:10]}/{signe[5:7]}/{signe[:4]}")
+                    c.setFont("Helvetica-Bold", 8)
+            except Exception:
+                pass
         if corr:
             res = corr["resultat"]
             total = sum(l["point"] for l in lignes)

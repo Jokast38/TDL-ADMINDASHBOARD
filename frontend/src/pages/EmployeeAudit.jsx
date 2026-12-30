@@ -49,6 +49,7 @@ const ACTION_META = {
   caces_questionnaires_generes: { label: "CACES — questionnaires théoriques générés", icon: FilePdf, color: "#c2410c" },
   caces_grille_mois: { label: "CACES — grille du mois", icon: ListChecks, color: "#c2410c" },
   caces_copie_corrigee: { label: "CACES — copie théorique corrigée", icon: ListChecks, color: "#c2410c" },
+  caces_copie_signee: { label: "CACES — copie théorique signée par le candidat", icon: ListChecks, color: "#c2410c" },
   caces_pratique_notee: { label: "CACES — épreuve pratique notée", icon: ListChecks, color: "#c2410c" },
   emargement_reouverture_demandee: { label: "Réouverture d'émargement demandée", icon: ListChecks, color: "#b45309" },
   emargement_reouverture_accordee: { label: "Émargement rouvert", icon: ListChecks, color: "#0B7238" },

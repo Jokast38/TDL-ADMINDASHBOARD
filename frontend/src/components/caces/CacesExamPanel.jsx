@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { FilePdf, Lock, LockOpen, CheckCircle, XCircle, ClipboardText, SteeringWheel, Archive, Users, Trash } from "@phosphor-icons/react";
 import CorrigerIdentite from "@/components/caces/CorrigerIdentite";
+import SignatureCandidat from "@/components/caces/SignatureCandidat";
 import TheorieEnLigneCard, { EnLigneSuivi } from "@/components/caces/TheorieEnLigne";
 import { formatDateFR } from "@/lib/dateFormat";
 import { toast } from "sonner";
@@ -495,10 +496,14 @@ function TrueFalseCorrection({ stage, candidat, onClose, onSaved }) {
   // Rattrapage (2026-12-14) : questions manquées que le testeur accorde (numéros de la copie).
   const [accordees, setAccordees] = useState(new Set(copie?.resultat?.rattrapages || []));
   const [saving, setSaving] = useState(false);
+  // Signature du candidat (2026-12-29) : sur l'appareil du testeur, à la fin de l'épreuve.
+  const sigRef = useRef(null);
+  const [signature, setSignature] = useState(null);
+  const [resigner, setResigner] = useState(false);
 
   useEffect(() => {
     api.get(`/caces/sessions/${stage.id}/theorie/copies/${copie.id}/grille`)
-      .then((r) => { setGrille(r.data); setAnswers(r.data.reponses || {}); })
+      .then((r) => { setGrille(r.data); setAnswers(r.data.reponses || {}); setSignature(r.data.signature_candidat || null); })
       .catch((e) => toast.error(e.response?.data?.detail || "Copie non chargée"));
   }, [stage.id, copie.id]);
 
@@ -509,10 +514,36 @@ function TrueFalseCorrection({ stage, candidat, onClose, onSaved }) {
   const manquees = Object.entries(result?.cles_erreurs || {}).map(([n, key]) => ({ n: Number(n), label: libelles[key] || `Question ${n}` }));
   const accorder = (n) => setAccordees((s) => { const x = new Set(s); x.has(n) ? x.delete(n) : x.add(n); return x; });
 
-  const save = async () => {
-    if (filled < total && !window.confirm(`${total - filled} question(s) sans réponse : elles compteront comme fausses. Enregistrer quand même ?`)) return;
+  // Enregistrée avant la correction : la copie corrigée archivée porte la signature.
+  const enregistrerSignature = async () => {
+    const dataUrl = sigRef.current?.dataUrl();
+    if (!dataUrl) return false;
+    await api.put(`/caces/sessions/${stage.id}/theorie/copies/${copie.id}/signature`, { signature_data_url: dataUrl });
+    setSignature(dataUrl);
+    setResigner(false);
+    return true;
+  };
+
+  const signerSeulement = async () => {
     setSaving(true);
     try {
+      if (await enregistrerSignature()) toast.success("Signature du candidat enregistrée sur la copie");
+      else toast.error("Faites signer le candidat dans le cadre");
+      onSaved();
+    } catch (e) {
+      toast.error(await errorDetail(e, "Signature non enregistrée"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const save = async () => {
+    if (filled < total && !window.confirm(`${total - filled} question(s) sans réponse : elles compteront comme fausses. Enregistrer quand même ?`)) return;
+    if (!signature && !sigRef.current?.dataUrl()
+      && !window.confirm("Le candidat n'a pas signé sa copie. Enregistrer la correction sans sa signature ?")) return;
+    setSaving(true);
+    try {
+      await enregistrerSignature();
       const { data } = await api.post(`/caces/sessions/${stage.id}/theorie/copies/${copie.id}/correction`, { reponses: answers, rattrapages: [...accordees] });
       setResult(data);
       setAccordees(new Set(data.rattrapages || []));
@@ -587,6 +618,29 @@ function TrueFalseCorrection({ stage, candidat, onClose, onSaved }) {
               onClick={() => downloadPdf(`/caces/sessions/${stage.id}/theorie/copies/${copie.id}/copie.pdf`, `copie_corrigee_${copie.numero_copie}.pdf`)}>
               <FilePdf size={14} className="mr-1" /> Copie corrigée (PDF)
             </Button>
+          </Card>
+        )}
+        {grille && (
+          <Card className="p-3 shadow-none border border-gray-200" data-testid="caces-signature-candidat">
+            {signature && !resigner ? (
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium">Signature du candidat</p>
+                  <img src={signature} alt="Signature du candidat" className="h-20 mt-1 border border-gray-100 rounded bg-white" />
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => setResigner(true)}>Refaire la signature</Button>
+              </div>
+            ) : (
+              <>
+                <SignatureCandidat ref={sigRef} label="Signature du candidat — à faire signer à la fin de l'épreuve" />
+                <p className="text-xs text-gray-500">Elle est reportée dans la case « Signature du candidat » de la copie corrigée.</p>
+                {result && (
+                  <Button size="sm" variant="outline" className="mt-2" disabled={saving} onClick={signerSeulement} data-testid="caces-signature-save">
+                    Enregistrer la signature
+                  </Button>
+                )}
+              </>
+            )}
           </Card>
         )}
         <div className="flex justify-end gap-2">

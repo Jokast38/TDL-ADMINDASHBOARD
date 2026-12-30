@@ -1,8 +1,10 @@
 import asyncio
 import base64
+import secrets
 import uuid
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from fastapi.responses import Response
 
 from core.database import db
@@ -281,8 +283,11 @@ async def request_emargements(sid: str, payload: EmargementRequestIn, user: dict
         if insc["id"] in already_signed or insc["id"] in already_requested:
             continue
         req_id = str(uuid.uuid4())
+        # Lien personnel sans connexion (2026-12-29, Wilfrid) : les apprenants
+        # CACES n'ont pas de mot de passe, l'espace apprenant les bloquait.
+        jeton = secrets.token_urlsafe(24)
         await db.emargement_requests.insert_one({
-            "id": req_id, "stage_id": sid, "inscription_id": insc["id"], "student_id": insc.get("student_id"),
+            "id": req_id, "token": jeton, "stage_id": sid, "inscription_id": insc["id"], "student_id": insc.get("student_id"),
             "student_name": insc.get("student_name"), "session_date": payload.session_date, "periode": periode,
             "status": "pending", "requested_by": user["id"], "requested_at": now_iso(),
         })
@@ -294,8 +299,8 @@ async def request_emargements(sid: str, payload: EmargementRequestIn, user: dict
                     render_branded_email(
                         f"Bonjour {insc.get('student_name', '')},\n\n"
                         f"Merci de confirmer votre présence à la session du {format_date_long_fr(payload.session_date)} ({periode_label}) "
-                        f"— {formation.get('title', '')} — en signant votre émargement depuis votre espace apprenant.",
-                        "Signer mon émargement", f"{PUBLIC_FRONTEND_URL}/espace-eleve",
+                        f"— {formation.get('title', '')} — en signant votre émargement avec ce lien personnel (sans mot de passe).",
+                        "Signer mon émargement", f"{PUBLIC_FRONTEND_URL}/emargement/{jeton}",
                     ),
                 )
             except Exception:
@@ -366,6 +371,57 @@ async def sign_my_emargement(payload: EmargementSelfSignIn, user: dict = Depends
     await db.emargement_requests.update_one({"id": req["id"]}, {"$set": {"status": "signed", "signed_at": now_iso()}})
     await _notify_if_all_signed(stage, req["session_date"], req["periode"])
     return {"emargement": em_doc, "document": doc_meta}
+
+
+async def _demande_par_jeton(token: str) -> tuple:
+    req = await db.emargement_requests.find_one({"token": token}, {"_id": 0}) if token and len(token) >= 20 else None
+    if not req:
+        raise HTTPException(status_code=404, detail="Lien d'émargement invalide — demandez un nouveau lien au formateur")
+    stage = await db.stages.find_one({"id": req["stage_id"]}, {"_id": 0})
+    if not stage:
+        raise HTTPException(status_code=404, detail="Session introuvable")
+    return req, stage
+
+
+@router.get("/emargement-lien/{token}")
+async def emargement_lien(token: str):
+    """Page publique /emargement/{token} : ce que l'apprenant signe."""
+    req, stage = await _demande_par_jeton(token)
+    status = access_status(stage)
+    return {
+        "student_name": req.get("student_name"), "formation_titre": stage.get("formation_titre"),
+        "lieu_ville": stage.get("lieu_ville"), "session_date": req["session_date"],
+        "periode": _PERIODE_LABELS.get(req["periode"], req["periode"]),
+        "signe": req.get("status") == "signed",
+        "signable": req.get("status") == "pending" and _signable(stage, req["session_date"]),
+        "message": None if _signable(stage, req["session_date"]) else status.get("message"),
+    }
+
+
+class EmargementLienIn(BaseModel):
+    signature_data_url: str
+
+
+@router.post("/emargement-lien/{token}/signer")
+async def signer_par_lien(token: str, payload: EmargementLienIn):
+    """Signature à distance par le lien reçu par email : mêmes règles que
+    depuis l'espace apprenant (session ouverte, jour en cours)."""
+    req, stage = await _demande_par_jeton(token)
+    if req.get("status") != "pending":
+        raise HTTPException(status_code=409, detail="Émargement déjà signé")
+    if not (payload.signature_data_url or "").startswith("data:image") or len(payload.signature_data_url) > 400_000:
+        raise HTTPException(status_code=400, detail="Signature invalide")
+    if not _signable(stage, req["session_date"]):
+        raise HTTPException(status_code=403, detail="Trop tard : l'émargement de cette session est fermé")
+    emargement_payload = EmargementIn(
+        stage_id=req["stage_id"], inscription_id=req["inscription_id"], student_id=req.get("student_id") or "",
+        student_name=req.get("student_name") or "", signature_data_url=payload.signature_data_url,
+        present=True, session_date=req["session_date"], periode=req["periode"],
+    )
+    await _finalize_emargement(stage, emargement_payload, signed_by_animateur_id=None, signed_by_student=True)
+    await db.emargement_requests.update_one({"id": req["id"]}, {"$set": {"status": "signed", "signed_at": now_iso(), "signed_via": "lien"}})
+    await _notify_if_all_signed(stage, req["session_date"], req["periode"])
+    return {"ok": True}
 
 
 @router.get("/emargements")

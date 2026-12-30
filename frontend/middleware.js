@@ -73,7 +73,7 @@ const ANCIENNES_ADRESSES = [
 for (const a of ANCIENNES_ADRESSES) PAGES_FIXES.add(a);
 
 const PAGES_VARIABLES = [
-  /^\/(test-positionnement|test-francais|verif-caces|caces-theorie)\/[^/]+$/,
+  /^\/(test-positionnement|test-francais|verif-caces|caces-theorie|emargement)\/[^/]+$/,
   /^\/satisfaction\/[^/]+\/[^/]+$/,
   /^\/admin(\/.*)?$/, // espace privé : ses propres erreurs, jamais indexé
 ];

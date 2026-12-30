@@ -221,3 +221,41 @@ def test_theorie_hors_copie_modifiable(online):
         with pytest.raises(HTTPException) as e:
             run(ce.theorie_manuelle("s1", "i1", ce.TheorieManuelleIn(passed=False, date="2026-12-02", motif="erreur"), TESTEUR))
         assert e.value.status_code == 409
+
+
+def _png_data_url():
+    import base64
+    import pymupdf as fitz
+    pix = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 60, 24), False)
+    pix.set_rect(pix.irect, (20, 20, 20))
+    return "data:image/png;base64," + base64.b64encode(pix.tobytes("png")).decode()
+
+
+def test_signature_du_candidat_sur_la_copie_corrigee(online):
+    """2026-12-29 (Wilfrid) : le candidat signe à la fin de la théorie (en
+    ligne, ou sur l'appareil du testeur pour le papier) ; la signature va
+    dans la case « Signature du candidat » de la copie corrigée."""
+    import pymupdf as fitz
+    db, _pushes = online
+    run(tel.ouvrir_fermer("s1", tel.EnLigneIn(active=True), TESTEUR))
+    token = db.stages.docs[0]["theorie_en_ligne"]["token"]
+    c1, c2 = [c["copie_id"] for c in run(tel.page_candidat(token))["candidats"]]
+    q = run(tel.commencer(token, tel.CommencerIn(copie_id=c1), _Req()))
+    copie = next(c for c in db.caces_theorie_copies.docs if c["id"] == c1)
+    sig = _png_data_url()
+    run(tel.soumettre(token, tel.SoumettreIn(copie_id=c1, cle=q["cle"], reponses=_bonnes(copie), signature_data_url=sig)))
+    copie = next(c for c in db.caces_theorie_copies.docs if c["id"] == c1)
+    assert copie["signature_candidat"]["data_url"] == sig and copie["signature_candidat"]["source"] == "en_ligne"
+    avec = fitz.open(stream=ce.copie_corrigee_pdf(copie, {}))[0]
+    sans = fitz.open(stream=ce.copie_corrigee_pdf({**copie, "signature_candidat": None}, {}))[0]
+    assert len(avec.get_images()) == len(sans.get_images()) + 1 and "Signé le" in avec.get_text()
+
+    # Copie papier : signature prise par le testeur, refusée si ce n'est pas un PNG.
+    with pytest.raises(HTTPException) as e:
+        run(ce.signer_copie("s1", c2, ce.SignatureCandidatIn(signature_data_url="data:text/plain;base64,AAAA"), TESTEUR))
+    assert e.value.status_code == 400
+    run(ce.signer_copie("s1", c2, ce.SignatureCandidatIn(signature_data_url=sig), TESTEUR))
+    copie2 = next(c for c in db.caces_theorie_copies.docs if c["id"] == c2)
+    assert copie2["signature_candidat"]["source"] == "testeur" and copie2["signature_candidat"]["recueillie_par"] == TESTEUR["name"]
+    assert run(ce.copie_grille("s1", c2, TESTEUR))["signature_candidat"] == sig
+    assert any(x["action"] == "caces_copie_signee" for x in db.activity_log.docs)

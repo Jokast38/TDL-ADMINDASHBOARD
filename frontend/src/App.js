@@ -56,6 +56,7 @@ const Exams = lazy(() => import("@/pages/Exams"));
 const CacesAdmin = lazy(() => import("@/pages/CacesAdmin"));
 const VerifCaces = lazy(() => import("@/pages/VerifCaces"));
 const CacesTheorieEnLigne = lazy(() => import("@/pages/CacesTheorieEnLigne"));
+const EmargementLien = lazy(() => import("@/pages/EmargementLien"));
 const Appointments = lazy(() => import("@/pages/Appointments"));
 const RendezVous = lazy(() => import("@/pages/RendezVous"));
 const Rappels = lazy(() => import("@/pages/Rappels"));
@@ -209,6 +210,7 @@ function App() {
             <Route path="/verif-caces" element={<VerifCaces />} />
             <Route path="/verif-caces/:certificateId" element={<VerifCaces />} />
             <Route path="/caces-theorie/:token" element={<CacesTheorieEnLigne />} />
+            <Route path="/emargement/:token" element={<EmargementLien />} />
 
             <Route path="/espace-eleve" element={
               <ProtectedRoute roles={["etudiant"]}><StudentSpace /></ProtectedRoute>

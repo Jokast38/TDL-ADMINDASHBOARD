@@ -65,6 +65,9 @@ class SoumettreIn(BaseModel):
     copie_id: str
     cle: str
     reponses: Dict[str, Optional[bool]]
+    # Signature manuscrite du candidat (2026-12-29, Wilfrid) : case
+    # « Signature du candidat » de la copie corrigée.
+    signature_data_url: Optional[str] = None
 
 
 def lien(token: str) -> str:
@@ -344,8 +347,11 @@ async def soumettre(token: str, payload: SoumettreIn):
         "corrige_at": fin, "source": "en_ligne", "duree_secondes": duree,
         "sans_reponse": sum(1 for q in questions if reponses.get(r489.qkey(q)) is None),
     })
-    await db.caces_theorie_copies.update_one({"id": copie["id"]}, {"$set": {
-        "resultat": result, "en_ligne": {**e, "soumis_le": fin, "duree_secondes": duree}}})
+    maj = {"resultat": result, "en_ligne": {**e, "soumis_le": fin, "duree_secondes": duree}}
+    if payload.signature_data_url:
+        maj["signature_candidat"] = {"data_url": ce.signature_valide(payload.signature_data_url), "signe_le": fin, "source": "en_ligne"}
+        copie = {**copie, "signature_candidat": maj["signature_candidat"]}
+    await db.caces_theorie_copies.update_one({"id": copie["id"]}, {"$set": maj})
     if copie.get("student_id"):
         await ce._apply_result(copie["student_id"], None, "theorie", {
             "passed": result["passed"], "date": result["date"], "testeur_name": copie.get("testeur_name"),

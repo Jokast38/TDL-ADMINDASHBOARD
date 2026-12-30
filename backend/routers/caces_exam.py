@@ -1182,9 +1182,47 @@ async def copie_grille(sid: str, cid: str, user: dict = Depends(get_current_user
         return {"officielle": False, "nb_questions": len(copie["questions"])}
     return {"officielle": True, "grille": copie["grille"], "student_name": copie.get("student_name"),
             "reponses": ((copie.get("resultat") or {}).get("reponses") or {}),
+            "signature_candidat": (copie.get("signature_candidat") or {}).get("data_url"),
             "themes": [{"num": n, "label": label, "questions": [{"key": r489.qkey(q), "numero": q["numero"]}
                                                               for q in copie["questions"] if q.get("theme_num") == n]}
                        for n, (_k, label, _b) in enumerate(THEMES_THEORIE, start=1)]}
+
+
+def signature_valide(data_url: Optional[str]) -> str:
+    """Signature manuscrite dessinée à l'écran (PNG en data URL, < 400 Ko)."""
+    s = (data_url or "").strip()
+    if not s.startswith("data:image/png;base64,") or len(s) > 400_000:
+        raise HTTPException(status_code=400, detail="Signature invalide — signez dans le cadre puis réessayez")
+    return s
+
+
+class SignatureCandidatIn(BaseModel):
+    signature_data_url: str
+
+
+@router.put("/sessions/{sid}/theorie/copies/{cid}/signature")
+async def signer_copie(sid: str, cid: str, payload: SignatureCandidatIn, user: dict = Depends(get_current_user)):
+    """Signature manuscrite du candidat à la fin de la théorie papier
+    (demande de Wilfrid du 2026-12-29) : il signe sur l'appareil du testeur,
+    la signature va dans la case « Signature du candidat » de la copie
+    corrigée. Une copie déjà corrigée est réarchivée avec la signature."""
+    stage = await _stage(sid)
+    _require_testeur(user, stage)
+    copie = await db.caces_theorie_copies.find_one({"id": cid, "stage_id": sid}, {"_id": 0})
+    if not copie:
+        raise HTTPException(status_code=404, detail="Copie introuvable")
+    avant = copie.get("signature_candidat")
+    sig = {"data_url": signature_valide(payload.signature_data_url), "signe_le": now_iso(), "source": "testeur",
+           "recueillie_par": user.get("name"), "recueillie_par_id": user["id"]}
+    await db.caces_theorie_copies.update_one({"id": cid}, {"$set": {"signature_candidat": sig}})
+    copie["signature_candidat"] = sig
+    if (copie.get("resultat") or {}).get("reponses"):
+        await _archive("copie_theorie", f"Copie corrigée signée (grille {copie['grille']}) — {copie.get('student_name')}", stage, user,
+                       copie_corrigee_pdf(copie, stage), student_name=copie.get("student_name"))
+    await journal_caces(user, "caces_copie_signee", stage, name=copie.get("student_name"),
+                        note=f"Signature du candidat recueillie sur la copie n°{copie.get('numero_copie')}"
+                             + (f" (remplace celle du {avant.get('signe_le', '')[:10]})" if avant else ""))
+    return {"ok": True, "signe_le": sig["signe_le"]}
 
 
 @router.get("/sessions/{sid}/theorie/copies/{cid}/copie.pdf")
