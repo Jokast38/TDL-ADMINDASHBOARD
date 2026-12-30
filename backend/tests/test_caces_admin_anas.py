@@ -124,3 +124,25 @@ def test_feuille_presence_toute_la_session(env, journal, monkeypatch):
     for attendu in ("MARDI 10/11", "MERCREDI 11/11", "JEUDI 12/11", "Formateur : Rémy FORMATEUR", "Testeur : Anas CUCHE",
                     "Catégorie(s) : 1B, 3, 5", "8h – 12h", "13h – 16h", "Candidat"):
         assert attendu in texte, texte[:400]
+
+
+def test_feuille_presence_remplie_avec_signatures():
+    """2026-12-30 : signature manuscrite dans la case, ABS, Présent (ancien
+    émargement sans image), signatures formateur / testeur en bas."""
+    import io
+    from PIL import Image as PILImage
+    import pymupdf
+    from services.caces_feuille_presence_pdf import feuille_presence_pdf
+    buf = io.BytesIO()
+    PILImage.new("RGB", (120, 40), "white").save(buf, "PNG")
+    png = buf.getvalue()
+    info = {"telephone": "01", "categories": "1B", "lieu": "Épinay", "date_debut": "2026-12-28", "date_fin": "2026-12-29",
+            "formateurs": ["Wilfrid SOURECHE"], "testeurs": ["Anas CUCHE"]}
+    cases = {("i1", "2026-12-28", 0): png, ("i1", "2026-12-28", 1): "Présent", ("i2", "2026-12-29", 0): "ABS"}
+    equipe = {"FORMATEUR": {("2026-12-28", 0): png}, "TESTEUR": {("2026-12-29", 1): png}}
+    pdf = feuille_presence_pdf(info, ["2026-12-28", "2026-12-29"], [("DUPONT", "Jean", "i1"), ("MARTIN", "Paul", "i2")],
+                               "08:00", "16:00", cases, equipe)
+    page = pymupdf.open(stream=pdf, filetype="pdf")[0]
+    texte = page.get_text()
+    assert "Présent" in texte and "ABS" in texte and "DUPONT" in texte
+    assert len(page.get_image_info()) >= 4  # logo + case + formateur + testeur

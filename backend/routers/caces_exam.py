@@ -943,40 +943,95 @@ async def generate_papers(sid: str, payload: GenerateIn, user: dict = Depends(ge
     return await session_exam_state(sid, user)
 
 
-@router.get("/sessions/{sid}/emargement.pdf")
-async def download_emargement(sid: str, date: Optional[str] = None, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
-    """Feuille de présence CACES® de TOUTE la session (demande du 2026-12-23,
-    modèle de l'équipe) : une colonne matin / après-midi par jour, candidats
-    pré-remplis, formateur(s) et testeur(s) séparés —
-    services/caces_feuille_presence_pdf.py. `date` n'est plus utilisé (une
-    feuille par jour auparavant), gardé pour les anciens liens."""
+_PERIODE_CRENEAU = {"matin": 0, "midi": 0, "journee": 0, "apres_midi": 1, "fin_apres_midi": 1}
+
+
+async def feuille_presence_session(stage: dict, jours: Optional[List[str]] = None) -> bytes:
+    """Feuille de présence CACES® (modèle de l'équipe, 2026-12-23) REMPLIE
+    (2026-12-30) : signature manuscrite de chaque émargement dans sa case
+    (« Présent » pour ceux d'avant les signatures en image, « ABS » pour une
+    absence), signature enregistrée du formateur sur chaque demi-journée
+    émargée et du testeur sur les demi-journées d'examen. `jours` : toute la
+    session par défaut, un seul jour pour le bouton journalier."""
     from routers.caces_attestations import _centre, split_name
-    from services.caces_feuille_presence_pdf import feuille_presence_pdf
+    from services.caces_feuille_presence_pdf import creneaux, feuille_presence_pdf
     from core.session_access import stage_days
     from core.stage_hours import CACES_HOURS
-    stage = await _stage(sid)
+    sid = stage["id"]
+    jours = jours or stage_days(stage)
     candidats = []
     for c in await _candidats(stage):
         nom, prenom = split_name(c.get("student_name") or "")
-        candidats.append((nom.upper(), prenom))
+        candidats.append((nom.upper(), prenom, c["inscription_id"]))
     candidats.sort()
     inscs = await db.inscriptions.find({"stage_id": sid, "status": "active"}, {"_id": 0, "caces_categories": 1}).to_list(100)
     categories = sorted({cat for i in inscs for cat in (i.get("caces_categories") or [])},
                         key=lambda c: (int("".join(ch for ch in c if ch.isdigit()) or 99), c))
     ids = _stage_animateur_ids(stage)
-    equipe = await db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "titre": 1}).to_list(10) if ids else []
+    equipe = await db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "titre": 1, "signature_path": 1}).to_list(10) if ids else []
     equipe.sort(key=lambda u: ids.index(u["id"]) if u["id"] in ids else 99)
-    testeurs = [u["name"] for u in equipe if u.get("name") and (u.get("titre") or "") == TITRE_TESTEUR]
-    formateurs = [u["name"] for u in equipe if u.get("name") and (u.get("titre") or "") != TITRE_TESTEUR]
+    testeurs_docs = [u for u in equipe if u.get("name") and (u.get("titre") or "") == TITRE_TESTEUR]
+    formateurs_docs = [u for u in equipe if u.get("name") and (u.get("titre") or "") != TITRE_TESTEUR]
     centre = (await _centre())["centre"]
     lieu = ", ".join(p.strip() for p in (stage.get("lieu_adresse"), stage.get("lieu_ville")) if p and p.strip()) or f"{centre['adresse']}, {centre['ville']}"
     debut, fin = stage.get("heure_debut") or CACES_HOURS[0], stage.get("heure_fin") or CACES_HOURS[1]
     titre = (stage.get("formation_titre") or "").lower()
     info = {"telephone": centre.get("telephone"), "recyclage": "recyclage" in titre, "categories": ", ".join(categories),
             "lieu": lieu, "date_debut": (stage.get("date_debut") or "")[:10], "date_fin": (stage.get("date_fin") or stage.get("date_debut") or "")[:10],
-            "formateurs": formateurs, "testeurs": testeurs}
-    pdf = feuille_presence_pdf(info, stage_days(stage), candidats, debut, fin)
-    return _pdf_response(pdf, f"feuille_presence_caces_{info['date_debut']}.pdf")
+            "formateurs": [u["name"] for u in formateurs_docs], "testeurs": [u["name"] for u in testeurs_docs]}
+
+    un_creneau = len(creneaux(debut, fin)) == 1
+    cases, emargees, saisi_par = {}, set(), {}
+    images = {}
+
+    async def image(path: Optional[str]) -> Optional[bytes]:
+        if not path:
+            return None
+        if path not in images:
+            try:
+                images[path] = (await get_object(path))[0]
+            except Exception:
+                images[path] = None
+        return images[path]
+
+    ems = await db.emargements.find({"stage_id": sid, "session_date": {"$in": jours}}, {"_id": 0}).sort("signed_at", 1).to_list(2000)
+    for em in ems:
+        k = 0 if un_creneau else _PERIODE_CRENEAU.get(em.get("periode") or "matin", 0)
+        cle = (em.get("inscription_id"), em["session_date"], k)
+        if em.get("present"):
+            sig = await image(em.get("signature_path"))
+            if sig or not isinstance(cases.get(cle), bytes):
+                cases[cle] = sig or "Présent"
+            emargees.add((em["session_date"], k))
+            if em.get("signed_by_animateur"):
+                saisi_par.setdefault((em["session_date"], k), em["signed_by_animateur"])
+        elif cle not in cases:
+            cases[cle] = "ABS"
+
+    sig_equipe = {u["id"]: await image(u.get("signature_path")) for u in equipe}
+    ligne_formateur, ligne_testeur = {}, {}
+    ids_formateurs = [u["id"] for u in formateurs_docs]
+    for creneau in emargees:
+        qui = saisi_par.get(creneau)
+        fid = qui if qui in ids_formateurs else (ids_formateurs[0] if ids_formateurs else None)
+        if fid and sig_equipe.get(fid):
+            ligne_formateur[creneau] = sig_equipe[fid]
+        tid = qui if qui in [u["id"] for u in testeurs_docs] else (testeurs_docs[0]["id"] if testeurs_docs else None)
+        if tid and sig_equipe.get(tid) and (creneau[0] == exam_date(stage) or qui == tid):
+            ligne_testeur[creneau] = sig_equipe[tid]
+    return feuille_presence_pdf(info, jours, candidats, debut, fin, cases,
+                                {"FORMATEUR": ligne_formateur, "TESTEUR": ligne_testeur})
+
+
+@router.get("/sessions/{sid}/emargement.pdf")
+async def download_emargement(sid: str, date: Optional[str] = None, user: dict = Depends(require_caces_gestion(*ROLES_DOSSIERS_MGMT))):
+    """Feuille de présence CACES® de TOUTE la session, remplie avec les
+    signatures (voir feuille_presence_session). `date` : un seul jour."""
+    from core.session_access import stage_days
+    stage = await _stage(sid)
+    jours = [date] if date and date in stage_days(stage) else None
+    pdf = await feuille_presence_session(stage, jours)
+    return _pdf_response(pdf, f"feuille_presence_caces_{date or (stage.get('date_debut') or '')[:10]}.pdf")
 
 
 @router.get("/sessions/{sid}/theorie/questionnaires.pdf")

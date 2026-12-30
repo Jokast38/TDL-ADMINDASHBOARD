@@ -450,6 +450,26 @@ async def generate_emargement_sheet_pdf(sid: str, session_date: Optional[str] = 
     session_date = session_date or valid_days[0]
     if session_date not in valid_days:
         raise HTTPException(status_code=400, detail=f"session_date doit être l'un de : {', '.join(valid_days)}")
+    # CACES (2026-12-30) : la feuille du jour suit le modèle CACES à jour
+    # (matin / après-midi, formateur, testeur) avec les signatures, au lieu
+    # de l'ancien modèle générique.
+    from core.caces_access import est_session_caces
+    if await est_session_caces(stage):
+        from routers.caces_exam import feuille_presence_session
+        pdf_bytes = await feuille_presence_session(stage, [session_date])
+        path = f"{APP_NAME}/generated/feuille_presence_caces_{sid}_{session_date}_{uuid.uuid4().hex[:8]}.pdf"
+        result = await put_object(path, pdf_bytes, "application/pdf")
+        doc_meta = {
+            "id": str(uuid.uuid4()), "type_doc": "attestation",
+            "template_nom": "Feuille de présence CACES",
+            "nom_fichier": f"feuille_presence_caces_{session_date}.pdf", "stage_id": sid,
+            "storage_path": result["path"], "size": result["size"],
+            "generated_by": user["id"], "generated_by_name": user.get("name"),
+            "generated_at": now_iso(), "signed": False,
+        }
+        await db.generated_docs.insert_one(doc_meta)
+        doc_meta.pop("_id", None)
+        return doc_meta
     periode = periode or "matin"
     if periode not in _PERIODES:
         raise HTTPException(status_code=400, detail=f"periode doit être l'un de : {', '.join(_PERIODES)}")

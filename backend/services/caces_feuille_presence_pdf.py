@@ -5,7 +5,12 @@ prénoms des candidats pré-remplis, formateur(s) et testeur(s) séparés dans
 l'en-tête et dans deux lignes de signature en bas.
 
 Plus de 5 jours : les jours continuent sur la page suivante. Plus de
-candidats que de lignes : une page de plus, avec les mêmes jours."""
+candidats que de lignes : une page de plus, avec les mêmes jours.
+
+Feuille remplie (2026-12-30) : les cases reçoivent la signature manuscrite
+de l'émargement en ligne (image), « Présent » pour un émargement d'avant les
+signatures en image, « ABS » pour une absence ; lignes FORMATEUR / TESTEUR
+avec la signature enregistrée de chacun sur les demi-journées concernées."""
 import io
 from datetime import date
 from typing import List, Optional, Tuple
@@ -97,30 +102,49 @@ def _entete(info: dict) -> list:
     return [titre, Spacer(1, 0.3 * cm), infos, Spacer(1, 0.25 * cm)]
 
 
-def _tableau(jours: List[str], slots: List[Tuple[str, str]], lignes: List[Tuple[str, str]], info: dict, largeur: float) -> Table:
+def _case(valeur, largeur: float, hauteur: float):
+    """Contenu d'une case : image de signature (bytes), texte, ou vide."""
+    if isinstance(valeur, (bytes, bytearray)) and valeur:
+        try:
+            return Image(io.BytesIO(bytes(valeur)), width=largeur - 0.25 * cm, height=hauteur - 0.2 * cm, kind="proportional")
+        except Exception:
+            return _p("Signé", "th")
+    if isinstance(valeur, str) and valeur:
+        style = ParagraphStyle("abs", parent=_S["th"], textColor=colors.HexColor("#b91c1c")) if valeur == "ABS" else _S["th"]
+        return Paragraph(escape(valeur), style)
+    return ""
+
+
+def _tableau(jours: List[str], slots: List[Tuple[str, str]], lignes: list, info: dict, largeur: float,
+             cases: Optional[dict] = None, equipe: Optional[dict] = None) -> Table:
     n = len(slots)
+    cases, equipe = cases or {}, equipe or {}
     col_nom, col_prenom = 4.0 * cm, 3.4 * cm
     col_slot = (largeur - col_nom - col_prenom) / (len(jours) * n)
+    nb_lignes = len(lignes)
+    haut_ligne = 1.35 * cm if nb_lignes <= 6 else 1.1 * cm
+    haut_sig = 1.4 * cm
     h1 = [_p("NOM", "thl"), _p("PRÉNOM", "thl")]
     h2 = ["", ""]
     for j in jours:
         h1 += [_p(_jour_label(j), "th")] + [""] * (n - 1)
         h2 += [Paragraph(f"{escape(t)}<br/>{escape(h)}", _S["th"]) for t, h in slots]
     data = [h1, h2]
-    vides = [""] * (len(jours) * n)
-    for nom, prenom in lignes:
-        data.append([_p(nom, "nom"), _p(prenom, "prenom")] + vides)
+    for ligne in lignes:
+        nom, prenom = ligne[0], ligne[1]
+        cle = ligne[2] if len(ligne) > 2 else None
+        data.append([_p(nom, "nom"), _p(prenom, "prenom")]
+                    + [_case(cases.get((cle, j, k)) if cle else None, col_slot, haut_ligne) for j in jours for k in range(n)])
 
     def signataire(role: str, noms: List[str]) -> list:
         txt = f"<b>{role}</b><br/><font size=7 color='#6b7280'>{escape(', '.join(noms)) if noms else 'Nom, prénom et signature'}</font>"
-        return [Paragraph(txt, _S["sig"]), ""] + vides
+        sigs = equipe.get(role) or {}
+        return [Paragraph(txt, _S["sig"]), ""] + [_case(sigs.get((j, k)), col_slot, haut_sig) for j in jours for k in range(n)]
 
     data.append(signataire("FORMATEUR", info.get("formateurs") or []))
     data.append(signataire("TESTEUR", info.get("testeurs") or []))
-    nb_lignes = len(lignes)
-    haut_ligne = 1.35 * cm if nb_lignes <= 6 else 1.1 * cm
     t = Table(data, colWidths=[col_nom, col_prenom] + [col_slot] * (len(jours) * n),
-              rowHeights=[0.75 * cm, 0.85 * cm] + [haut_ligne] * nb_lignes + [1.4 * cm, 1.4 * cm])
+              rowHeights=[0.75 * cm, 0.85 * cm] + [haut_ligne] * nb_lignes + [haut_sig, haut_sig])
     fin = 2 + nb_lignes
     style = [
         ("GRID", (0, 0), (-1, -1), 0.5, TRAIT),
@@ -129,6 +153,7 @@ def _tableau(jours: List[str], slots: List[Tuple[str, str]], lignes: List[Tuple[
         ("SPAN", (0, 0), (0, 1)), ("SPAN", (1, 0), (1, 1)),
         ("SPAN", (0, fin), (1, fin)), ("SPAN", (0, fin + 1), (1, fin + 1)),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (2, 2), (-1, -1), "CENTER"),
         ("LINEABOVE", (0, fin), (-1, fin), 1.4, colors.black),
         ("LINEAFTER", (1, 0), (1, -1), 1.4, colors.black),
     ]
@@ -141,10 +166,13 @@ def _tableau(jours: List[str], slots: List[Tuple[str, str]], lignes: List[Tuple[
     return t
 
 
-def feuille_presence_pdf(info: dict, jours: List[str], candidats: List[Tuple[str, str]],
-                         heure_debut: Optional[str], heure_fin: Optional[str]) -> bytes:
+def feuille_presence_pdf(info: dict, jours: List[str], candidats: list,
+                         heure_debut: Optional[str], heure_fin: Optional[str],
+                         cases: Optional[dict] = None, equipe: Optional[dict] = None) -> bytes:
     """info : telephone, recyclage, categories, lieu, date_debut, date_fin,
-    formateurs [noms], testeurs [noms]. candidats : [(NOM, Prénom)]."""
+    formateurs [noms], testeurs [noms]. candidats : [(NOM, Prénom)] ou
+    [(NOM, Prénom, clé)]. cases : {(clé, jour, n° de créneau): bytes PNG |
+    "Présent" | "ABS"}. equipe : {"FORMATEUR"|"TESTEUR": {(jour, n°): bytes}}."""
     buf = io.BytesIO()
     page = landscape(A4)
     marge = 1.1 * cm
@@ -154,7 +182,7 @@ def feuille_presence_pdf(info: dict, jours: List[str], candidats: List[Tuple[str
     paquets_jours = [jours[i:i + JOURS_PAR_PAGE] for i in range(0, len(jours), JOURS_PAR_PAGE)] or [[]]
     lignes = list(candidats)
     if len(lignes) < LIGNES_MIN:
-        lignes += [("", "")] * (LIGNES_MIN - len(lignes))
+        lignes += [("", "", None)] * (LIGNES_MIN - len(lignes))
     paquets_lignes = [lignes[i:i + LIGNES_PAR_PAGE] for i in range(0, len(lignes), LIGNES_PAR_PAGE)]
     story = []
     for pj in paquets_jours:
@@ -162,7 +190,7 @@ def feuille_presence_pdf(info: dict, jours: List[str], candidats: List[Tuple[str
             if story:
                 story.append(PageBreak())
             story += _entete(info)
-            story.append(_tableau(pj, slots, pl, info, page[0] - 2 * marge))
+            story.append(_tableau(pj, slots, pl, info, page[0] - 2 * marge, cases, equipe))
             story.append(Spacer(1, 0.25 * cm))
             story.append(_p("Chaque candidat signe à chaque demi-journée de présence. En cas d'absence, le formateur indique « ABS » "
                             "dans la case. Le testeur signe les demi-journées où il fait passer les tests. Feuille à conserver avec "
