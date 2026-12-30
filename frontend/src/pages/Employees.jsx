@@ -173,7 +173,11 @@ export default function Employees() {
     setCentersDraft(u.assigned_centers || []);
     setAssignmentsDraft(u.assigned_training_assignments?.length
       ? u.assigned_training_assignments
-      : (u.assigned_categories || []).flatMap((category) => (u.assigned_centers || []).map((center) => ({ category, center }))));
+      // Aucun centre réglé = tous les centres : sans ça, les anciennes
+      // catégories disparaissaient de la fenêtre et n'étaient plus gérées.
+      : (u.assigned_categories || []).flatMap((category) =>
+          ((u.assigned_centers || []).length ? u.assigned_centers : CENTER_OPTIONS.map((c) => c.key))
+            .map((center) => ({ category, center }))));
   };
 
   const toggleCategoryDraft = (key) =>
@@ -186,7 +190,12 @@ export default function Employees() {
     }
     setSavingCategories(true);
     try {
-      await api.put(`/employees/${categoriesTarget.id}/categories`, { assigned_categories: categoriesDraft });
+      // Les catégories suivent les cours attribués (ce sont elles qui ouvrent
+      // les listes d'inscrits et de leads).
+      const categories = assignmentsDraft.length
+        ? [...new Set(assignmentsDraft.map((a) => a.category))]
+        : categoriesDraft;
+      await api.put(`/employees/${categoriesTarget.id}/categories`, { assigned_categories: categories });
       await api.put(`/employees/${categoriesTarget.id}/centers`, { assigned_centers: centersDraft });
       await api.put(`/employees/${categoriesTarget.id}/assignments`, { assigned_training_assignments: assignmentsDraft });
       toast.success("Catégories mises à jour");

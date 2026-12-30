@@ -201,7 +201,14 @@ def effective_assigned_categories(user: dict) -> list:
     quand même le périmètre par défaut du rôle plutôt que de le laisser tout
     voir ; s'il a une restriction explicite, elle est recoupée avec le
     périmètre autorisé pour ne jamais laisser passer SSIAP par erreur."""
-    assigned = user.get("assigned_categories") or []
+    assigned = list(user.get("assigned_categories") or [])
+    # La fenêtre « Formations attribuées » (page Employés) ne règle que les
+    # couples cours + centre : un cours ajouté là doit aussi ouvrir ses
+    # inscrits et ses leads (Bouchra + CACES, 2026-12-30).
+    for a in user.get("assigned_training_assignments") or []:
+        c = a.get("category")
+        if c and c not in assigned:
+            assigned.append(c)
     if user.get("role") == "agent_telephonique":
         if assigned:
             return [c for c in assigned if c in AGENT_TEL_ALLOWED_CATEGORIES]
