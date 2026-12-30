@@ -80,6 +80,90 @@ function matchesSearch(a, query) {
     || (/^0\d{3,}$/.test(w) && phone.includes(w.slice(1))));
 }
 
+// Filtres par colonne (30/12/2026, onglet Comptes Uber - appels) : une ligne de filtres
+// sous l'en-tête du tableau. Ces onglets chargent tous les comptes d'un coup, le filtre
+// se fait donc ici sur la liste reçue, sans requête de plus.
+const COL_FILTERS_EMPTY = {
+  apprenant: "", origine: "all", inscritDu: "", inscritAu: "", activite: "all", temps: "all", niveau: "all",
+  dossierCma: "all", inscriptionCma: "all", qualification: "all", departement: "", examen: "all", notes: "all", acces: "all",
+};
+const JOUR_MS = 24 * 3600 * 1000;
+const COL_ACTIVITE = [
+  { value: "all", label: "Toutes" }, { value: "never", label: "Jamais connecté" },
+  { value: "7", label: "Moins de 7 j" }, { value: "7_14", label: "7 à 14 j" }, { value: "14", label: `${UBER_INACTIVITY_DAYS} j et plus` },
+];
+const COL_TEMPS = [
+  { value: "all", label: "Tous" }, { value: "0", label: "Aucun" }, { value: "1", label: "Moins de 1 h" },
+  { value: "1_5", label: "1 à 5 h" }, { value: "5", label: "5 h et plus" },
+];
+const COL_EXAMEN = [
+  { value: "all", label: "Toutes" }, { value: "avec", label: "Avec date" }, { value: "sans", label: "Sans date" },
+  { value: "a_venir", label: "À venir" }, { value: "passee", label: "Passée" },
+];
+const COL_ACCES = [
+  { value: "all", label: "Tous" }, { value: "ouvert", label: "Ouvert" }, { value: "ferme", label: "Fermé" },
+  { value: "non_eligible", label: "Non éligible Uber" }, { value: "paiement", label: "Paiement abandonné" },
+];
+function accesDe(a) {
+  if (a.uberIneligible?.awaitingCall) return "non_eligible";
+  if (a.paymentAbandoned?.flagged) return "paiement";
+  return a.suivi?.accessClosedAt ? "ferme" : "ouvert";
+}
+function matchesColumns(a, f) {
+  if (f.apprenant && !matchesSearch(a, f.apprenant)) return false;
+  if (f.origine !== "all" && (a.partnerCode || a.entrySource || "") !== f.origine) return false;
+  const inscrit = (a.createdAt || "").slice(0, 10);
+  if (f.inscritDu && (!inscrit || inscrit < f.inscritDu)) return false;
+  if (f.inscritAu && (!inscrit || inscrit > f.inscritAu)) return false;
+  if (f.activite !== "all") {
+    const seen = a.suivi?.lastSeenAt;
+    if (f.activite === "never") { if (seen) return false; } else {
+      if (!seen) return false;
+      const jours = (Date.now() - new Date(seen).getTime()) / JOUR_MS;
+      if (f.activite === "7" && jours >= 7) return false;
+      if (f.activite === "7_14" && (jours < 7 || jours >= UBER_INACTIVITY_DAYS)) return false;
+      if (f.activite === "14" && jours < UBER_INACTIVITY_DAYS) return false;
+    }
+  }
+  if (f.temps !== "all") {
+    const h = (a.suivi?.timeSpentS || 0) / 3600;
+    if (f.temps === "0" && h > 0) return false;
+    if (f.temps === "1" && !(h > 0 && h < 1)) return false;
+    if (f.temps === "1_5" && !(h >= 1 && h < 5)) return false;
+    if (f.temps === "5" && h < 5) return false;
+  }
+  if (f.niveau !== "all" && (a.elearningTier || "attente") !== f.niveau) return false;
+  if (f.dossierCma !== "all" && (a.suivi?.cmaDossierStatus || "aucun") !== f.dossierCma) return false;
+  if (f.inscriptionCma !== "all" && (a.cmaRegistrationStatus || "aucun") !== f.inscriptionCma) return false;
+  if (f.qualification !== "all" && (a.callQualification || "aucune") !== f.qualification) return false;
+  if (f.departement && !String(a.cmaDepartment || "").toLowerCase().includes(f.departement.trim().toLowerCase())) return false;
+  if (f.examen !== "all") {
+    const d = a.theoryExamDate || "";
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    if (f.examen === "avec" && !d) return false;
+    if (f.examen === "sans" && d) return false;
+    if (f.examen === "a_venir" && !(d && d >= today)) return false;
+    if (f.examen === "passee" && !(d && d < today)) return false;
+  }
+  if (f.notes === "avec" && !a.callNotesHistory?.length) return false;
+  if (f.notes === "sans" && a.callNotesHistory?.length) return false;
+  if (f.acces !== "all" && accesDe(a) !== f.acces) return false;
+  return true;
+}
+
+function ColSelect({ value, onChange, options, testid }) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className={`h-7 text-xs font-normal normal-case min-w-[110px] ${value !== "all" ? "border-amber-400 bg-amber-50" : ""}`} data-testid={testid}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
 // Examen blanc (14/12/2026) : état d'accès + notes, renvoyés par l'activité TDL Brain.
 const EXAM_BLANC_ETAT = {
   debloque_staff: { label: "Débloqué manuellement - en attente de son passage", cls: "bg-amber-50 text-amber-800 border-amber-200" },
@@ -538,6 +622,9 @@ export default function Elearning() {
   const [activityFilter, setActivityFilter] = useState("all");
   const [cmaFilter, setCmaFilter] = useState("all");
   const [dossierFilter, setDossierFilter] = useState("all");
+  const [colFilters, setColFilters] = useState(COL_FILTERS_EMPTY);
+  const setCol = (key, value) => setColFilters((f) => ({ ...f, [key]: value }));
+  useEffect(() => { setColFilters(COL_FILTERS_EMPTY); }, [tab]);
   // Documents déposés par le candidat dans son espace e-learning (29/12/2026).
   const [docsFor, setDocsFor] = useState(null);
   const [docsDossier, setDocsDossier] = useState(null);
@@ -689,7 +776,17 @@ export default function Elearning() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
   };
 
-  const sortedItems = items.filter((a) => matchesActivity(a, activityFilter) && matchesCma(a, cmaFilter) && matchesDossier(a, dossierFilter) && matchesSearch(a, searchQuery)).sort((a, b) => {
+  // Colonnes d'appel (qualification, département CMA, date d'examen, notes) : utiles
+  // aussi pour la file "Paiement abandonné" (30/12/2026) - même besoin de suivi d'appel
+  // que l'onglet Uber, sur des champs déjà génériques côté TDL Brain (pas propres à Uber).
+  const showCallColumns = tab === "uber" || tab === "payment_abandoned";
+  // Filtres par colonne : onglets chargés en entier (Comptes Uber, Paiement abandonné).
+  const showColumnFilters = showCallColumns;
+  const colFiltersActive = Object.keys(COL_FILTERS_EMPTY).some((k) => colFilters[k] !== COL_FILTERS_EMPTY[k]);
+  const origines = [...new Set(items.map((a) => a.partnerCode || a.entrySource || "").filter(Boolean))].sort();
+
+  const sortedItems = items.filter((a) => matchesActivity(a, activityFilter) && matchesCma(a, cmaFilter) && matchesDossier(a, dossierFilter) && matchesSearch(a, searchQuery)
+    && (!showColumnFilters || matchesColumns(a, colFilters))).sort((a, b) => {
     const accessor = SORT_ACCESSORS[sort.key];
     if (!accessor) return 0;
     const av = accessor(a);
@@ -698,10 +795,6 @@ export default function Elearning() {
     return sort.dir === "asc" ? cmp : -cmp;
   });
 
-  // Colonnes d'appel (qualification, département CMA, date d'examen, notes) : utiles
-  // aussi pour la file "Paiement abandonné" (30/12/2026) - même besoin de suivi d'appel
-  // que l'onglet Uber, sur des champs déjà génériques côté TDL Brain (pas propres à Uber).
-  const showCallColumns = tab === "uber" || tab === "payment_abandoned";
 
   const register = async () => {
     if (!form.email.trim()) return toast.error("Email requis");
@@ -1069,6 +1162,62 @@ export default function Elearning() {
               <th className="text-left p-3">Accès</th>
               <th className="text-left p-3">Actions</th>
             </tr>
+            {showColumnFilters && (
+              <tr className="bg-white border-t align-top" data-testid="elearning-col-filters">
+                <th className="p-2">
+                  <Input className="h-7 text-xs font-normal normal-case min-w-[150px]" placeholder="Nom, email, tél."
+                    value={colFilters.apprenant} onChange={(e) => setCol("apprenant", e.target.value)} />
+                </th>
+                <th className="p-2">
+                  <ColSelect value={colFilters.origine} onChange={(v) => setCol("origine", v)}
+                    options={[{ value: "all", label: "Toutes" }, ...origines.map((o) => ({ value: o, label: o }))]} />
+                </th>
+                <th className="p-2 space-y-1">
+                  <Input type="date" title="Inscrit à partir du" className="h-7 text-xs font-normal w-[130px]"
+                    value={colFilters.inscritDu} onChange={(e) => setCol("inscritDu", e.target.value)} />
+                  <Input type="date" title="Inscrit jusqu'au" className="h-7 text-xs font-normal w-[130px]"
+                    value={colFilters.inscritAu} onChange={(e) => setCol("inscritAu", e.target.value)} />
+                </th>
+                <th className="p-2"><ColSelect value={colFilters.activite} onChange={(v) => setCol("activite", v)} options={COL_ACTIVITE} /></th>
+                <th className="p-2"><ColSelect value={colFilters.temps} onChange={(v) => setCol("temps", v)} options={COL_TEMPS} /></th>
+                <th className="p-2">
+                  <ColSelect value={colFilters.niveau} onChange={(v) => setCol("niveau", v)}
+                    options={[{ value: "all", label: "Tous" }, ...Object.entries(TIER_LABEL).map(([v, l]) => ({ value: v, label: l })), { value: "attente", label: "En attente" }]} />
+                </th>
+                <th className="p-2">
+                  <ColSelect value={colFilters.dossierCma} onChange={(v) => setCol("dossierCma", v)}
+                    options={[{ value: "all", label: "Tous" }, ...Object.entries(CMA_STATUS_LABEL).map(([v, l]) => ({ value: v, label: l })), { value: "aucun", label: "Aucun dossier" }]} />
+                </th>
+                <th className="p-2">
+                  <ColSelect value={colFilters.inscriptionCma} onChange={(v) => setCol("inscriptionCma", v)}
+                    options={[{ value: "all", label: "Toutes" }, ...Object.entries(CMA_REGISTRATION_LABEL).map(([v, l]) => ({ value: v, label: l })), { value: "aucun", label: "Non renseignée" }]} />
+                </th>
+                <th className="p-2">
+                  <ColSelect value={colFilters.qualification} onChange={(v) => setCol("qualification", v)}
+                    options={[{ value: "all", label: "Toutes" }, ...Object.entries(CALL_QUALIFICATION_LABEL).map(([v, l]) => ({ value: v, label: l })), { value: "aucune", label: "Non qualifié" }]} />
+                </th>
+                <th className="p-2">
+                  <Input className="h-7 text-xs font-normal w-[90px]" placeholder="ex : 75"
+                    value={colFilters.departement} onChange={(e) => setCol("departement", e.target.value)} />
+                </th>
+                <th className="p-2"><ColSelect value={colFilters.examen} onChange={(v) => setCol("examen", v)} options={COL_EXAMEN} /></th>
+                <th className="p-2">
+                  <ColSelect value={colFilters.notes} onChange={(v) => setCol("notes", v)}
+                    options={[{ value: "all", label: "Toutes" }, { value: "avec", label: "Avec notes" }, { value: "sans", label: "Sans note" }]} />
+                </th>
+                <th className="p-2"><ColSelect value={colFilters.acces} onChange={(v) => setCol("acces", v)} options={COL_ACCES} /></th>
+                <th className="p-2 text-left font-normal normal-case">
+                  {colFiltersActive && (
+                    <div className="space-y-1">
+                      <div className="text-xs text-zinc-600">{sortedItems.length} / {items.length}</div>
+                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setColFilters(COL_FILTERS_EMPTY)}>
+                        Effacer les filtres
+                      </Button>
+                    </div>
+                  )}
+                </th>
+              </tr>
+            )}
           </thead>
           <tbody className={`transition-opacity ${loading && items.length > 0 ? "opacity-60" : ""}`}>
             {loading && items.length === 0 && (
